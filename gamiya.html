@@ -13,6 +13,11 @@
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
 <style>
+/* الصفحة أعرض عشان الجدول كله يتعرض من غير سكرول */
+.wrap{max-width:1400px}
+main.content{max-width:none}
+.side{width:170px}
+
 .gtop{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .gtop>div:first-child{width:220px}
 .gtop-info{display:flex;gap:14px;flex-wrap:wrap;font-weight:700;color:var(--muted);align-items:center}
@@ -21,31 +26,35 @@
 .gtop-btns .btn{margin-top:0}
 #gStatus{margin-top:10px;font-size:13px}
 
-.gwrap{max-height:70vh;overflow:auto;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
-table.g{border-collapse:separate;border-spacing:0;min-width:1260px;font-size:13px;width:100%}
-table.g th{position:sticky;top:0;z-index:3;background:var(--navy2);color:#fff;padding:8px 6px;font-weight:800;white-space:nowrap;text-align:center;border-bottom:1px solid var(--line)}
-table.g td{padding:5px 6px;text-align:center;border-top:1px solid var(--line);background:var(--rowbg,var(--surface));font-weight:700;white-space:nowrap}
-table.g th.c-num,table.g td.c-num{position:sticky;right:0;width:44px;min-width:44px;z-index:2}
-table.g th.c-name,table.g td.c-name{position:sticky;right:44px;width:170px;min-width:170px;z-index:2;text-align:right}
-table.g th.c-num,table.g th.c-name{z-index:5}
+.gwrap{border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:visible}
+table.g{table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0;font-size:11px}
+table.g th{background:var(--navy2);color:#fff;padding:6px 2px;font-weight:800;text-align:center;border-bottom:1px solid var(--line);font-size:11px;overflow:hidden}
+table.g td{padding:4px 3px;text-align:center;border-top:1px solid var(--line);background:var(--rowbg,var(--surface));font-weight:700;vertical-align:middle}
+table.g td.c-name{text-align:right}
 table.g tfoot td{background:var(--surface2);font-weight:800}
 .r-green{--rowbg:#e0f1e9}
 .r-amber{--rowbg:#fdf3d6}
 [data-theme="dark"] .r-green{--rowbg:#243f36}
 [data-theme="dark"] .r-amber{--rowbg:#4a3d1a}
 
-.cell,.ninp,.dinp,.rsel{font-family:inherit;font-size:13px;padding:6px 7px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);text-align:center}
-.cell{width:92px;font-family:Consolas,'Courier New',monospace;font-weight:800}
-.ninp{width:150px;text-align:right}
-.dinp{width:124px;font-size:12px;background:var(--surface)}
-.rsel{min-width:116px;cursor:pointer}
-.cell:focus,.ninp:focus,.dinp:focus,.rsel:focus{border-color:#f59e0b;outline:none;box-shadow:0 0 0 3px rgba(250,204,21,.22)}
-.calc{font-family:Consolas,'Courier New',monospace;font-weight:800}
-.badge2{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800}
+.cell,.ninp,.dinp{box-sizing:border-box;width:100%;font-family:inherit;font-size:11px;padding:4px 3px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);text-align:center}
+.cell{font-family:Consolas,'Courier New',monospace;font-weight:800}
+.ninp{text-align:right;font-size:12px;padding:5px 6px}
+.dinp{font-size:9px;padding:3px 2px;background:var(--surface)}
+.cell:focus,.ninp:focus,.dinp:focus{border-color:#f59e0b;outline:none;box-shadow:0 0 0 3px rgba(250,204,21,.22)}
+table.g th .dlabel{font-size:11px;opacity:.9;margin-bottom:3px}
+.calc{font-family:Consolas,'Courier New',monospace;font-weight:800;font-size:11px}
+.badge2{display:inline-block;padding:2px 6px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap}
 .badge2.rem{background:rgba(217,119,6,.18);color:#b45309}
 .badge2.done{background:rgba(95,156,134,.22);color:#3f7a66}
-table.g th .dlabel{font-size:12px;opacity:.9;margin-bottom:4px}
-.del{width:34px;height:34px;border:0;border-radius:10px;cursor:pointer;font-size:14px;background:rgba(184,106,106,.14)}
+
+/* قايمة القبض المنسدلة */
+.rdd .dd-btn{padding:4px 6px;font-size:11px;border-radius:9px;gap:4px}
+.rdd .dd-chev{width:18px;height:18px;font-size:10px;border-radius:6px}
+.rdd .dd-menu{padding:4px;border-radius:12px}
+.rdd .dd-item{padding:6px 8px;font-size:11px;border-radius:8px}
+
+.del{width:24px;height:24px;border:0;border-radius:7px;cursor:pointer;font-size:11px;background:rgba(184,106,106,.14);padding:0}
 .del:hover{background:var(--bad)}
 </style>
 </head>
@@ -88,7 +97,7 @@ table.g th .dlabel{font-size:12px;opacity:.9;margin-bottom:4px}
       <div id="gStatus" class="muted"></div>
     </div>
 
-    <div class="card" style="padding:12px">
+    <div class="card" style="padding:10px">
       <div class="gwrap">
         <table class="g" id="gTable"></table>
       </div>
@@ -177,36 +186,58 @@ function doneCount() { return doc.members.filter(isDone).length; }
 function rowCls(m) { return m.recv === 'قبض' ? 'r-green' : (m.recv === 'عليه الدور' ? 'r-amber' : ''); }
 
 // ---------- الرسم ----------
+function colgroupHtml() {
+  return `<colgroup>
+    <col style="width:26px">
+    <col style="width:118px">
+    ${doc.days.map(() => '<col>').join('')}
+    <col style="width:62px">
+    <col style="width:62px">
+    <col style="width:60px">
+    <col style="width:96px">
+    <col style="width:28px">
+  </colgroup>`;
+}
+
 function headHtml() {
   return `<tr>
-    <th class="c-num">م</th>
-    <th class="c-name">اسم المشترك</th>
+    <th>م</th>
+    <th>اسم المشترك</th>
     ${doc.days.map((d, j) => `<th><div class="dlabel">يوم ${j + 1}</div><input type="date" class="dinp" data-day="${j}" value="${esc(d)}"></th>`).join('')}
     <th>إجمالي المدفوع</th>
     <th>المتبقي</th>
-    <th>حالة الدفع</th>
-    <th>حالة القبض</th>
+    <th>الدفع</th>
+    <th>القبض</th>
     <th>حذف</th>
   </tr>`;
+}
+
+function recvDdHtml(i, value) {
+  return `<div class="dd rdd" data-recv-dd="${i}" data-value="${esc(value)}">
+    <button type="button" class="dd-btn"><span class="dd-label">${esc(value)}</span><span class="dd-chev">▾</span></button>
+    <div class="dd-menu">${RECV_OPTS.map((o, k) =>
+      `<div class="dd-item${o === value ? ' sel' : ''}" data-v="${esc(o)}" style="--k:${k}"><span class="dd-t">${esc(o)}</span></div>`
+    ).join('')}</div>
+  </div>`;
 }
 
 function rowHtml(m, i) {
   const done = isDone(m);
   return `<tr class="${rowCls(m)}" data-row="${i}">
-    <td class="c-num">${i + 1}</td>
+    <td>${i + 1}</td>
     <td class="c-name"><input type="text" class="ninp" data-name="${i}" value="${esc(m.name)}" placeholder="اسم المشترك"></td>
     ${m.pays.map((v, j) => `<td><input type="text" inputmode="decimal" class="cell" data-pay="${i}:${j}" value="${esc(v)}" placeholder="0"></td>`).join('')}
     <td><span class="calc" data-paid="${i}">${fmt(paidOf(m))}</span></td>
     <td><span class="calc" data-rem="${i}">${fmt(remOf(m))}</span></td>
     <td><span class="badge2 ${done ? 'done' : 'rem'}" data-st="${i}">${done ? 'خلص' : 'متبقي'}</span></td>
-    <td><select class="rsel" data-recv="${i}">${RECV_OPTS.map(o => `<option value="${o}"${o === m.recv ? ' selected' : ''}>${o}</option>`).join('')}</select></td>
+    <td>${recvDdHtml(i, m.recv)}</td>
     <td><button class="del" data-del="${i}" title="حذف">🗑️</button></td>
   </tr>`;
 }
 
 function footHtml() {
   return `<tr>
-    <td class="c-num"></td>
+    <td></td>
     <td class="c-name">الإجمالي اليومي</td>
     ${doc.days.map((_, j) => `<td><span data-dtot="${j}">${fmt(dayTot(j))}</span></td>`).join('')}
     <td><span id="tPaid">${fmt(totPaid())}</span></td>
@@ -220,7 +251,7 @@ function render() {
   const body = doc.members.length
     ? doc.members.map(rowHtml).join('')
     : `<tr><td colspan="${cols}" class="muted">مفيش مشتركين، اضغط + إضافة مشترك</td></tr>`;
-  $('gTable').innerHTML = `<thead>${headHtml()}</thead><tbody>${body}</tbody><tfoot>${footHtml()}</tfoot>`;
+  $('gTable').innerHTML = `${colgroupHtml()}<thead>${headHtml()}</thead><tbody>${body}</tbody><tfoot>${footHtml()}</tfoot>`;
   $('tgt').textContent = fmt(target());
   $('dCount').textContent = N;
 }
@@ -255,6 +286,16 @@ function markDirty() {
   $('gStatus').textContent = 'فيه تعديلات مش متحفوظة';
 }
 
+// ---------- القايمة المنسدلة ----------
+function closeAllDD() {
+  $('gTable').querySelectorAll('.dd.open').forEach(d => d.classList.remove('open'));
+}
+function setRecvLabel(root, v) {
+  root.dataset.value = v;
+  root.querySelector('.dd-label').textContent = v;
+  root.querySelectorAll('.dd-item').forEach(x => x.classList.toggle('sel', x.dataset.v === v));
+}
+
 // ---------- الأحداث ----------
 $('gTable').addEventListener('input', e => {
   const t = e.target;
@@ -279,25 +320,46 @@ $('gTable').addEventListener('input', e => {
   }
 });
 
-$('gTable').addEventListener('change', e => {
-  const t = e.target;
-  if (t.dataset.recv !== undefined) {
-    const i = Number(t.dataset.recv);
-    doc.members[i].recv = t.value;
+$('gTable').addEventListener('click', e => {
+  // اختيار من القايمة المنسدلة
+  const item = e.target.closest('.rdd .dd-item');
+  if (item) {
+    const root = item.closest('.dd');
+    const i = Number(root.dataset.recvDd);
+    const v = item.dataset.v;
+    doc.members[i].recv = v;
+    setRecvLabel(root, v);
+    root.classList.remove('open');
     markDirty();
     refreshRow(i);
+    return;
+  }
+
+  // فتح/قفل القايمة
+  const btn = e.target.closest('.rdd .dd-btn');
+  if (btn) {
+    const root = btn.closest('.dd');
+    const wasOpen = root.classList.contains('open');
+    closeAllDD();
+    if (!wasOpen) root.classList.add('open');
+    return;
+  }
+
+  // حذف مشترك
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    const i = Number(del.dataset.del);
+    const m = doc.members[i];
+    if (!confirm('متأكد إنك عايز تمسح ' + (m.name || 'المشترك ده') + '؟')) return;
+    doc.members.splice(i, 1);
+    markDirty();
+    render();
   }
 });
 
-$('gTable').addEventListener('click', e => {
-  const btn = e.target.closest('[data-del]');
-  if (!btn) return;
-  const i = Number(btn.dataset.del);
-  const m = doc.members[i];
-  if (!confirm('متأكد إنك عايز تمسح ' + (m.name || 'المشترك ده') + '؟')) return;
-  doc.members.splice(i, 1);
-  markDirty();
-  render();
+// قفل القايمة لما تدوس بره
+document.addEventListener('click', e => {
+  if (!e.target.closest('.rdd')) closeAllDD();
 });
 
 $('perAmt').addEventListener('input', e => {
