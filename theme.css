@@ -420,22 +420,89 @@ td.name{text-align:right}
 .user-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);padding:5px 11px;border-radius:12px;font-size:13px;font-weight:800;border:1px solid rgba(250,204,21,.3)}
 .admin-tag{background:#f97316;color:#fff;padding:1px 8px;border-radius:999px;font-size:11px}
 
+/* ============ زرار الموبايل والقائمة المنزلقة ============ */
+.mob-menu-btn{
+  display:none;width:40px;height:40px;border-radius:12px;
+  border:1px solid rgba(250,204,21,.35);background:rgba(255,255,255,.12);
+  color:#fff;font-size:20px;font-weight:800;cursor:pointer;
+  align-items:center;justify-content:center;flex-shrink:0;
+  transition:transform .2s,background .2s,border-color .2s;
+}
+.mob-menu-btn:hover{background:rgba(250,204,21,.22);border-color:#facc15}
+.side-backdrop{
+  display:none;position:fixed;inset:0;z-index:990;
+  background:rgba(11,23,54,.62);backdrop-filter:blur(4px);
+  animation:fadeInBg .25s ease;
+}
+.side-backdrop.show{display:block}
+@keyframes fadeInBg{from{opacity:0}to{opacity:1}}
+
 /* ============ الموبايل ============ */
 @media(max-width:760px){
-  body{padding-bottom:84px}
-  .wrap{flex-direction:column;margin-top:12px}
+  body{padding-bottom:24px}
+  header{
+    position:sticky;top:0;z-index:850;
+    padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+    border-radius:0 0 18px 18px;gap:8px;
+  }
+  header h1{font-size:16px;gap:8px;white-space:nowrap}
+  .mob-menu-btn{display:inline-flex}
+  .hbtn{height:36px;padding:0 10px;font-size:12px;border-radius:10px}
+  .theme{width:36px;font-size:16px}
+  .user-pill{padding:4px 8px;font-size:11px;max-width:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .wrap{flex-direction:column;margin-top:12px;padding:0 12px 24px}
   main.content{max-width:none;width:100%}
-  .side{position:fixed;top:auto;bottom:10px;left:10px;right:10px;width:auto;z-index:70;flex-direction:row;padding:6px;border-radius:22px;border-color:rgba(245,158,11,.35)}
-  .side-title{display:none}
-  .nav-item{flex:1;flex-direction:column;gap:2px;padding:7px 2px;font-size:10px;text-align:center;justify-content:center}
-  .nav-item:hover{transform:none}
-  .nav-item.on::before{right:25%;left:25%;top:auto;bottom:2px;width:auto;height:3px}
-  .savebar{bottom:96px}
+
+  /* القائمة الجانبية تفتح من اليمين عند الضغط على الـ 3 شرطات */
+  .side{
+    position:fixed;top:0;right:-285px;bottom:0;left:auto;
+    width:265px;max-width:82vw;z-index:1000;
+    flex-direction:column;gap:8px;
+    padding:calc(18px + env(safe-area-inset-top)) 14px 20px;
+    border-radius:22px 0 0 22px;border:none;
+    border-left:1.5px solid rgba(250,204,21,.4);
+    box-shadow:-12px 0 36px rgba(0,0,0,.45);
+    transition:right .3s cubic-bezier(.22,1,.36,1);
+    overflow-y:auto;animation:none;
+  }
+  .side.open{right:0}
+  .side-title{
+    display:flex;align-items:center;justify-content:space-between;
+    font-size:15px;color:var(--ink);padding:4px 4px 10px;
+    border-bottom:1px solid var(--line);margin-bottom:4px;
+  }
+  .side-close{
+    width:32px;height:32px;border-radius:10px;border:1px solid var(--line);
+    background:var(--surface2);color:var(--ink);font-size:16px;font-weight:800;
+    display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .nav-item{
+    flex:none;flex-direction:row;gap:10px;padding:12px 14px;
+    font-size:15px;text-align:right;justify-content:flex-start;
+  }
+  .nav-item:hover{transform:translateX(-4px)}
+  .nav-item.on::before{right:0;left:auto;top:18%;bottom:18%;width:4px;height:auto}
+
+  /* إلغاء تعويم زرار الحفظ عشان ما يغطيش على الأسامي */
+  .savebar{position:static;margin-top:18px;margin-bottom:10px}
+  .savebar button{padding:14px;font-size:16px;border-radius:16px}
+
+  /* تظبيط شريط التاريخ وكروت المناديب */
+  .daybar{padding:14px}
+  .daybar .row{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center}
+  .daybar .navbtn{padding:10px 11px;font-size:13px}
+  .daybar input[type=date]{min-width:0;padding:9px 8px;font-size:13px;text-align:center}
+
+  .head{padding-left:10px;gap:6px}
+  .rep-head{padding:11px 12px;font-size:15px;gap:6px}
+  .rep-name{font-size:15px}
+  .rate{font-size:11.5px;padding:4px 10px}
+  .del,.editbtn{width:34px;height:34px;font-size:14px}
+
   .stats{grid-template-columns:1fr 1fr}
   .grid{grid-template-columns:1fr 1fr}
   .formrow,.edit-drawer,.editform{grid-template-columns:1fr!important}
   .pair{grid-template-columns:1fr}
-  .daybar .row{flex-wrap:wrap}
-  header h1{font-size:17px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
