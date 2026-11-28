@@ -27,22 +27,53 @@
 <div class="wrap">
   <aside class="side">
     <div class="side-title">القايمة</div>
-    <a class="nav-item" href="index.html"><span class="ni">📊</span> حسابات المناديب</a>
-    <a class="nav-item" href="manage.html"><span class="ni">👥</span> المناديب</a>
-    <a class="nav-item" href="transfers.html"><span class="ni">💸</span> التحويلات</a>
-    <a class="nav-item on" href="profit.html"><span class="ni">📈</span> أرباح الشركة</a>
-    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span> حساب الأسبوعي</a>
-    <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span> الجمعية</a>
-    <a class="nav-item" href="users.html"><span class="ni">🔐</span> اليوزرات</a>
+    <a class="nav-item" href="index.html"><span class="ni">📊</span><span>حسابات المناديب</span></a>
+    <a class="nav-item" href="manage.html"><span class="ni">👥</span><span>المناديب</span></a>
+    <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
+    <a class="nav-item on" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
+    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
+    <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
+    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
   <main class="content">
+    <div class="card">
+      <div class="ctrl">
+        <button class="btn" onclick="shift(1)">‹ التالي</button>
+        <input type="date" id="pDate" onchange="onDate(this.value)">
+        <button class="btn" onclick="shift(-1)">السابق ›</button>
+      </div>
+      <div class="ctrl" style="margin-top:12px;justify-content:space-between">
+        <div class="seg">
+          <button id="modeDay" class="on" onclick="setMode('day')">يوم واحد</button>
+          <button id="modeAll" onclick="setMode('all')">كل الأيام</button>
+        </div>
+        <div id="scopeLabel" class="muted"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">ملخص الشحنات حسب الشركة</h2>
+      <div id="coCards" class="co-cards"></div>
+      <div class="big"><span>ربح الشركة الإجمالي</span><b id="grandProfit">0</b></div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">تفصيل كل شركة (داخل وخارج الزون)</h2>
+      <div class="tbl-box"><div id="coTable" class="tscroll"><div class="muted" style="padding:14px">جاري التحميل...</div></div></div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">ربح الشركة من كل مندوب</h2>
+      <div class="tbl-box"><div id="repTable" class="tscroll"><div class="muted" style="padding:14px">جاري التحميل...</div></div></div>
+    </div>
+
     <div class="card">
       <h2 class="sec">إضافة مصروف</h2>
       <div class="formrow" style="grid-template-columns:1.2fr 1.8fr 1fr 1.5fr auto">
         <div><label>التاريخ</label><input type="date" id="eDate"></div>
         <div><label>البند</label><input type="text" id="eTitle" placeholder="إيجار / باقة نت / إلخ"></div>
-        <div><label>المبلغ</label><input type="number" id="eAmt" inputmode="decimal" min="0" placeholder="0"></div>
+        <div><label>المبلغ</label><input type="text" id="eAmt" inputmode="decimal" placeholder="0"></div>
         <div><label>ملاحظة</label><input type="text" id="eNote" placeholder="اختياري"></div>
         <button class="btn" id="btnAddE" onclick="addE()">+ إضافة</button>
       </div>
@@ -65,34 +96,57 @@
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
 document.addEventListener('wheel', () => { if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur(); }, { passive: true });
-document.addEventListener('keydown', e => { if (e.target && e.target.type === 'number' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault(); });
 
+let cfg = null, rateMap = {}, mode = 'day', curDate = '';
 const $ = id => document.getElementById(id);
+
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
     const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
     const qs = new URLSearchParams({ ...params, action, callback: cbName });
     const script = document.createElement('script');
-    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال')); }, 20000);
+    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال، جرب تاني')); }, 20000);
     function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
-    window[cbName] = res => { cleanup(); if (res && res.ok) resolve(res.data); else reject(new Error((res && res.error) || 'حصل خطأ')); };
+    window[cbName] = res => {
+      cleanup();
+      if (res && res.ok) resolve(res.data);
+      else reject(new Error((res && res.error) || 'حصل خطأ'));
+    };
     script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر')); };
     script.src = API_URL + '?' + qs.toString();
     document.body.appendChild(script);
   });
 }
+
 function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+function num(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; }
+function pad(n) { return String(n).padStart(2, '0'); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function todayISO() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+function addDays(iso, n) { const [y,m,d] = iso.split('-').map(Number); const x = new Date(y, m-1, d+n); return x.getFullYear() + '-' + pad(x.getMonth()+1) + '-' + pad(x.getDate()); }
 function dmy(iso) { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
-function toast(text, ok) { const t = document.createElement('div'); t.className = 'toast ' + (ok ? 'ok' : 'err'); t.textContent = text; $('toasts').appendChild(t); setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000); }
+function pillCls(v) { return v < 0 ? 'pill neg' : v > 0 ? 'pill pos' : 'pill'; }
+
 function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
-function toggleTheme(btn) { const cur = document.documentElement.getAttribute('data-theme'); const next = cur === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); paintThemeBtn(next); if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); } }
+function toggleTheme(btn) {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  paintThemeBtn(next);
+  if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
+}
+function toast(text, ok) {
+  const t = document.createElement('div');
+  t.className = 'toast ' + (ok ? 'ok' : 'err');
+  t.textContent = text;
+  $('toasts').appendChild(t);
+  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000);
+}
 
 const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#f3f5f9"/><polygon points="0,0 108,0 0,68" fill="#0b1f5e"/><polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/><polygon points="200,200 92,200 200,132" fill="#0b1f5e"/><polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/><g transform="translate(0, 4)"><polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/><polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/><polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/><polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/><polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/><polygon points="147,50 167,44 167,62 147,68" fill="#081747"/><polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/><polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/><polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/><polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/><polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/><polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/><text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text><text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text><polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/></g></svg>`;
 
 function initAuth() {
-  localStorage.removeItem('ektisah_user');
-  const raw = sessionStorage.getItem('ektisah_user');
+  const raw = localStorage.getItem('ektisah_user');
   if (raw) {
     try {
       const u = JSON.parse(raw);
@@ -103,16 +157,16 @@ function initAuth() {
       pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdmin ? `<span class="admin-tag">Admin</span>` : '');
       const out = document.createElement('button');
       out.className = 'hbtn'; out.textContent = 'خروج';
-      out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
+      out.onclick = () => { localStorage.removeItem('ektisah_user'); location.reload(); };
       box.prepend(pill); box.appendChild(out);
       return true;
-    } catch (e) { sessionStorage.removeItem('ektisah_user'); }
+    } catch (e) { localStorage.removeItem('ektisah_user'); }
   }
   let savedCreds = { username: '', password: '' };
   try { const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}'); if (sc.username) savedCreds = sc; } catch (e) {}
   const ov = document.createElement('div');
   ov.id = 'authOverlay';
-  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" inputmode="numeric" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form></div>`;
+  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form></div>`;
   document.body.appendChild(ov);
   $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
   $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fLogin').style.display = 'block'; };
@@ -123,7 +177,7 @@ function initAuth() {
     try {
       const user = await call('login', { username, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
-      sessionStorage.setItem('ektisah_user', JSON.stringify(user));
+      localStorage.setItem('ektisah_user', JSON.stringify(user));
       location.reload();
     } catch (err) { toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
   };
@@ -131,17 +185,149 @@ function initAuth() {
     e.preventDefault();
     const phone = $('rPhone').value.trim(), password = $('rPass').value.trim();
     if (!/^01\d{9}$/.test(phone)) return toast('رقم الهاتف لازم يبدأ بـ 01 ويكون 11 رقم', false);
-    const btn = $('bReg'); btn.disabled = true;
+    const btn = $('bReg'); btn.disabled = true; btn.textContent = 'جاري التسجيل...';
     try {
       await call('register', { name: $('rName').value.trim(), phone, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
       toast('تم إنشاء الحساب! في انتظار تفعيل الأدمن', true);
       $('fReg').reset(); $('toLogin').click(); $('lUser').value = phone; $('lPass').value = password;
-    } catch (err) { toast(err.message, false); } finally { btn.disabled = false; }
+    } catch (err) { toast(err.message, false); } finally { btn.disabled = false; btn.textContent = 'إنشاء الحساب'; }
   };
   return false;
 }
 
+async function collectRows() {
+  if (mode === 'day') {
+    const rows = await call('getDay', { date: curDate });
+    return { rows: rows || [], days: rows ? 1 : 0 };
+  }
+  const days = (await call('listDays')) || [];
+  const results = await Promise.all(days.map(d => call('getDay', { date: d }).catch(() => null)));
+  let all = [], n = 0;
+  results.forEach(r => { if (r) { all = all.concat(r); n++; } });
+  return { rows: all, days: n };
+}
+
+// ربح الشركة = (سعر الشركة − عمولة المندوب) × عدد الشحنات، لكل شركة وكل مندوب
+function compute(rows) {
+  const CO = cfg.keys;
+  const OUT = cfg.outKeys || [];
+  const co = {};
+  CO.forEach(k => { co[k] = { inN: 0, inP: 0, outN: 0, outP: 0 }; });
+  const reps = {};
+  rows.forEach(r => {
+    const rate = rateMap[r.rep] || 27;
+    if (!reps[r.rep]) reps[r.rep] = { n: 0, p: 0 };
+    CO.forEach(k => {
+      const zi = Number(r.zin && r.zin[k]) || 0;
+      const zo = OUT.includes(k) ? (Number(r.zout && r.zout[k]) || 0) : 0;
+      const pi = zi * (cfg.prices.inZone[k] - rate);
+      const po = zo * ((cfg.prices.outZone[k] || 0) - rate);
+      co[k].inN += zi; co[k].inP += pi;
+      co[k].outN += zo; co[k].outP += po;
+      reps[r.rep].n += zi + zo;
+      reps[r.rep].p += pi + po;
+    });
+  });
+  return { co, reps };
+}
+
+async function render() {
+  $('coTable').innerHTML = '<div class="muted" style="padding:14px">جاري التحميل...</div>';
+  $('repTable').innerHTML = '<div class="muted" style="padding:14px">جاري التحميل...</div>';
+  try {
+    if (!cfg) cfg = await call('getPrices');
+    if (!Object.keys(rateMap).length) {
+      ((await call('getReps')) || []).forEach(r => { rateMap[r.name] = r.rate; });
+    }
+    const { rows, days } = await collectRows();
+    const { co, reps } = compute(rows);
+    const CO = cfg.keys;
+
+    $('scopeLabel').textContent = mode === 'day'
+      ? 'يوم ' + dmy(curDate) + (days ? '' : ' (مفيش بيانات محفوظة)')
+      : 'كل الأيام المحفوظة (' + days + ' يوم)';
+
+    let grand = 0;
+    CO.forEach(k => { grand += co[k].inP + co[k].outP; });
+    $('grandProfit').textContent = fmt(grand);
+
+    $('coCards').innerHTML = CO.map(k => {
+      const n = co[k].inN + co[k].outN;
+      const p = co[k].inP + co[k].outP;
+      return `<div class="co co-${k}">
+        <h3>${esc(cfg.names[k])}</h3>
+        <div class="sub">داخل: ${co[k].inN} | خارج: ${co[k].outN}</div>
+        <div class="pv">${fmt(p)}</div>
+        <div class="sub">إجمالي الشحنات: ${n}</div>
+      </div>`;
+    }).join('');
+
+    const coRows = CO.map(k => {
+      const { inN, outN, inP, outP } = co[k];
+      return `<tr>
+        <td class="name"><span class="dot dot-${k}"></span>${esc(cfg.names[k])}</td>
+        <td><span class="pill">${inN}</span></td>
+        <td><span class="${pillCls(inP)}">${fmt(inP)}</span></td>
+        <td><span class="pill">${outN}</span></td>
+        <td><span class="${pillCls(outP)}">${fmt(outP)}</span></td>
+        <td><span class="pill">${inN + outN}</span></td>
+        <td><span class="${pillCls(inP + outP)}">${fmt(inP + outP)}</span></td>
+      </tr>`;
+    }).join('');
+    const sumOf = f => CO.reduce((a, k) => a + co[k][f], 0);
+    const totIn = sumOf('inN'), totInP = sumOf('inP'), totOut = sumOf('outN'), totOutP = sumOf('outP');
+
+    $('coTable').innerHTML = `<table>
+      <thead><tr><th>الشركة</th><th>داخل: عدد</th><th>داخل: ربح</th><th>خارج: عدد</th><th>خارج: ربح</th><th>الإجمالي: عدد</th><th>الإجمالي: ربح</th></tr></thead>
+      <tbody>${coRows}
+        <tr class="tot"><td class="name">الإجمالي</td>
+          <td><span class="pill">${totIn}</span></td><td><span class="${pillCls(totInP)}">${fmt(totInP)}</span></td>
+          <td><span class="pill">${totOut}</span></td><td><span class="${pillCls(totOutP)}">${fmt(totOutP)}</span></td>
+          <td><span class="pill">${totIn + totOut}</span></td><td><span class="${pillCls(totInP + totOutP)}">${fmt(totInP + totOutP)}</span></td>
+        </tr></tbody></table>`;
+
+    const repList = Object.keys(reps).map(n => ({ name: n, n: reps[n].n, p: reps[n].p })).sort((a, b) => b.p - a.p);
+    if (!repList.length) {
+      $('repTable').innerHTML = '<div class="muted" style="padding:14px">مفيش بيانات</div>';
+    } else {
+      const maxP = Math.max(...repList.map(r => Math.abs(r.p)), 1);
+      const body = repList.map(r => `<tr>
+        <td class="name">${esc(r.name)}</td>
+        <td><span class="pill">${r.n}</span></td>
+        <td><span class="${pillCls(r.p)}">${fmt(r.p)}</span>
+          <div style="height:7px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:6px;min-width:80px">
+            <i style="display:block;height:100%;width:${Math.round(Math.abs(r.p) / maxP * 100)}%;background:var(--navy2);border-radius:99px"></i>
+          </div></td></tr>`).join('');
+      $('repTable').innerHTML = `<table>
+        <thead><tr><th>المندوب</th><th>عدد الشحنات (داخل + خارج)</th><th>ربح الشركة</th></tr></thead>
+        <tbody>${body}
+          <tr class="tot"><td class="name">الإجمالي</td>
+            <td><span class="pill">${repList.reduce((a, r) => a + r.n, 0)}</span></td>
+            <td><span class="${pillCls(grand)}">${fmt(grand)}</span></td></tr>
+        </tbody></table>`;
+    }
+  } catch (e) {
+    $('coTable').innerHTML = '<div class="muted" style="padding:14px">خطأ: ' + esc(e.message) + '</div>';
+    $('repTable').innerHTML = '';
+    toast(e.message, false);
+  }
+}
+
+function setMode(m) {
+  mode = m;
+  $('modeDay').classList.toggle('on', m === 'day');
+  $('modeAll').classList.toggle('on', m === 'all');
+  render();
+}
+function onDate(v) { if (!v) return; curDate = v; render(); }
+function shift(n) {
+  curDate = addDays(curDate || todayISO(), n);
+  $('pDate').value = curDate;
+  render();
+}
+
+// ---------- المصاريف ----------
 async function loadE() {
   try {
     const rows = (await call('getExpenses')) || [];
@@ -160,7 +346,7 @@ async function loadE() {
 
 async function addE() {
   const title = $('eTitle').value.trim();
-  const amount = Number($('eAmt').value);
+  const amount = num($('eAmt').value);
   if (!title) return toast('اكتب البند', false);
   if (!(amount > 0)) return toast('اكتب مبلغ صحيح', false);
   const btn = $('btnAddE'); btn.disabled = true;
@@ -177,10 +363,15 @@ async function delE(id) {
 }
 
 (function init() {
-  const theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', theme); paintThemeBtn(theme);
+  const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const theme = dark ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', theme);
+  paintThemeBtn(theme);
   if (!initAuth()) return;
-  $('eDate').value = new Date().toISOString().slice(0, 10);
+  curDate = todayISO();
+  $('pDate').value = curDate;
+  $('eDate').value = curDate;
+  render();
   loadE();
 })();
 </script>
@@ -200,7 +391,8 @@ async function delE(id) {
   function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
   function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
-  backdrop.onclick = closeNav; side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
+  backdrop.onclick = closeNav;
+  side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
 })();
 </script>
 </body>
