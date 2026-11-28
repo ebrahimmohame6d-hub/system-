@@ -9,22 +9,32 @@
 <style>
   main.content.wide { max-width: 100%; }
 
-  .gm-wrap { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); }
-  .gm-scroll { width: 100%; }
-  .gm-tbl { width: 100%; min-width: 0; border-collapse: collapse; font-size: 13px; }
-  .gm-tbl th {
+  /* السماح بتثبيت الهيدر أثناء السكرول */
+  .gm-card { padding: 8px; overflow: visible !important; }
+  .gm-card:hover { transform: none !important; }
+  .gm-wrap { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+  .gm-scroll { width: 100%; overflow-x: clip; }
+
+  .gm-tbl { width: 100%; min-width: 0; table-layout: auto; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+  .gm-tbl thead th {
+    position: sticky;
+    top: 0;
+    z-index: 25;
     background: var(--navy2);
     color: #fff;
     font-weight: 800;
-    padding: 8px 3px;
+    padding: 7px 2px;
     border-left: 1px solid rgba(255,255,255,.14);
-    line-height: 1.3;
+    line-height: 1.25;
     white-space: nowrap;
-    font-size: 12px;
+    font-size: 11px;
+    box-shadow: 0 3px 8px rgba(28,42,72,.18);
   }
-  .gm-tbl th:last-child { border-left: 0; }
+  .gm-tbl thead th:first-child { border-top-right-radius: 15px; }
+  .gm-tbl thead th:last-child { border-left: 0; border-top-left-radius: 15px; }
+
   .gm-tbl td {
-    padding: 4px 2px;
+    padding: 3px 1px;
     border-top: 1px solid var(--line);
     border-left: 1px solid var(--line);
     text-align: center;
@@ -40,45 +50,44 @@
   [data-theme="dark"] .gm-tbl tr.st-received td { background: rgba(95, 156, 134, .22); color: #b7e4d4; }
   [data-theme="dark"] .gm-tbl tr.st-turn td { background: rgba(217, 155, 92, .22); color: #fde68a; }
 
-  .gm-name-cell { display: flex; align-items: center; justify-content: space-between; gap: 2px; padding: 0 3px; }
+  .gm-name-cell { display: flex; align-items: center; justify-content: space-between; gap: 2px; padding: 0 2px; }
   .gm-name {
     width: 100%;
-    min-width: 68px;
-    padding: 4px 4px;
+    min-width: 62px;
+    padding: 3px 3px;
     border: 1px solid transparent;
-    border-radius: 7px;
+    border-radius: 6px;
     background: transparent;
     color: inherit;
     font-weight: 800;
-    font-size: 13px;
+    font-size: 12px;
     text-align: right;
   }
   .gm-name:focus { border-color: var(--navy2); background: var(--surface); box-shadow: none; }
 
   .gm-pay {
-    width: 100%;
-    max-width: 44px;
-    padding: 4px 1px;
+    width: 38px;
+    padding: 3px 1px;
     border: 1px solid transparent;
-    border-radius: 7px;
+    border-radius: 6px;
     background: transparent;
     color: inherit;
     font-family: Consolas, 'Courier New', monospace;
     font-weight: 800;
-    font-size: 13px;
+    font-size: 12px;
     text-align: center;
   }
   .gm-pay:hover { border-color: var(--line); background: rgba(44,74,125,.05); }
   .gm-pay:focus { border-color: var(--navy2); background: var(--surface); color: var(--ink); box-shadow: none; }
 
   .gm-turn-sel {
-    padding: 4px 5px;
-    border-radius: 8px;
-    font-size: 12px;
+    padding: 3px 4px;
+    border-radius: 7px;
+    font-size: 11px;
     font-weight: 800;
     cursor: pointer;
     width: auto;
-    min-width: 88px;
+    min-width: 82px;
     border: 1px solid var(--line);
     background: var(--surface2);
     color: var(--ink);
@@ -90,18 +99,21 @@
     background: var(--surface2) !important;
     color: var(--ink) !important;
     font-weight: 800;
-    padding: 9px 3px;
+    padding: 8px 2px;
     border-top: 2px solid var(--line);
-    font-size: 13px;
+    font-size: 12px;
   }
+  .gm-tot td:first-child { border-bottom-right-radius: 15px; }
+  .gm-tot td:last-child { border-bottom-left-radius: 15px; }
+
   .gm-del-row {
     border: 0;
     background: transparent;
     color: var(--bad);
     cursor: pointer;
-    font-size: 12px;
-    padding: 2px 4px;
-    border-radius: 6px;
+    font-size: 11px;
+    padding: 2px 3px;
+    border-radius: 5px;
     opacity: .6;
     flex-shrink: 0;
   }
@@ -109,7 +121,7 @@
 
   @media(max-width: 900px) {
     .gm-scroll { overflow-x: auto; }
-    .gm-tbl { min-width: 780px; }
+    .gm-tbl { min-width: 760px; }
   }
 </style>
 </head>
@@ -122,7 +134,7 @@
 
 <div id="toasts"></div>
 
-<div class="wrap" style="max-width:1380px">
+<div class="wrap" style="max-width:1440px">
   <aside class="side">
     <div class="side-title">القايمة</div>
     <a class="nav-item" href="index.html"><span class="ni">📊</span> حسابات المناديب</a>
@@ -170,7 +182,7 @@
       </div>
     </div>
 
-    <div class="card" style="padding:10px">
+    <div class="card gm-card">
       <div class="gm-wrap">
         <div class="gm-scroll" id="tableBox">
           <div class="muted" style="padding:20px">جاري تحميل جدول الجمعية...</div>
@@ -186,6 +198,19 @@
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
+
+// منع تغيير الأرقام ببكرة الماوس أو أسهم الكيبورد
+document.addEventListener('wheel', function (e) {
+  if (document.activeElement && document.activeElement.type === 'number') {
+    document.activeElement.blur();
+  }
+}, { passive: true });
+
+document.addEventListener('keydown', function (e) {
+  if (e.target && e.target.type === 'number' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    e.preventDefault();
+  }
+});
 
 const DEFAULT_NAMES = [
   'احمد', 'المستكاوي', 'شحاته', 'فروق', 'صابر',
@@ -312,7 +337,7 @@ function updateSummaryOnly() {
     if (pStEl) {
       pStEl.innerHTML = rs.rem === 0
         ? '<span class="pill pos">خالص</span>'
-        : '<span class="muted" style="font-size:12px">متبقي</span>';
+        : '<span class="muted" style="font-size:11px">متبقي</span>';
     }
   });
 
@@ -337,7 +362,7 @@ function renderTable() {
 
   let thDays = '';
   for (let d = 0; d < days; d++) {
-    thDays += `<th>يوم ${d + 1}<br><span style="font-size:11px;opacity:.88">${dayShortDate(gState.startDate, d)}</span></th>`;
+    thDays += `<th>يوم ${d + 1}<br><span style="font-size:10px;opacity:.88">${dayShortDate(gState.startDate, d)}</span></th>`;
   }
 
   const bodyRows = gState.rows.map((r, rIdx) => {
@@ -355,10 +380,10 @@ function renderTable() {
 
     const payBadge = rs.rem === 0
       ? '<span class="pill pos">خالص</span>'
-      : '<span class="muted" style="font-size:12px">متبقي</span>';
+      : '<span class="muted" style="font-size:11px">متبقي</span>';
 
     return `<tr class="${rowCls}">
-      <td style="width:28px">${rIdx + 1}</td>
+      <td style="width:24px">${rIdx + 1}</td>
       <td>
         <div class="gm-name-cell">
           <input type="text" class="gm-name" data-name-idx="${rIdx}" value="${esc(r.name)}">
@@ -387,7 +412,7 @@ function renderTable() {
     <table class="gm-tbl">
       <thead>
         <tr>
-          <th style="width:28px">م</th>
+          <th style="width:24px">م</th>
           <th>الاسم</th>
           ${thDays}
           <th>المدفوع</th>
@@ -400,7 +425,7 @@ function renderTable() {
         ${bodyRows}
         <tr class="gm-tot">
           <td></td>
-          <td style="text-align:right;padding-right:8px">الإجمالي</td>
+          <td style="text-align:right;padding-right:6px">الإجمالي</td>
           ${totDayCells}
           <td class="amt" id="tot-paid">${fmt(st.grandPaid)}</td>
           <td class="amt" id="tot-rem">${fmt(st.grandRem)}</td>
