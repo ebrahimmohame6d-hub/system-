@@ -12,6 +12,42 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
+<style>
+.gtop{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.gtop>div:first-child{width:200px}
+.gtop-info{display:flex;gap:14px;flex-wrap:wrap;font-weight:700;color:var(--muted)}
+.gtop-info b{color:var(--navy2);font-family:Consolas,'Courier New',monospace}
+.gtop-btns{display:flex;gap:8px;margin-inline-start:auto;flex-wrap:wrap}
+.gtop-btns .btn{margin-top:0}
+#gStatus{margin-top:10px;font-size:13px}
+
+.gwrap{max-height:70vh;overflow:auto;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
+table.g{border-collapse:separate;border-spacing:0;min-width:1180px;font-size:13px;width:100%}
+table.g th{position:sticky;top:0;z-index:3;background:var(--navy2);color:#fff;padding:8px 6px;font-weight:800;white-space:nowrap;text-align:center;border-bottom:1px solid var(--line)}
+table.g td{padding:5px 6px;text-align:center;border-top:1px solid var(--line);background:var(--rowbg,var(--surface));font-weight:700;white-space:nowrap}
+table.g th.c-num,table.g td.c-num{position:sticky;right:0;width:44px;min-width:44px;z-index:2}
+table.g th.c-name,table.g td.c-name{position:sticky;right:44px;width:170px;min-width:170px;z-index:2;text-align:right}
+table.g th.c-num,table.g th.c-name{z-index:5}
+table.g tfoot td{background:var(--surface2);font-weight:800}
+.r-green{--rowbg:#e0f1e9}
+.r-amber{--rowbg:#fdf3d6}
+[data-theme="dark"] .r-green{--rowbg:#243f36}
+[data-theme="dark"] .r-amber{--rowbg:#4a3d1a}
+
+.cell,.ninp,.dinp,.rsel{font-family:inherit;font-size:13px;padding:6px 7px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);text-align:center}
+.cell{width:80px;font-family:Consolas,'Courier New',monospace;font-weight:800}
+.ninp{width:150px;text-align:right}
+.dinp{width:118px;font-size:12px;background:var(--surface)}
+.rsel{min-width:112px;cursor:pointer}
+.cell:focus,.ninp:focus,.dinp:focus,.rsel:focus{border-color:#f59e0b;outline:none;box-shadow:0 0 0 3px rgba(250,204,21,.22)}
+.calc{font-family:Consolas,'Courier New',monospace;font-weight:800}
+.badge2{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800}
+.badge2.rem{background:rgba(217,119,6,.18);color:#b45309}
+.badge2.done{background:rgba(95,156,134,.22);color:#3f7a66}
+table.g th .dlabel{font-size:12px;opacity:.9;margin-bottom:4px}
+.del{width:34px;height:34px;border:0;border-radius:10px;cursor:pointer;font-size:14px;background:rgba(184,106,106,.14)}
+.del:hover{background:var(--bad)}
+</style>
 </head>
 <body>
 
@@ -27,37 +63,35 @@
 <div class="wrap">
   <aside class="side">
     <div class="side-title">القايمة</div>
-    <a class="nav-item" href="index.html"><span class="ni">📊</span> حسابات المناديب</a>
-    <a class="nav-item" href="manage.html"><span class="ni">👥</span> المناديب</a>
-    <a class="nav-item" href="transfers.html"><span class="ni">💸</span> التحويلات</a>
-    <a class="nav-item" href="profit.html"><span class="ni">📈</span> أرباح الشركة</a>
-    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span> حساب الأسبوعي</a>
-    <a class="nav-item on" href="gamiya.html"><span class="ni">🤝</span> الجمعية</a>
-    <a class="nav-item" href="users.html"><span class="ni">🔐</span> اليوزرات</a>
+    <a class="nav-item" href="index.html"><span class="ni">📊</span><span>حسابات المناديب</span></a>
+    <a class="nav-item" href="manage.html"><span class="ni">👥</span><span>المناديب</span></a>
+    <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
+    <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
+    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
+    <a class="nav-item on" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
+    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
   <main class="content">
     <div class="card">
-      <h2 class="sec">إضافة مشترك / قسط جمعية</h2>
-      <div class="grid">
-        <div><label>الاسم</label><input type="text" id="gName" placeholder="اسم المشترك"></div>
-        <div><label>المبلغ</label><input type="number" id="gAmt" inputmode="decimal" min="0" placeholder="0"></div>
-        <div><label>التاريخ</label><input type="date" id="gDate"></div>
-        <div><label>الحالة</label><select id="gStatus"><option value="paid">دفع</option><option value="pending">لسه</option></select></div>
-        <div class="full"><label>ملاحظة</label><input type="text" id="gNote" placeholder="الشهر أو الدور"></div>
+      <h2 class="sec">إعدادات الجمعية</h2>
+      <div class="gtop">
+        <div><label>قيمة القسط في الدور</label><input type="text" id="perAmt" inputmode="decimal" placeholder="100"></div>
+        <div class="gtop-info">
+          <span>عدد الأدوار: <b id="dCount">10</b></span>
+          <span>المستهدف لكل مشترك: <b id="tgt">0</b></span>
+        </div>
+        <div class="gtop-btns">
+          <button class="btn" id="btnAddM">+ إضافة مشترك</button>
+          <button class="btn" id="btnSave">💾 حفظ</button>
+        </div>
       </div>
-      <div style="margin-top:12px"><button class="btn full" id="btnAddG" onclick="addG()">+ إضافة</button></div>
+      <div id="gStatus" class="muted"></div>
     </div>
 
-    <div class="card">
-      <h2 class="sec">جدول الجمعية</h2>
-      <div class="tbl-box">
-        <div class="tscroll">
-          <table>
-            <thead><tr><th>الاسم</th><th>المبلغ</th><th>التاريخ</th><th>الحالة</th><th>ملاحظة</th><th>حذف</th></tr></thead>
-            <tbody id="gBody"><tr><td colspan="6" class="muted">جاري التحميل...</td></tr></tbody>
-          </table>
-        </div>
+    <div class="card" style="padding:12px">
+      <div class="gwrap">
+        <table class="g" id="gTable"></table>
       </div>
     </div>
   </main>
@@ -65,35 +99,248 @@
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
-document.addEventListener('wheel', () => { if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur(); }, { passive: true });
-document.addEventListener('keydown', e => { if (e.target && e.target.type === 'number' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault(); });
 
+const N = 10;
+const RECV_OPTS = ['لسه', 'عليه الدور', 'قبض'];
+let doc = normDoc({});
+let dirty = false;
 const $ = id => document.getElementById(id);
+
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
     const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
     const qs = new URLSearchParams({ ...params, action, callback: cbName });
     const script = document.createElement('script');
-    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال')); }, 20000);
+    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال، جرب تاني')); }, 20000);
     function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
     window[cbName] = res => { cleanup(); if (res && res.ok) resolve(res.data); else reject(new Error((res && res.error) || 'حصل خطأ')); };
-    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر')); };
+    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر، اتأكد من اللينك والنشر')); };
     script.src = API_URL + '?' + qs.toString();
     document.body.appendChild(script);
   });
 }
-function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
-function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function dmy(iso) { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
-function toast(text, ok) { const t = document.createElement('div'); t.className = 'toast ' + (ok ? 'ok' : 'err'); t.textContent = text; $('toasts').appendChild(t); setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000); }
-function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
-function toggleTheme(btn) { const cur = document.documentElement.getAttribute('data-theme'); const next = cur === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); paintThemeBtn(next); if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); } }
 
+function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+function num(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; }
+function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function sanitizeDecimal(v) {
+  let s = String(v || '').replace(/[^0-9.]/g, '');
+  const dot = s.indexOf('.');
+  if (dot !== -1) s = s.slice(0, dot + 1) + s.slice(dot + 1).replace(/\./g, '');
+  return s;
+}
+
+function toast(text, ok) {
+  const t = document.createElement('div');
+  t.className = 'toast ' + (ok ? 'ok' : 'err');
+  t.textContent = text;
+  $('toasts').appendChild(t);
+  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000);
+}
+function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
+function toggleTheme(btn) {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  paintThemeBtn(next);
+  if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
+}
+
+// ---------- تنظيف البيانات ----------
+function normDoc(d) {
+  d = d || {};
+  return {
+    perAmount: d.perAmount != null ? String(d.perAmount) : '100',
+    days: Array.from({ length: N }, (_, j) => (d.days && d.days[j]) ? String(d.days[j]) : ''),
+    members: (d.members || []).map(m => ({
+      name: String(m.name || ''),
+      pays: Array.from({ length: N }, (_, j) => (m.pays && m.pays[j] != null) ? String(m.pays[j]) : ''),
+      recv: RECV_OPTS.includes(m.recv) ? m.recv : 'لسه'
+    }))
+  };
+}
+
+// ---------- الحسابات ----------
+function target() { return num(doc.perAmount) * N; }
+function paidOf(m) { return m.pays.reduce((a, v) => a + num(v), 0); }
+function remOf(m) { return target() - paidOf(m); }
+function isDone(m) { return target() > 0 && remOf(m) <= 0; }
+function dayTot(j) { return doc.members.reduce((a, m) => a + num(m.pays[j]), 0); }
+function totPaid() { return doc.members.reduce((a, m) => a + paidOf(m), 0); }
+function totRem() { return doc.members.reduce((a, m) => a + remOf(m), 0); }
+function doneCount() { return doc.members.filter(isDone).length; }
+function rowCls(m) { return m.recv === 'قبض' ? 'r-green' : (m.recv === 'عليه الدور' ? 'r-amber' : ''); }
+
+// ---------- الرسم ----------
+function headHtml() {
+  return `<tr>
+    <th class="c-num">م</th>
+    <th class="c-name">اسم المشترك</th>
+    ${doc.days.map((d, j) => `<th><div class="dlabel">يوم ${j + 1}</div><input type="date" class="dinp" data-day="${j}" value="${esc(d)}"></th>`).join('')}
+    <th>إجمالي المدفوع</th>
+    <th>المتبقي</th>
+    <th>حالة الدفع</th>
+    <th>حالة القبض</th>
+    <th>حذف</th>
+  </tr>`;
+}
+
+function rowHtml(m, i) {
+  const done = isDone(m);
+  return `<tr class="${rowCls(m)}" data-row="${i}">
+    <td class="c-num">${i + 1}</td>
+    <td class="c-name"><input type="text" class="ninp" data-name="${i}" value="${esc(m.name)}" placeholder="اسم المشترك"></td>
+    ${m.pays.map((v, j) => `<td><input type="text" inputmode="decimal" class="cell" data-pay="${i}:${j}" value="${esc(v)}" placeholder="0"></td>`).join('')}
+    <td><span class="calc" data-paid="${i}">${fmt(paidOf(m))}</span></td>
+    <td><span class="calc" data-rem="${i}">${fmt(remOf(m))}</span></td>
+    <td><span class="badge2 ${done ? 'done' : 'rem'}" data-st="${i}">${done ? 'خلص' : 'متبقي'}</span></td>
+    <td><select class="rsel" data-recv="${i}">${RECV_OPTS.map(o => `<option value="${o}"${o === m.recv ? ' selected' : ''}>${o}</option>`).join('')}</select></td>
+    <td><button class="del" data-del="${i}" title="حذف">🗑️</button></td>
+  </tr>`;
+}
+
+function footHtml() {
+  return `<tr>
+    <td class="c-num"></td>
+    <td class="c-name">الإجمالي اليومي</td>
+    ${doc.days.map((_, j) => `<td><span data-dtot="${j}">${fmt(dayTot(j))}</span></td>`).join('')}
+    <td><span id="tPaid">${fmt(totPaid())}</span></td>
+    <td><span id="tRem">${fmt(totRem())}</span></td>
+    <td colspan="3"><span id="tCnt">${doneCount()} / ${doc.members.length}</span></td>
+  </tr>`;
+}
+
+function render() {
+  const cols = N + 7;
+  const body = doc.members.length
+    ? doc.members.map(rowHtml).join('')
+    : `<tr><td colspan="${cols}" class="muted">مفيش مشتركين، اضغط + إضافة مشترك</td></tr>`;
+  $('gTable').innerHTML = `<thead>${headHtml()}</thead><tbody>${body}</tbody><tfoot>${footHtml()}</tfoot>`;
+  $('tgt').textContent = fmt(target());
+  $('dCount').textContent = N;
+}
+
+// تحديث صف واحد من غير ما الفوكس يضيع
+function refreshRow(i) {
+  const m = doc.members[i];
+  const done = isDone(m);
+  const row = $('gTable').querySelector(`tr[data-row="${i}"]`);
+  if (!row) return;
+  row.className = rowCls(m);
+  row.querySelector(`[data-paid="${i}"]`).textContent = fmt(paidOf(m));
+  row.querySelector(`[data-rem="${i}"]`).textContent = fmt(remOf(m));
+  const st = row.querySelector(`[data-st="${i}"]`);
+  st.textContent = done ? 'خلص' : 'متبقي';
+  st.className = 'badge2 ' + (done ? 'done' : 'rem');
+}
+
+function refreshFoot() {
+  doc.days.forEach((_, j) => {
+    const el = $('gTable').querySelector(`[data-dtot="${j}"]`);
+    if (el) el.textContent = fmt(dayTot(j));
+  });
+  $('tPaid').textContent = fmt(totPaid());
+  $('tRem').textContent = fmt(totRem());
+  $('tCnt').textContent = doneCount() + ' / ' + doc.members.length;
+  $('tgt').textContent = fmt(target());
+}
+
+function markDirty() {
+  dirty = true;
+  $('gStatus').textContent = 'فيه تعديلات مش متحفوظة';
+}
+
+// ---------- الأحداث ----------
+$('gTable').addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.name !== undefined) {
+    doc.members[Number(t.dataset.name)].name = t.value;
+    markDirty();
+    return;
+  }
+  if (t.dataset.pay) {
+    const [i, j] = t.dataset.pay.split(':').map(Number);
+    const v = sanitizeDecimal(t.value);
+    if (v !== t.value) t.value = v;
+    doc.members[i].pays[j] = v;
+    markDirty();
+    refreshRow(i);
+    refreshFoot();
+    return;
+  }
+  if (t.dataset.day !== undefined) {
+    doc.days[Number(t.dataset.day)] = t.value;
+    markDirty();
+  }
+});
+
+$('gTable').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.recv !== undefined) {
+    const i = Number(t.dataset.recv);
+    doc.members[i].recv = t.value;
+    markDirty();
+    refreshRow(i);
+  }
+});
+
+$('gTable').addEventListener('click', e => {
+  const btn = e.target.closest('[data-del]');
+  if (!btn) return;
+  const i = Number(btn.dataset.del);
+  const m = doc.members[i];
+  if (!confirm('متأكد إنك عايز تمسح ' + (m.name || 'المشترك ده') + '؟')) return;
+  doc.members.splice(i, 1);
+  markDirty();
+  render();
+});
+
+$('perAmt').addEventListener('input', e => {
+  const v = sanitizeDecimal(e.target.value);
+  if (v !== e.target.value) e.target.value = v;
+  doc.perAmount = v;
+  markDirty();
+  render();
+  $('perAmt').focus();
+  const len = $('perAmt').value.length;
+  $('perAmt').setSelectionRange(len, len);
+});
+
+$('btnAddM').addEventListener('click', () => {
+  doc.members.push({ name: '', pays: Array(N).fill(''), recv: 'لسه' });
+  markDirty();
+  render();
+  const last = doc.members.length - 1;
+  const inp = $('gTable').querySelector(`[data-name="${last}"]`);
+  if (inp) inp.focus();
+});
+
+$('btnSave').addEventListener('click', saveDoc);
+
+async function saveDoc() {
+  const btn = $('btnSave');
+  btn.disabled = true;
+  try {
+    await call('saveGamiyaDoc', { data: JSON.stringify(doc) });
+    dirty = false;
+    $('gStatus').textContent = 'اتحفظ الجدول بنجاح';
+    toast('تم الحفظ', true);
+  } catch (e) {
+    toast(e.message, false);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+window.addEventListener('beforeunload', e => {
+  if (dirty) { e.preventDefault(); e.returnValue = ''; }
+});
+
+// ---------- الدخول ----------
 const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#f3f5f9"/><polygon points="0,0 108,0 0,68" fill="#0b1f5e"/><polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/><polygon points="200,200 92,200 200,132" fill="#0b1f5e"/><polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/><g transform="translate(0, 4)"><polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/><polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/><polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/><polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/><polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/><polygon points="147,50 167,44 167,62 147,68" fill="#081747"/><polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/><polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/><polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/><polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/><polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/><polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/><text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text><text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text><polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/></g></svg>`;
 
 function initAuth() {
-  localStorage.removeItem('ektisah_user');
-  const raw = sessionStorage.getItem('ektisah_user');
+  const raw = localStorage.getItem('ektisah_user');
   if (raw) {
     try {
       const u = JSON.parse(raw);
@@ -104,16 +351,16 @@ function initAuth() {
       pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdmin ? `<span class="admin-tag">Admin</span>` : '');
       const out = document.createElement('button');
       out.className = 'hbtn'; out.textContent = 'خروج';
-      out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
+      out.onclick = () => { localStorage.removeItem('ektisah_user'); location.reload(); };
       box.prepend(pill); box.appendChild(out);
       return true;
-    } catch (e) { sessionStorage.removeItem('ektisah_user'); }
+    } catch (e) { localStorage.removeItem('ektisah_user'); }
   }
   let savedCreds = { username: '', password: '' };
   try { const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}'); if (sc.username) savedCreds = sc; } catch (e) {}
   const ov = document.createElement('div');
   ov.id = 'authOverlay';
-  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" inputmode="numeric" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form></div>`;
+  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form></div>`;
   document.body.appendChild(ov);
   $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
   $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fLogin').style.display = 'block'; };
@@ -124,7 +371,7 @@ function initAuth() {
     try {
       const user = await call('login', { username, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
-      sessionStorage.setItem('ektisah_user', JSON.stringify(user));
+      localStorage.setItem('ektisah_user', JSON.stringify(user));
       location.reload();
     } catch (err) { toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
   };
@@ -132,67 +379,34 @@ function initAuth() {
     e.preventDefault();
     const phone = $('rPhone').value.trim(), password = $('rPass').value.trim();
     if (!/^01\d{9}$/.test(phone)) return toast('رقم الهاتف لازم يبدأ بـ 01 ويكون 11 رقم', false);
-    const btn = $('bReg'); btn.disabled = true;
+    const btn = $('bReg'); btn.disabled = true; btn.textContent = 'جاري التسجيل...';
     try {
       await call('register', { name: $('rName').value.trim(), phone, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
       toast('تم إنشاء الحساب! في انتظار تفعيل الأدمن', true);
       $('fReg').reset(); $('toLogin').click(); $('lUser').value = phone; $('lPass').value = password;
-    } catch (err) { toast(err.message, false); } finally { btn.disabled = false; }
+    } catch (err) { toast(err.message, false); } finally { btn.disabled = false; btn.textContent = 'إنشاء الحساب'; }
   };
   return false;
 }
 
-async function loadG() {
-  try {
-    const rows = (await call('getGamiya')) || [];
-    if (!rows.length) { $('gBody').innerHTML = '<tr><td colspan="6" class="muted">مفيش بيانات مسجلة</td></tr>'; return; }
-    $('gBody').innerHTML = rows.map(r => {
-      const paid = r.status === 'paid';
-      return `<tr>
-        <td class="name">${esc(r.name)}</td>
-        <td class="amt">${fmt(r.amount)}</td>
-        <td>${dmy(r.date)}</td>
-        <td>
-          <button type="button" class="btn ${paid ? '' : 'ghost'}" style="padding:5px 10px;font-size:12px" onclick="toggleG('${esc(r.id)}','${paid ? 'pending' : 'paid'}')">
-            ${paid ? '✅ دفع' : '⏳ لسه'}
-          </button>
-        </td>
-        <td class="muted">${esc(r.note)}</td>
-        <td><button class="del" onclick="delG('${esc(r.id)}')">🗑️</button></td>
-      </tr>`;
-    }).join('');
-  } catch (e) { toast(e.message, false); }
-}
-
-async function addG() {
-  const name = $('gName').value.trim();
-  const amount = Number($('gAmt').value);
-  if (!name) return toast('اكتب الاسم', false);
-  if (!(amount > 0)) return toast('اكتب المبلغ', false);
-  const btn = $('btnAddG'); btn.disabled = true;
-  try {
-    await call('addGamiya', { name, amount, date: $('gDate').value, status: $('gStatus').value, note: $('gNote').value.trim() });
-    $('gName').value = ''; $('gAmt').value = ''; $('gNote').value = '';
-    toast('تم الإضافة', true); loadG();
-  } catch (e) { toast(e.message, false); } finally { btn.disabled = false; }
-}
-
-async function toggleG(id, status) {
-  try { await call('updateGamiya', { id, status }); loadG(); } catch (e) { toast(e.message, false); }
-}
-
-async function delG(id) {
-  if (!confirm('متأكد من الحذف؟')) return;
-  try { await call('deleteGamiya', { id }); toast('تم الحذف', true); loadG(); } catch (e) { toast(e.message, false); }
-}
-
-(function init() {
-  const theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', theme); paintThemeBtn(theme);
+// ---------- التشغيل ----------
+(async function init() {
+  const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const theme = dark ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', theme);
+  paintThemeBtn(theme);
   if (!initAuth()) return;
-  $('gDate').value = new Date().toISOString().slice(0, 10);
-  loadG();
+
+  try {
+    const d = await call('getGamiyaDoc');
+    doc = normDoc(d);
+    $('perAmt').value = doc.perAmount;
+    $('gStatus').textContent = doc.members.length ? 'الجدول محمّل' : 'مفيش مشتركين لسه، ضيف أول واحد';
+  } catch (e) {
+    toast('تعذر تحميل الجمعية: ' + e.message, false);
+  }
+  render();
 })();
 </script>
 <script>
@@ -211,7 +425,8 @@ async function delG(id) {
   function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
   function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
-  backdrop.onclick = closeNav; side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
+  backdrop.onclick = closeNav;
+  side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
 })();
 </script>
 </body>
