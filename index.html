@@ -4,14 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>حسابات المناديب</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
 
 <header>
   <h1>حسابات المناديب</h1>
-  <button class="hbtn theme" id="themeBtn" onclick="toggleTheme(this)" title="تبديل الوضع">🌙</button>
+  <div style="display:flex;align-items:center;gap:8px" id="hdrActions">
+    <button class="hbtn theme" id="themeBtn" onclick="toggleTheme(this)" title="تبديل الوضع">🌙</button>
+  </div>
 </header>
 
 <div id="toasts"></div>
@@ -49,6 +51,14 @@
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
+
+// منع تعديل الأرقام بالسكرول أو الأسهم
+document.addEventListener('wheel', () => {
+  if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur();
+}, { passive: true });
+document.addEventListener('keydown', e => {
+  if (e.target && e.target.type === 'number' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault();
+});
 
 let CO = [], OUT_CO = [], CN = {};
 let reps = [], recvList = [], state = {}, openSet = new Set();
@@ -107,6 +117,86 @@ function toggleTheme(btn) {
   document.documentElement.setAttribute('data-theme', next);
   paintThemeBtn(next);
   if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
+}
+
+// ---------- نظام الدخول المدمج ----------
+function initAuth() {
+  const raw = localStorage.getItem('ektisah_user');
+  if (raw) {
+    try {
+      const u = JSON.parse(raw);
+      const isAdmin = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      const box = $('hdrActions');
+      const pill = document.createElement('div');
+      pill.className = 'user-pill';
+      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdmin ? `<span class="admin-tag">Admin</span>` : '');
+      const out = document.createElement('button');
+      out.className = 'hbtn';
+      out.textContent = 'خروج';
+      out.onclick = () => { localStorage.removeItem('ektisah_user'); location.reload(); };
+      box.prepend(pill);
+      box.appendChild(out);
+      return true;
+    } catch (e) { localStorage.removeItem('ektisah_user'); }
+  }
+
+  const ov = document.createElement('div');
+  ov.id = 'authOverlay';
+  ov.innerHTML = `
+    <div class="auth-box">
+      <div class="brand-wrap">
+        <div class="logo-circle"><img src="logo.jpg" alt="Ektisah Express"></div>
+        <h2 class="company-title">اكتساح اكسبريس</h2>
+        <div class="company-sub">EKTISAH EXPRESS</div>
+      </div>
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab on" id="atLogin">تسجيل الدخول</button>
+        <button type="button" class="auth-tab" id="atReg">إنشاء حساب</button>
+      </div>
+      <form id="fLogin">
+        <div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" placeholder="01xxxxxxxxx" required></div>
+        <div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" placeholder="••••••••" required></div>
+        <button type="submit" class="btn full" id="bLogin">دخول</button>
+      </form>
+      <form id="fReg" style="display:none">
+        <div class="auth-field"><label>الاسم (عربي أو إنجليزي)</label><input type="text" id="rName" placeholder="اكتب اسمك بالكامل" required></div>
+        <div class="auth-field">
+          <label>رقم الهاتف (اليوزر)</label>
+          <input type="tel" id="rPhone" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required>
+          <div class="auth-hint">لازم يبدأ بـ 01 ويكون 11 رقم فقط</div>
+        </div>
+        <div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" placeholder="اكتب كلمة المرور" required></div>
+        <button type="submit" class="btn full" id="bReg">إنشاء الحساب</button>
+      </form>
+    </div>`;
+  document.body.appendChild(ov);
+
+  $('atLogin').onclick = () => { $('atLogin').classList.add('on'); $('atReg').classList.remove('on'); $('fLogin').style.display='block'; $('fReg').style.display='none'; };
+  $('atReg').onclick = () => { $('atReg').classList.add('on'); $('atLogin').classList.remove('on'); $('fReg').style.display='block'; $('fLogin').style.display='none'; };
+
+  $('fLogin').onsubmit = async e => {
+    e.preventDefault();
+    const btn = $('bLogin'); btn.disabled = true; btn.textContent = 'جاري الدخول...';
+    try {
+      const user = await call('login', { username: $('lUser').value.trim(), password: $('lPass').value.trim() });
+      localStorage.setItem('ektisah_user', JSON.stringify(user));
+      location.reload();
+    } catch (err) { toast(err.message, false); btn.disabled = false; btn.textContent = 'دخول'; }
+  };
+
+  $('fReg').onsubmit = async e => {
+    e.preventDefault();
+    const phone = $('rPhone').value.trim();
+    if (!/^01\d{9}$/.test(phone)) return toast('رقم الهاتف لازم يبدأ بـ 01 ويكون 11 رقم بالظبط', false);
+    const btn = $('bReg'); btn.disabled = true; btn.textContent = 'جاري التسجيل...';
+    try {
+      await call('register', { name: $('rName').value.trim(), phone, password: $('rPass').value.trim() });
+      toast('تم إنشاء الحساب! في انتظار تفعيل الأدمن للدخول', true);
+      $('fReg').reset(); $('atLogin').click(); $('lUser').value = phone;
+    } catch (err) { toast(err.message, false); }
+    finally { btn.disabled = false; btn.textContent = 'إنشاء الحساب'; }
+  };
+  return false;
 }
 
 // ---------- القايمة المنسدلة ----------
@@ -270,7 +360,6 @@ listEl.addEventListener('input', e => {
   updSummary(i);
 });
 
-// ---------- المستلمين ----------
 async function loadRecv() { recvList = (await call('getReceivers')) || []; }
 async function addRecv(name) {
   name = String(name || '').trim();
@@ -293,7 +382,6 @@ async function delRecv(name) {
   } catch (e) { toast(e.message, false); }
 }
 
-// ---------- الأيام ----------
 function renderSavedDays() {
   const opts = [{ v: '', l: '-- أيام محفوظة قبل كده --' }].concat(savedDaysList.map(d => ({ v: d, l: dmy(d) })));
   const value = savedDaysList.includes(currentDate) ? currentDate : '';
@@ -394,6 +482,9 @@ async function clearRep(i) {
   const theme = dark ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', theme);
   paintThemeBtn(theme);
+
+  if (!initAuth()) return;
+
   try {
     const p = await call('getPrices');
     CO = p.keys;
