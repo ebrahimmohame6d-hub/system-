@@ -13,11 +13,13 @@
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
 <style>
-/* ===== الديسكتوب ===== */
+/* ===== الديسكتوب: جدول الجمعية كامل قدامك بدون سكرول أفقي ===== */
 @media(min-width:761px){
-  .wrap{max-width:1400px}
-  main.content{max-width:none;width:100%}
-  .side{width:230px}
+  .wrap{max-width:1540px;gap:14px;padding:0 12px 24px}
+  main.content{max-width:none;width:100%;min-width:0}
+  .side{width:190px;padding:12px 10px}
+  .nav-item{padding:10px 11px;font-size:13.5px;gap:8px}
+  .nav-item .ni{font-size:16px}
 }
 
 .gtop{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
@@ -30,35 +32,36 @@
 #gStatus{margin-top:10px;font-size:13px}
 .btn.saved{background:#3f8a5f!important}
 
-.gwrap{border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow-x:auto;overflow-y:visible}
-table.g{table-layout:fixed;width:100%;min-width:1060px;border-collapse:separate;border-spacing:0;font-size:11px}
-table.g th{background:var(--navy2);color:#fff;padding:6px 3px;font-weight:800;text-align:center;border-bottom:1px solid var(--line);font-size:11px;overflow:visible;white-space:nowrap}
-table.g td{padding:5px 3px;text-align:center;border-top:1px solid var(--line);background:var(--rowbg,var(--surface));font-weight:700;vertical-align:middle}
+.gwrap{border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow-x:hidden;overflow-y:visible}
+table.g{table-layout:fixed;width:100%;min-width:0;border-collapse:separate;border-spacing:0;font-size:10.5px}
+table.g th{background:var(--navy2);color:#fff;padding:5px 2px;font-weight:800;text-align:center;border-bottom:1px solid var(--line);font-size:10px;overflow:visible;white-space:normal;line-height:1.25}
+table.g td{padding:4px 2px;text-align:center;border-top:1px solid var(--line);background:var(--rowbg,var(--surface));font-weight:700;vertical-align:middle}
 table.g td.c-name{text-align:right}
-table.g tfoot td{background:var(--surface2);font-weight:800}
+table.g tfoot td{background:var(--surface2);font-weight:800;font-size:10.5px}
 .r-green{--rowbg:#e0f1e9}
 .r-amber{--rowbg:#fdf3d6}
 [data-theme="dark"] .r-green{--rowbg:#243f36}
 [data-theme="dark"] .r-amber{--rowbg:#4a3d1a}
 
-.cell,.ninp,.dinp{box-sizing:border-box;width:100%;font-family:inherit;font-size:11px;padding:4px 3px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);text-align:center}
+.cell,.ninp,.dinp{box-sizing:border-box;width:100%;font-family:inherit;font-size:10.5px;padding:3px 2px;border-radius:7px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);text-align:center}
 .cell{font-family:Consolas,'Courier New',monospace;font-weight:800}
-.ninp{text-align:right;font-size:12px;padding:5px 6px}
-.dinp{font-size:10px;padding:3px 2px;background:var(--surface)}
-.cell:focus,.ninp:focus,.dinp:focus{border-color:#f59e0b;outline:none;box-shadow:0 0 0 3px rgba(250,204,21,.22)}
-table.g th .dlabel{font-size:11px;opacity:.95;margin-bottom:3px}
-.calc{font-family:Consolas,'Courier New',monospace;font-weight:800;font-size:11px}
-.badge2{display:inline-block;padding:2px 6px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap}
+.ninp{text-align:right;font-size:11px;padding:4px 5px}
+.dinp{font-size:9px;padding:2px 1px;background:var(--surface);letter-spacing:-.4px}
+.cell:focus,.ninp:focus,.dinp:focus{border-color:#f59e0b;outline:none;box-shadow:0 0 0 2px rgba(250,204,21,.22)}
+table.g th .dlabel{font-size:10px;opacity:.95;margin-bottom:2px}
+.calc{font-family:Consolas,'Courier New',monospace;font-weight:800;font-size:10.5px}
+.badge2{display:inline-block;padding:2px 5px;border-radius:999px;font-size:9.5px;font-weight:800;white-space:nowrap}
 .badge2.rem{background:rgba(217,119,6,.18);color:#b45309}
 .badge2.done{background:rgba(95,156,134,.22);color:#3f7a66}
 
 /* قايمة القبض المنسدلة */
-.rdd .dd-btn{padding:4px 6px;font-size:11px;border-radius:9px;gap:4px}
-.rdd .dd-chev{width:18px;height:18px;font-size:10px;border-radius:6px}
-.rdd .dd-menu{padding:4px;border-radius:12px;min-width:110px}
+.rdd .dd-btn{padding:3px 4px;font-size:10px;border-radius:8px;gap:2px}
+.rdd .dd-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rdd .dd-chev{width:15px;height:15px;font-size:9px;border-radius:5px}
+.rdd .dd-menu{padding:4px;border-radius:12px;min-width:104px}
 .rdd .dd-item{padding:6px 8px;font-size:11px;border-radius:8px}
 
-.del{width:26px;height:26px;border:0;border-radius:7px;cursor:pointer;font-size:12px;background:rgba(184,106,106,.14);padding:0}
+.del{width:24px;height:24px;border:0;border-radius:7px;cursor:pointer;font-size:11px;background:rgba(184,106,106,.14);padding:0}
 .del:hover{background:var(--bad)}
 
 /* ===== الموبايل ===== */
@@ -226,14 +229,14 @@ function rowCls(m) { return m.recv === 'قبض' ? 'r-green' : (m.recv === 'عل�
 // ---------- الرسم ----------
 function colgroupHtml() {
   return `<colgroup>
-    <col style="width:32px">
-    <col style="width:130px">
+    <col style="width:24px">
+    <col style="width:94px">
     ${doc.days.map(() => '<col>').join('')}
-    <col style="width:68px">
-    <col style="width:68px">
-    <col style="width:66px">
-    <col style="width:102px">
-    <col style="width:34px">
+    <col style="width:54px">
+    <col style="width:52px">
+    <col style="width:52px">
+    <col style="width:78px">
+    <col style="width:28px">
   </colgroup>`;
 }
 
@@ -244,8 +247,8 @@ function headHtml() {
     ${doc.days.map((d, j) => `<th><div class="dlabel">يوم ${j + 1}</div><input type="date" class="dinp" data-day="${j}" value="${esc(d)}"></th>`).join('')}
     <th>إجمالي المدفوع</th>
     <th>المتبقي</th>
-    <th>الدفع</th>
-    <th>القبض</th>
+    <th>حالة الدفع</th>
+    <th>حالة القبض</th>
     <th>حذف</th>
   </tr>`;
 }
