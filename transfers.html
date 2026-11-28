@@ -12,6 +12,19 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
+<style>
+.t-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.t-total-bar{margin-top:12px}
+.t-filter-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.t-breakdown-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.t-subcard{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.t-subhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.t-subhead h3{margin:0;font-size:15px;font-weight:800}
+@media(max-width:760px){
+  .t-stats{grid-template-columns:1fr}
+  .t-breakdown-grid{grid-template-columns:1fr}
+}
+</style>
 </head>
 <body>
 
@@ -27,37 +40,103 @@
 <div class="wrap">
   <aside class="side">
     <div class="side-title">القايمة</div>
-    <a class="nav-item" href="index.html"><span class="ni">📊</span> حسابات المناديب</a>
-    <a class="nav-item" href="manage.html"><span class="ni">👥</span> المناديب</a>
-    <a class="nav-item on" href="transfers.html"><span class="ni">💸</span> التحويلات</a>
-    <a class="nav-item" href="profit.html"><span class="ni">📈</span> أرباح الشركة</a>
-    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span> حساب الأسبوعي</a>
-    <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span> الجمعية</a>
-    <a class="nav-item" href="users.html"><span class="ni">🔐</span> اليوزرات</a>
+    <a class="nav-item" href="index.html"><span class="ni">📊</span><span>حسابات المناديب</span></a>
+    <a class="nav-item" href="manage.html"><span class="ni">👥</span><span>المناديب</span></a>
+    <a class="nav-item on" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
+    <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
+    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
+    <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
+    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
   <main class="content">
     <div class="card">
-      <h2 class="sec">إضافة تحويلة جديدة</h2>
-      <div class="grid">
-        <div><label>التاريخ</label><input type="date" id="tDate"></div>
-        <div><label>الطريقة</label><select id="tType"><option value="انستاباي">انستاباي</option><option value="فودافون كاش">فودافون كاش</option><option value="كاش">كاش</option></select></div>
-        <div><label>من (الراسل)</label><input type="text" id="tFrom" placeholder="اسم الراسل أو المندوب"></div>
-        <div><label>إلى (المستلم)</label><input type="text" id="tTo" placeholder="اسم المستلم"></div>
-        <div><label>المبلغ</label><input type="number" id="tAmt" inputmode="decimal" min="0" placeholder="0"></div>
-        <div><label>ملاحظة</label><input type="text" id="tNote" placeholder="اختياري"></div>
+      <div class="ctrl">
+        <div class="seg">
+          <button id="modeAll" class="on" onclick="setMode('all')">كل التحويلات</button>
+          <button id="modeDay" onclick="setMode('day')">يوم واحد</button>
+          <button id="modePeriod" onclick="setMode('period')">فترة</button>
+        </div>
+        <button type="button" class="btn ghost" style="padding:8px 12px;font-size:13px;margin-inline-start:auto" onclick="loadT()">🔄 تحديث</button>
       </div>
-      <div style="margin-top:12px"><button class="btn full" id="btnAddT" onclick="addT()">+ حفظ التحويلة</button></div>
+
+      <div id="dayCtrl" class="ctrl" style="margin-top:12px;display:none">
+        <button class="btn" onclick="shiftDay(1)">‹ التالي</button>
+        <input type="date" id="tDay" onchange="onDayChange(this.value)">
+        <button class="btn" onclick="shiftDay(-1)">السابق ›</button>
+      </div>
+
+      <div id="periodCtrl" class="ctrl" style="margin-top:12px;display:none">
+        <div style="flex:1;min-width:150px"><label>من تاريخ</label><input type="date" id="tFrom" onchange="onPeriodChange()"></div>
+        <div style="flex:1;min-width:150px"><label>إلى تاريخ</label><input type="date" id="tTo" onchange="onPeriodChange()"></div>
+      </div>
+
+      <div id="scopeLabel" class="muted" style="margin-top:10px">جاري التحميل...</div>
     </div>
 
     <div class="card">
-      <h2 class="sec">سجل التحويلات</h2>
-      <div class="tbl-box">
-        <div class="tscroll">
-          <table>
-            <thead><tr><th>التاريخ</th><th>الطريقة</th><th>من</th><th>إلى</th><th>المبلغ</th><th>ملاحظة</th><th>حذف</th></tr></thead>
-            <tbody id="tBody"><tr><td colspan="7" class="muted">جاري التحميل...</td></tr></tbody>
-          </table>
+      <h2 class="sec">إجماليات الطرق</h2>
+      <div class="t-stats">
+        <div class="stat s-cash">💵 إجمالي الكاش<b id="totCash">0</b></div>
+        <div class="stat s-insta">🏦 إجمالي الانستا<b id="totInsta">0</b></div>
+        <div class="stat s-voda">📱 إجمالي فودافون كاش<b id="totVoda">0</b></div>
+      </div>
+      <div class="big t-total-bar">
+        <span>إجمالي كل التحويلات</span>
+        <b id="totAll">0</b>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="t-filter-row">
+        <h2 class="sec" style="margin:0">تقسيمة الانستا وفودافون كاش</h2>
+        <div class="seg">
+          <button id="tabBoth" class="on" onclick="setChannelTab('both')">الكل</button>
+          <button id="tabInsta" onclick="setChannelTab('insta')">انستاباي</button>
+          <button id="tabVoda" onclick="setChannelTab('voda')">فودافون كاش</button>
+        </div>
+      </div>
+
+      <div id="splitView" class="t-breakdown-grid">
+        <div class="t-subcard">
+          <div class="t-subhead">
+            <h3>🏦 تقسيمة انستاباي</h3>
+            <span class="pill pos" id="subInstaSum">0</span>
+          </div>
+          <div class="tbl-box">
+            <div class="tscroll">
+              <table>
+                <thead><tr><th>التاريخ</th><th>من</th><th>إلى</th><th>المبلغ</th><th>ملاحظة</th></tr></thead>
+                <tbody id="instaBody"><tr><td colspan="5" class="muted">جاري التحميل...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="t-subcard">
+          <div class="t-subhead">
+            <h3>📱 تقسيمة فودافون كاش</h3>
+            <span class="pill pos" id="subVodaSum">0</span>
+          </div>
+          <div class="tbl-box">
+            <div class="tscroll">
+              <table>
+                <thead><tr><th>التاريخ</th><th>من</th><th>إلى</th><th>المبلغ</th><th>ملاحظة</th></tr></thead>
+                <tbody id="vodaBody"><tr><td colspan="5" class="muted">جاري التحميل...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="singleView" style="display:none">
+        <div class="tbl-box">
+          <div class="tscroll">
+            <table>
+              <thead><tr><th>التاريخ</th><th>الطريقة</th><th>من</th><th>إلى</th><th>المبلغ</th><th>ملاحظة</th></tr></thead>
+              <tbody id="singleBody"><tr><td colspan="6" class="muted">جاري التحميل...</td></tr></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
@@ -70,6 +149,13 @@ document.addEventListener('wheel', () => { if (document.activeElement && documen
 document.addEventListener('keydown', e => { if (e.target && e.target.type === 'number' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault(); });
 
 const $ = id => document.getElementById(id);
+let allRows = [];
+let scopeMode = 'all';
+let channelTab = 'both';
+let curDay = '';
+let fromDay = '';
+let toDay = '';
+
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
     const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
@@ -83,9 +169,21 @@ function call(action, params = {}) {
     document.body.appendChild(script);
   });
 }
+
 function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function todayISO() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function addDays(iso, n) { const [y, m, d] = iso.split('-').map(Number); const x = new Date(y, m - 1, d + n); return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate()); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function dmy(iso) { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
+function normIso(v) {
+  const s = String(v == null ? '' : v).trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return s;
+}
+function dmy(iso) { const n = normIso(iso); const m = n.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
 function toast(text, ok) { const t = document.createElement('div'); t.className = 'toast ' + (ok ? 'ok' : 'err'); t.textContent = text; $('toasts').appendChild(t); setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000); }
 function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
 function toggleTheme(btn) { const cur = document.documentElement.getAttribute('data-theme'); const next = cur === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); paintThemeBtn(next); if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); } }
@@ -114,7 +212,7 @@ function initAuth() {
   try { const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}'); if (sc.username) savedCreds = sc; } catch (e) {}
   const ov = document.createElement('div');
   ov.id = 'authOverlay';
-  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" inputmode="numeric" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form></div>`;
+  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" inputmode="numeric" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form></div>`;
   document.body.appendChild(ov);
   $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
   $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fLogin').style.display = 'block'; };
@@ -144,43 +242,139 @@ function initAuth() {
   return false;
 }
 
+function channelKind(type) {
+  const t = String(type || '').trim().toLowerCase();
+  if (t.includes('انستا') || t.includes('insta')) return 'insta';
+  if (t.includes('فودافون') || t.includes('voda') || t.includes('vf')) return 'voda';
+  if (t.includes('كاش') || t.includes('cash')) return 'cash';
+  return 'other';
+}
+
+function filteredRows() {
+  return allRows.filter(r => {
+    const iso = normIso(r.date);
+    if (scopeMode === 'day') return iso === curDay;
+    if (scopeMode === 'period') return iso >= fromDay && iso <= toDay;
+    return true;
+  });
+}
+
+function splitRowsHtml(list) {
+  if (!list.length) return '<tr><td colspan="5" class="muted">مفيش تحويلات مسجلة</td></tr>';
+  const sum = list.reduce((a, r) => a + (Number(r.amount) || 0), 0);
+  return list.map(r => `<tr>
+    <td>${dmy(r.date)}</td>
+    <td class="name">${esc(r.from)}</td>
+    <td class="name">${esc(r.to)}</td>
+    <td class="amt pos">${fmt(r.amount)}</td>
+    <td class="muted">${esc(r.note)}</td>
+  </tr>`).join('') + `<tr class="tot"><td colspan="3" class="name">الإجمالي (${list.length})</td><td class="amt pos">${fmt(sum)}</td><td></td></tr>`;
+}
+
+function singleRowsHtml(list, label) {
+  if (!list.length) return `<tr><td colspan="6" class="muted">مفيش تحويلات ${esc(label)}</td></tr>`;
+  const sum = list.reduce((a, r) => a + (Number(r.amount) || 0), 0);
+  return list.map(r => `<tr>
+    <td>${dmy(r.date)}</td>
+    <td><span class="badge">${esc(r.type)}</span></td>
+    <td class="name">${esc(r.from)}</td>
+    <td class="name">${esc(r.to)}</td>
+    <td class="amt pos">${fmt(r.amount)}</td>
+    <td class="muted">${esc(r.note)}</td>
+  </tr>`).join('') + `<tr class="tot"><td colspan="4" class="name">إجمالي ${esc(label)} (${list.length})</td><td class="amt pos">${fmt(sum)}</td><td></td></tr>`;
+}
+
+function renderAll() {
+  const rows = filteredRows();
+  let cash = 0, insta = 0, voda = 0, total = 0;
+  const instaList = [];
+  const vodaList = [];
+
+  rows.forEach(r => {
+    const amt = Number(r.amount) || 0;
+    total += amt;
+    const kind = channelKind(r.type);
+    if (kind === 'cash') cash += amt;
+    else if (kind === 'insta') { insta += amt; instaList.push(r); }
+    else if (kind === 'voda') { voda += amt; vodaList.push(r); }
+  });
+
+  $('totCash').textContent = fmt(cash);
+  $('totInsta').textContent = fmt(insta);
+  $('totVoda').textContent = fmt(voda);
+  $('totAll').textContent = fmt(total);
+
+  $('subInstaSum').textContent = fmt(insta);
+  $('subVodaSum').textContent = fmt(voda);
+
+  if (scopeMode === 'all') $('scopeLabel').textContent = `كل التحويلات المسجلة (${rows.length} تحويلة)`;
+  else if (scopeMode === 'day') $('scopeLabel').textContent = `يوم ${dmy(curDay)} (${rows.length} تحويلة)`;
+  else $('scopeLabel').textContent = `من ${dmy(fromDay)} لحد ${dmy(toDay)} (${rows.length} تحويلة)`;
+
+  if (channelTab === 'both') {
+    $('splitView').style.display = 'grid';
+    $('singleView').style.display = 'none';
+    $('instaBody').innerHTML = splitRowsHtml(instaList);
+    $('vodaBody').innerHTML = splitRowsHtml(vodaList);
+  } else {
+    $('splitView').style.display = 'none';
+    $('singleView').style.display = 'block';
+    const isInsta = channelTab === 'insta';
+    $('singleBody').innerHTML = singleRowsHtml(isInsta ? instaList : vodaList, isInsta ? 'انستاباي' : 'فودافون كاش');
+  }
+}
+
+function setMode(m) {
+  scopeMode = m;
+  $('modeAll').classList.toggle('on', m === 'all');
+  $('modeDay').classList.toggle('on', m === 'day');
+  $('modePeriod').classList.toggle('on', m === 'period');
+  $('dayCtrl').style.display = m === 'day' ? 'flex' : 'none';
+  $('periodCtrl').style.display = m === 'period' ? 'flex' : 'none';
+  renderAll();
+}
+
+function setChannelTab(tab) {
+  channelTab = tab;
+  $('tabBoth').classList.toggle('on', tab === 'both');
+  $('tabInsta').classList.toggle('on', tab === 'insta');
+  $('tabVoda').classList.toggle('on', tab === 'voda');
+  renderAll();
+}
+
+function onDayChange(v) { if (!v) return; curDay = v; renderAll(); }
+function shiftDay(n) { curDay = addDays(curDay || todayISO(), n); $('tDay').value = curDay; renderAll(); }
+function onPeriodChange() {
+  let f = $('tFrom').value, t = $('tTo').value;
+  if (!f || !t) return;
+  if (f > t) { const x = f; f = t; t = x; $('tFrom').value = f; $('tTo').value = t; }
+  fromDay = f; toDay = t;
+  renderAll();
+}
+
 async function loadT() {
+  $('instaBody').innerHTML = '<tr><td colspan="5" class="muted">جاري التحميل...</td></tr>';
+  $('vodaBody').innerHTML = '<tr><td colspan="5" class="muted">جاري التحميل...</td></tr>';
+  $('singleBody').innerHTML = '<tr><td colspan="6" class="muted">جاري التحميل...</td></tr>';
   try {
-    const rows = (await call('getTransfers')) || [];
-    if (!rows.length) { $('tBody').innerHTML = '<tr><td colspan="7" class="muted">مفيش تحويلات مسجلة</td></tr>'; return; }
-    $('tBody').innerHTML = rows.map(r => `<tr>
-      <td>${dmy(r.date)}</td>
-      <td><span class="badge">${esc(r.type)}</span></td>
-      <td class="name">${esc(r.from)}</td>
-      <td class="name">${esc(r.to)}</td>
-      <td class="amt pos">${fmt(r.amount)}</td>
-      <td class="muted">${esc(r.note)}</td>
-      <td><button class="del" onclick="delT('${esc(r.id)}')">🗑️</button></td>
-    </tr>`).join('');
-  } catch (e) { toast(e.message, false); }
-}
-
-async function addT() {
-  const amount = Number($('tAmt').value);
-  if (!(amount > 0)) return toast('اكتب مبلغ صحيح', false);
-  const btn = $('btnAddT'); btn.disabled = true;
-  try {
-    await call('addTransfer', { date: $('tDate').value, type: $('tType').value, from: $('tFrom').value.trim(), to: $('tTo').value.trim(), amount, note: $('tNote').value.trim() });
-    $('tFrom').value = ''; $('tTo').value = ''; $('tAmt').value = ''; $('tNote').value = '';
-    toast('تم حفظ التحويلة', true); loadT();
-  } catch (e) { toast(e.message, false); } finally { btn.disabled = false; }
-}
-
-async function delT(id) {
-  if (!confirm('متأكد من الحذف؟')) return;
-  try { await call('deleteTransfer', { id }); toast('تم الحذف', true); loadT(); } catch (e) { toast(e.message, false); }
+    allRows = (await call('getTransfers')) || [];
+    renderAll();
+  } catch (e) {
+    toast(e.message, false);
+    $('instaBody').innerHTML = `<tr><td colspan="5" class="muted">${esc(e.message)}</td></tr>`;
+    $('vodaBody').innerHTML = `<tr><td colspan="5" class="muted">${esc(e.message)}</td></tr>`;
+    $('singleBody').innerHTML = `<tr><td colspan="6" class="muted">${esc(e.message)}</td></tr>`;
+  }
 }
 
 (function init() {
   const theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', theme); paintThemeBtn(theme);
   if (!initAuth()) return;
-  $('tDate').value = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
+  curDay = today; $('tDay').value = today;
+  toDay = today; fromDay = addDays(today, -6);
+  $('tTo').value = toDay; $('tFrom').value = fromDay;
   loadT();
 })();
 </script>
