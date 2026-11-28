@@ -27,30 +27,58 @@
 <div class="wrap">
   <aside class="side">
     <div class="side-title">القايمة</div>
-    <a class="nav-item" href="index.html"><span class="ni">📊</span> حسابات المناديب</a>
-    <a class="nav-item" href="manage.html"><span class="ni">👥</span> المناديب</a>
-    <a class="nav-item" href="transfers.html"><span class="ni">💸</span> التحويلات</a>
-    <a class="nav-item" href="profit.html"><span class="ni">📈</span> أرباح الشركة</a>
-    <a class="nav-item on" href="weekly.html"><span class="ni">🗓️</span> حساب الأسبوعي</a>
-    <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span> الجمعية</a>
-    <a class="nav-item" href="users.html"><span class="ni">🔐</span> اليوزرات</a>
+    <a class="nav-item" href="index.html"><span class="ni">📊</span><span>حسابات المناديب</span></a>
+    <a class="nav-item" href="manage.html"><span class="ni">👥</span><span>المناديب</span></a>
+    <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
+    <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
+    <a class="nav-item on" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
+    <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
+    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
   <main class="content">
     <div class="card">
-      <h2 class="sec">تسجيل تصفية أسبوعية</h2>
+      <h2 class="sec">عمولات المندوب في الأسبوع</h2>
       <div class="grid">
         <div><label>المندوب</label><select id="wRep"></select></div>
-        <div><label>المبلغ المدفوع للمندوب</label><input type="number" id="wPaid" inputmode="decimal" min="0" placeholder="0"></div>
         <div><label>من تاريخ</label><input type="date" id="wFrom"></div>
         <div><label>إلى تاريخ</label><input type="date" id="wTo"></div>
-        <div class="full"><label>ملاحظة</label><input type="text" id="wNote" placeholder="اختياري"></div>
+        <div><label>&nbsp;</label><button class="btn full" id="btnLoad" style="margin-top:0">🔄 عرض</button></div>
       </div>
-      <div style="margin-top:12px"><button class="btn full" id="btnAddW" onclick="addW()">+ حفظ التصفية</button></div>
+      <div id="weekLabel" class="muted" style="margin-top:10px"></div>
     </div>
 
     <div class="card">
-      <h2 class="sec">سجل التصفيات الأسبوعية</h2>
+      <div class="stats">
+        <div class="stat s-cash">عدد الشحنات<b id="sCount">0</b></div>
+        <div class="stat s-all">إجمالي العمولة<b id="sComm">0</b></div>
+        <div class="stat s-insta">عدد الأيام<b id="sDays">0</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">تفصيل الأيام</h2>
+      <div class="tbl-box">
+        <div class="tscroll">
+          <table>
+            <thead><tr><th>التاريخ</th><th>عدد الشحنات</th><th>العمولة</th></tr></thead>
+            <tbody id="dBody"><tr><td colspan="3" class="muted">اختار مندوب</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">تسجيل التصفية</h2>
+      <div class="grid">
+        <div><label>المبلغ المدفوع للمندوب</label><input type="text" id="wPaid" inputmode="decimal" placeholder="0"></div>
+        <div class="full"><label>ملاحظة</label><input type="text" id="wNote" placeholder="اختياري"></div>
+      </div>
+      <button class="btn full" id="btnAddW">+ حفظ التصفية</button>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">سجل التصفيات</h2>
       <div class="tbl-box">
         <div class="tscroll">
           <table>
@@ -66,34 +94,51 @@
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
 document.addEventListener('wheel', () => { if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur(); }, { passive: true });
-document.addEventListener('keydown', e => { if (e.target && e.target.type === 'number' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault(); });
 
 const $ = id => document.getElementById(id);
+let curComm = 0;
+
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
     const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
     const qs = new URLSearchParams({ ...params, action, callback: cbName });
     const script = document.createElement('script');
-    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال')); }, 20000);
+    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال، جرب تاني')); }, 20000);
     function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
     window[cbName] = res => { cleanup(); if (res && res.ok) resolve(res.data); else reject(new Error((res && res.error) || 'حصل خطأ')); };
-    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر')); };
+    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر، اتأكد من اللينك والنشر')); };
     script.src = API_URL + '?' + qs.toString();
     document.body.appendChild(script);
   });
 }
+
 function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+function num(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; }
+function pad(n) { return String(n).padStart(2, '0'); }
+function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function dmy(iso) { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
-function toast(text, ok) { const t = document.createElement('div'); t.className = 'toast ' + (ok ? 'ok' : 'err'); t.textContent = text; $('toasts').appendChild(t); setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000); }
+
+function toast(text, ok) {
+  const t = document.createElement('div');
+  t.className = 'toast ' + (ok ? 'ok' : 'err');
+  t.textContent = text;
+  $('toasts').appendChild(t);
+  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000);
+}
 function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
-function toggleTheme(btn) { const cur = document.documentElement.getAttribute('data-theme'); const next = cur === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); paintThemeBtn(next); if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); } }
+function toggleTheme(btn) {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  paintThemeBtn(next);
+  if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
+}
 
 const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#f3f5f9"/><polygon points="0,0 108,0 0,68" fill="#0b1f5e"/><polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/><polygon points="200,200 92,200 200,132" fill="#0b1f5e"/><polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/><g transform="translate(0, 4)"><polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/><polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/><polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/><polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/><polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/><polygon points="147,50 167,44 167,62 147,68" fill="#081747"/><polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/><polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/><polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/><polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/><polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/><polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/><text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text><text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text><polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/></g></svg>`;
 
 function initAuth() {
-  localStorage.removeItem('ektisah_user');
-  const raw = sessionStorage.getItem('ektisah_user');
+  const raw = localStorage.getItem('ektisah_user');
   if (raw) {
     try {
       const u = JSON.parse(raw);
@@ -104,16 +149,16 @@ function initAuth() {
       pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdmin ? `<span class="admin-tag">Admin</span>` : '');
       const out = document.createElement('button');
       out.className = 'hbtn'; out.textContent = 'خروج';
-      out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
+      out.onclick = () => { localStorage.removeItem('ektisah_user'); location.reload(); };
       box.prepend(pill); box.appendChild(out);
       return true;
-    } catch (e) { sessionStorage.removeItem('ektisah_user'); }
+    } catch (e) { localStorage.removeItem('ektisah_user'); }
   }
   let savedCreds = { username: '', password: '' };
   try { const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}'); if (sc.username) savedCreds = sc; } catch (e) {}
   const ov = document.createElement('div');
   ov.id = 'authOverlay';
-  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" inputmode="numeric" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form></div>`;
+  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form></div>`;
   document.body.appendChild(ov);
   $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
   $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fLogin').style.display = 'block'; };
@@ -124,7 +169,7 @@ function initAuth() {
     try {
       const user = await call('login', { username, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
-      sessionStorage.setItem('ektisah_user', JSON.stringify(user));
+      localStorage.setItem('ektisah_user', JSON.stringify(user));
       location.reload();
     } catch (err) { toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
   };
@@ -132,28 +177,99 @@ function initAuth() {
     e.preventDefault();
     const phone = $('rPhone').value.trim(), password = $('rPass').value.trim();
     if (!/^01\d{9}$/.test(phone)) return toast('رقم الهاتف لازم يبدأ بـ 01 ويكون 11 رقم', false);
-    const btn = $('bReg'); btn.disabled = true;
+    const btn = $('bReg'); btn.disabled = true; btn.textContent = 'جاري التسجيل...';
     try {
       await call('register', { name: $('rName').value.trim(), phone, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
       toast('تم إنشاء الحساب! في انتظار تفعيل الأدمن', true);
       $('fReg').reset(); $('toLogin').click(); $('lUser').value = phone; $('lPass').value = password;
-    } catch (err) { toast(err.message, false); } finally { btn.disabled = false; }
+    } catch (err) { toast(err.message, false); } finally { btn.disabled = false; btn.textContent = 'إنشاء الحساب'; }
   };
   return false;
 }
 
-async function loadRepsSelect() {
+// أسبوع المحاسبة: من السبت لحد الجمعة
+function defaultWeek() {
+  const t = new Date();
+  const back = (t.getDay() + 1) % 7;
+  const from = new Date(t.getFullYear(), t.getMonth(), t.getDate() - back);
+  const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 6);
+  return [isoOf(from), isoOf(to)];
+}
+
+async function loadReps() {
   try {
     const reps = (await call('getReps')) || [];
     $('wRep').innerHTML = reps.map(r => `<option value="${esc(r.name)}">${esc(r.name)}</option>`).join('');
-  } catch (e) {}
+  } catch (e) { toast(e.message, false); }
 }
 
-async function loadW() {
+// عمولات المندوب المختار في الأسبوع المختار بس
+async function loadWeek() {
+  const rep = $('wRep').value, from = $('wFrom').value, to = $('wTo').value;
+  if (!rep || !from || !to) return;
+  if (from > to) return toast('تاريخ البداية بعد تاريخ النهاية', false);
+
+  $('dBody').innerHTML = '<tr><td colspan="3" class="muted">جاري التحميل...</td></tr>';
+  try {
+    const days = ((await call('listDays')) || []).filter(d => d >= from && d <= to).sort();
+    const got = await Promise.all(days.map(d =>
+      call('getDay', { date: d }).then(rows => ({ d, rows })).catch(() => ({ d, rows: null }))
+    ));
+
+    let cnt = 0, comm = 0, nDays = 0;
+    const lines = [];
+    got.forEach(({ d, rows }) => {
+      if (!rows) return;
+      const it = rows.find(r => r.rep === rep);
+      if (!it) return;
+      const c = Number(it.count) || 0, m = Number(it.commission) || 0;
+      if (c === 0 && m === 0) return;
+      cnt += c; comm += m; nDays++;
+      lines.push({ d, c, m });
+    });
+
+    curComm = comm;
+    $('sCount').textContent = fmt(cnt);
+    $('sComm').textContent = fmt(comm);
+    $('sDays').textContent = fmt(nDays);
+    $('weekLabel').textContent = 'المندوب: ' + rep + ' — من ' + dmy(from) + ' لحد ' + dmy(to);
+
+    if (!lines.length) {
+      $('dBody').innerHTML = '<tr><td colspan="3" class="muted">مفيش شحنات للمندوب ده في الفترة دي</td></tr>';
+    } else {
+      $('dBody').innerHTML = lines.map(l => `<tr>
+        <td>${dmy(l.d)}</td>
+        <td><span class="pill">${l.c}</span></td>
+        <td><span class="amt">${fmt(l.m)}</span></td>
+      </tr>`).join('') + `<tr class="tot"><td class="name">الإجمالي</td><td><span class="pill">${fmt(cnt)}</span></td><td><span class="amt">${fmt(comm)}</span></td></tr>`;
+    }
+  } catch (e) {
+    $('dBody').innerHTML = '<tr><td colspan="3" class="muted">خطأ: ' + esc(e.message) + '</td></tr>';
+    toast(e.message, false);
+  }
+}
+
+async function addW() {
+  const rep = $('wRep').value;
+  const from = $('wFrom').value, to = $('wTo').value;
+  const paid = num($('wPaid').value);
+  const note = $('wNote').value.trim();
+  if (!rep) return toast('اختار المندوب', false);
+  if (!(paid > 0)) return toast('اكتب المبلغ المدفوع', false);
+  const btn = $('btnAddW'); btn.disabled = true;
+  try {
+    await call('addWeekly', { rep, fromDate: from, toDate: to, paid, note });
+    $('wPaid').value = ''; $('wNote').value = '';
+    toast('تم حفظ التصفية', true);
+    loadLog();
+  } catch (e) { toast(e.message, false); } finally { btn.disabled = false; }
+}
+
+async function loadLog() {
   try {
     const rows = (await call('getWeekly')) || [];
-    if (!rows.length) { $('wBody').innerHTML = '<tr><td colspan="6" class="muted">مفيش تصفيات أسبوعية مسجلة</td></tr>'; return; }
+    if (!rows.length) { $('wBody').innerHTML = '<tr><td colspan="6" class="muted">مفيش تصفيات مسجلة</td></tr>'; return; }
     $('wBody').innerHTML = rows.map(r => `<tr>
       <td class="name">${esc(r.rep)}</td>
       <td>${dmy(r.fromdate)}</td>
@@ -165,31 +281,31 @@ async function loadW() {
   } catch (e) { toast(e.message, false); }
 }
 
-async function addW() {
-  const rep = $('wRep').value;
-  const paid = Number($('wPaid').value);
-  if (!rep) return toast('اختار المندوب', false);
-  if (!(paid > 0)) return toast('اكتب المبلغ', false);
-  const btn = $('btnAddW'); btn.disabled = true;
-  try {
-    await call('addWeekly', { rep, fromDate: $('wFrom').value, toDate: $('wTo').value, paid, note: $('wNote').value.trim() });
-    $('wPaid').value = ''; $('wNote').value = '';
-    toast('تم حفظ التصفية', true); loadW();
-  } catch (e) { toast(e.message, false); } finally { btn.disabled = false; }
-}
-
 async function delW(id) {
   if (!confirm('متأكد من الحذف؟')) return;
-  try { await call('deleteWeekly', { id }); toast('تم الحذف', true); loadW(); } catch (e) { toast(e.message, false); }
+  try { await call('deleteWeekly', { id }); toast('تم الحذف', true); loadLog(); } catch (e) { toast(e.message, false); }
 }
 
-(function init() {
-  const theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', theme); paintThemeBtn(theme);
+(async function init() {
+  const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const theme = dark ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', theme);
+  paintThemeBtn(theme);
   if (!initAuth()) return;
-  const today = new Date().toISOString().slice(0, 10);
-  $('wFrom').value = today; $('wTo').value = today;
-  loadRepsSelect(); loadW();
+
+  const [from, to] = defaultWeek();
+  $('wFrom').value = from;
+  $('wTo').value = to;
+
+  $('wRep').addEventListener('change', loadWeek);
+  $('wFrom').addEventListener('change', loadWeek);
+  $('wTo').addEventListener('change', loadWeek);
+  $('btnLoad').addEventListener('click', loadWeek);
+  $('btnAddW').addEventListener('click', addW);
+
+  await loadReps();
+  loadWeek();
+  loadLog();
 })();
 </script>
 <script>
@@ -208,7 +324,8 @@ async function delW(id) {
   function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
   function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
-  backdrop.onclick = closeNav; side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
+  backdrop.onclick = closeNav;
+  side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
 })();
 </script>
 </body>
