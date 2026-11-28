@@ -109,7 +109,7 @@ header h1{margin:0;font-size:21px;font-weight:800;display:flex;align-items:cente
 .wrap{max-width:1120px;margin:20px auto;padding:0 14px 20px;display:flex;gap:18px;align-items:flex-start}
 main.content{flex:1;min-width:0;max-width:780px}
 .side{
-  width:205px;flex-shrink:0;position:sticky;top:16px;
+  width:230px;flex-shrink:0;position:sticky;top:16px;
   display:flex;flex-direction:column;gap:8px;padding:14px;
   background:var(--surface);border:1px solid var(--line);
   border-radius:var(--radius);box-shadow:var(--shadow);animation:fadeUp .5s both;
@@ -119,9 +119,9 @@ main.content{flex:1;min-width:0;max-width:780px}
   position:relative;overflow:hidden;
   display:flex;align-items:center;gap:10px;padding:12px 14px;
   border-radius:14px;border:1px solid transparent;
-  color:var(--ink);text-decoration:none;
-  font-family:inherit;font-weight:800;font-size:15px;
-  background:var(--surface2);
+  color:var(--ink);text-decoration:none;white-space:nowrap;
+  font-family:inherit;font-weight:800;font-size:15px;line-height:1.3;
+  background:var(--surface2);opacity:1;visibility:visible;
   transition:transform .2s,background .2s,border-color .2s,box-shadow .2s;
 }
 .nav-item:hover{transform:translateX(-4px);border-color:rgba(245,158,11,.45)}
@@ -134,7 +134,8 @@ main.content{flex:1;min-width:0;max-width:780px}
   content:"";position:absolute;right:0;top:18%;bottom:18%;width:4px;
   border-radius:4px;background:linear-gradient(180deg,#facc15,#f97316);
 }
-.nav-item .ni{font-size:18px}
+.nav-item .ni{font-size:18px;flex-shrink:0}
+.nav-item span:not(.ni){display:inline}
 
 /* ============ الكروت والعناصر ============ */
 .card{
@@ -454,7 +455,7 @@ td.name{text-align:right}
   .wrap{flex-direction:column;margin-top:12px;padding:0 12px 24px}
   main.content{max-width:none;width:100%}
 
-  /* القائمة الجانبية تفتح من اليمين عند الضغط على الـ 3 شرطات */
+  /* القايمة تفتح من اليمين بالـ ☰ */
   .side{
     position:fixed;top:0;right:-285px;bottom:0;left:auto;
     width:265px;max-width:82vw;z-index:1000;
@@ -484,11 +485,10 @@ td.name{text-align:right}
   .nav-item:hover{transform:translateX(-4px)}
   .nav-item.on::before{right:0;left:auto;top:18%;bottom:18%;width:4px;height:auto}
 
-  /* إلغاء تعويم زرار الحفظ عشان ما يغطيش على الأسامي */
+  /* زرار الحفظ ما يغطيش على الأسامي */
   .savebar{position:static;margin-top:18px;margin-bottom:10px}
   .savebar button{padding:14px;font-size:16px;border-radius:16px}
 
-  /* تظبيط شريط التاريخ وكروت المناديب */
   .daybar{padding:14px}
   .daybar .row{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center}
   .daybar .navbtn{padding:10px 11px;font-size:13px}
