@@ -138,7 +138,8 @@ function toggleTheme(btn) {
 const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#f3f5f9"/><polygon points="0,0 108,0 0,68" fill="#0b1f5e"/><polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/><polygon points="200,200 92,200 200,132" fill="#0b1f5e"/><polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/><g transform="translate(0, 4)"><polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/><polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/><polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/><polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/><polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/><polygon points="147,50 167,44 167,62 147,68" fill="#081747"/><polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/><polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/><polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/><polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/><polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/><polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/><text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text><text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text><polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/></g></svg>`;
 
 function initAuth() {
-  const raw = localStorage.getItem('ektisah_user');
+  localStorage.removeItem('ektisah_user');
+  const raw = sessionStorage.getItem('ektisah_user');
   if (raw) {
     try {
       const u = JSON.parse(raw);
@@ -149,10 +150,10 @@ function initAuth() {
       pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdmin ? `<span class="admin-tag">Admin</span>` : '');
       const out = document.createElement('button');
       out.className = 'hbtn'; out.textContent = 'خروج';
-      out.onclick = () => { localStorage.removeItem('ektisah_user'); location.reload(); };
+      out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
       box.prepend(pill); box.appendChild(out);
       return true;
-    } catch (e) { localStorage.removeItem('ektisah_user'); }
+    } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
   let savedCreds = { username: '', password: '' };
   try { const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}'); if (sc.username) savedCreds = sc; } catch (e) {}
@@ -169,7 +170,7 @@ function initAuth() {
     try {
       const user = await call('login', { username, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
-      localStorage.setItem('ektisah_user', JSON.stringify(user));
+      sessionStorage.setItem('ektisah_user', JSON.stringify(user));
       location.reload();
     } catch (err) { toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
   };
