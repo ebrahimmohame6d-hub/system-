@@ -120,18 +120,18 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .dd-add input{padding:8px 10px;font-size:14px;border-radius:10px}
 .dd-addbtn{width:42px;flex-shrink:0;border:0;border-radius:10px;cursor:pointer;color:#fff;font-size:18px;font-weight:800;background:var(--navy2)}
 
-/* ============ كارت المندوب (مضغوط على قد الكلام) ============ */
-.card.rep-card{padding:0;margin-bottom:8px;border-radius:14px}
-.head{display:flex;align-items:center;gap:6px;padding-left:10px}
-.rep-head{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 14px;border:0;background:transparent;color:var(--ink);cursor:pointer;font-family:inherit;font-size:15px;font-weight:800;text-align:right;border-radius:14px 0 0 14px}
+/* ============ كارت المندوب (نفس ارتفاع مربع التاريخ) ============ */
+.card.rep-card{padding:0;margin-bottom:10px;border-radius:14px}
+.head{display:flex;align-items:center;gap:8px;padding-left:14px;min-height:50px}
+.rep-head{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;min-height:50px;border:0;background:transparent;color:var(--ink);cursor:pointer;font-family:inherit;font-size:16px;font-weight:800;text-align:right;border-radius:14px 0 0 14px}
 .rep-head:hover{background:rgba(44,74,125,.05)}
-.rep-name{font-size:15px;font-weight:700}
-.arrow{color:var(--muted);display:inline-block;margin-left:6px;transition:transform .3s}
+.rep-name{font-size:16px;font-weight:800}
+.arrow{color:var(--muted);display:inline-block;margin-left:8px;font-size:18px;transition:transform .3s}
 .card.open .arrow{transform:rotate(-90deg)}
-.rate{font-size:12px;font-weight:700;color:#fff;background:var(--navy2);padding:3px 10px;border-radius:999px;white-space:nowrap}
-.del{width:32px;height:32px;flex-shrink:0;border:0;border-radius:10px;cursor:pointer;font-size:14px;background:rgba(184,106,106,.14);transition:background .2s}
+.rate{font-size:13px;font-weight:700;color:#fff;background:var(--navy2);padding:5px 12px;border-radius:999px;white-space:nowrap}
+.del{width:36px;height:36px;flex-shrink:0;border:0;border-radius:10px;cursor:pointer;font-size:15px;background:rgba(184,106,106,.14);transition:background .2s}
 .del:hover{background:var(--bad)}
-.editbtn{width:32px;height:32px;flex-shrink:0;border:0;border-radius:10px;cursor:pointer;font-size:14px;background:rgba(44,74,125,.12);color:var(--navy2);transition:background .2s,transform .2s}
+.editbtn{width:36px;height:36px;flex-shrink:0;border:0;border-radius:10px;cursor:pointer;font-size:15px;background:rgba(44,74,125,.12);color:var(--navy2);transition:background .2s,transform .2s}
 .editbtn:hover{background:var(--navy2);color:#fff;transform:translateY(-1px)}
 .panel{display:none;padding:0 14px 14px;border-top:1px solid var(--line)}
 .card.open .panel{display:block;animation:slideDown .3s ease}
@@ -249,8 +249,8 @@ td.name{text-align:right}
 #authOverlay.hidden{display:none!important}
 .auth-box{width:100%;max-width:410px;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:26px 22px;box-shadow:0 18px 45px rgba(28,42,72,.18);animation:fadeUp .35s ease both}
 .brand-wrap{text-align:center;margin-bottom:18px}
-.logo-circle{width:108px;height:108px;margin:0 auto 10px;border-radius:50%;overflow:hidden;border:3px solid #f97316;box-shadow:0 10px 25px rgba(31,53,96,.22);background:#fff}
-.logo-circle img{width:100%;height:100%;object-fit:cover}
+.logo-circle{width:108px;height:108px;margin:0 auto 10px;border-radius:50%;overflow:hidden;border:3px solid #f97316;box-shadow:0 10px 25px rgba(31,53,96,.22);background:linear-gradient(145deg,#1f3560,#142342);display:grid;place-items:center}
+.logo-circle svg{width:76px;height:76px}
 .company-title{margin:0;font-size:21px;font-weight:900;color:var(--navy)}
 .company-sub{margin:2px 0 0;font-size:12px;font-weight:800;color:#f97316;letter-spacing:.6px}
 .auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface2);padding:5px;border-radius:14px;border:1px solid var(--line);margin-bottom:16px}
