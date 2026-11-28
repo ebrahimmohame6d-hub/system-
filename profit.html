@@ -59,14 +59,19 @@
     </div>
 
     <div class="card">
-      <div class="big" style="margin-bottom:14px">
-        <span>صافي ربح الشركة</span>
-        <b id="bigProfit">0</b>
-      </div>
-      <div class="stats" style="grid-template-columns:repeat(3,1fr)">
-        <div class="stat s-all">إجمالي الشحنات<b id="stCount">0</b></div>
-        <div class="stat s-cash">إيراد الشركات<b id="stRev">0</b></div>
-        <div class="stat s-voda">عمولة المناديب<b id="stComm">0</b></div>
+      <div class="sum-stack">
+        <div class="sum-bar">
+          <span>الإجمالي <span class="badge" id="stCountBadge">0 شحنة</span></span>
+          <b id="stRev">0</b>
+        </div>
+        <div class="sum-bar">
+          <span>عمولات المناديب</span>
+          <b id="stComm">0</b>
+        </div>
+        <div class="sum-bar green">
+          <span>صافي ربح الشركة</span>
+          <b id="bigProfit">0</b>
+        </div>
       </div>
     </div>
 
@@ -271,10 +276,10 @@ function calculateAndRender(rows) {
     }
   });
 
-  $('bigProfit').textContent = fmt(totProfit);
-  $('stCount').textContent = fmt(totCount);
+  $('stCountBadge').textContent = fmt(totCount) + ' شحنة';
   $('stRev').textContent = fmt(totRev);
   $('stComm').textContent = fmt(totComm);
+  $('bigProfit').textContent = fmt(totProfit);
 
   $('coCards').innerHTML = keys.map(k => {
     const s = coStats[k];
