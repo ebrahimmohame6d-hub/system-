@@ -9,111 +9,108 @@
 <style>
   main.content.wide { max-width: 100%; }
 
-  .gm-wrap { border: 1.5px solid #2e6b3e; border-radius: 16px; overflow: hidden; background: var(--surface); }
-  .gm-scroll { overflow-x: auto; max-width: 100%; }
-  .gm-tbl { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 1080px; }
+  .gm-wrap { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); }
+  .gm-scroll { width: 100%; }
+  .gm-tbl { width: 100%; min-width: 0; border-collapse: collapse; font-size: 13px; }
   .gm-tbl th {
-    background: #2e6b3e;
+    background: var(--navy2);
     color: #fff;
     font-weight: 800;
-    padding: 9px 6px;
-    border: 1px solid rgba(255,255,255,.22);
-    line-height: 1.35;
+    padding: 8px 3px;
+    border-left: 1px solid rgba(255,255,255,.14);
+    line-height: 1.3;
     white-space: nowrap;
+    font-size: 12px;
   }
+  .gm-tbl th:last-child { border-left: 0; }
   .gm-tbl td {
-    padding: 5px 4px;
-    border: 1px solid var(--line);
+    padding: 4px 2px;
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
     text-align: center;
     font-weight: 700;
     animation: none;
-    transition: background .25s;
+    transition: background .2s;
   }
-  .gm-tbl tbody tr:hover td { filter: brightness(.97); }
+  .gm-tbl td:last-child { border-left: 0; }
+  .gm-tbl tbody tr:hover td { background: rgba(44,74,125,.05); }
 
-  .gm-tbl tr.st-received td { background: #d1fae5; color: #064e3b; }
-  .gm-tbl tr.st-turn td { background: #fef3c7; color: #78350f; }
-  [data-theme="dark"] .gm-tbl tr.st-received td { background: rgba(16, 185, 129, .22); color: #d1fae5; }
-  [data-theme="dark"] .gm-tbl tr.st-turn td { background: rgba(245, 158, 11, .22); color: #fef3c7; }
+  .gm-tbl tr.st-received td { background: rgba(95, 156, 134, .16); color: #2b6350; }
+  .gm-tbl tr.st-turn td { background: rgba(217, 155, 92, .18); color: #85521b; }
+  [data-theme="dark"] .gm-tbl tr.st-received td { background: rgba(95, 156, 134, .22); color: #b7e4d4; }
+  [data-theme="dark"] .gm-tbl tr.st-turn td { background: rgba(217, 155, 92, .22); color: #fde68a; }
 
-  .gm-tbl .sticky-1 { position: sticky; right: 0; z-index: 3; width: 38px; min-width: 38px; }
-  .gm-tbl .sticky-2 { position: sticky; right: 38px; z-index: 3; min-width: 120px; }
-  .gm-tbl thead .sticky-1, .gm-tbl thead .sticky-2 { z-index: 5; background: #2e6b3e; }
-  .gm-tbl tbody tr:not(.st-received):not(.st-turn) .sticky-1,
-  .gm-tbl tbody tr:not(.st-received):not(.st-turn) .sticky-2 { background: var(--surface); }
-  .gm-tbl tr.st-received .sticky-1, .gm-tbl tr.st-received .sticky-2 { background: #d1fae5; }
-  .gm-tbl tr.st-turn .sticky-1, .gm-tbl tr.st-turn .sticky-2 { background: #fef3c7; }
-  [data-theme="dark"] .gm-tbl tr.st-received .sticky-1,
-  [data-theme="dark"] .gm-tbl tr.st-received .sticky-2 { background: #163b35; }
-  [data-theme="dark"] .gm-tbl tr.st-turn .sticky-1,
-  [data-theme="dark"] .gm-tbl tr.st-turn .sticky-2 { background: #3b311e; }
-
+  .gm-name-cell { display: flex; align-items: center; justify-content: space-between; gap: 2px; padding: 0 3px; }
   .gm-name {
     width: 100%;
-    min-width: 105px;
-    padding: 6px 8px;
+    min-width: 68px;
+    padding: 4px 4px;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: 7px;
     background: transparent;
     color: inherit;
     font-weight: 800;
-    font-size: 14px;
-    text-align: center;
+    font-size: 13px;
+    text-align: right;
   }
-  .gm-name:focus { border-color: #2e6b3e; background: var(--surface); box-shadow: none; }
+  .gm-name:focus { border-color: var(--navy2); background: var(--surface); box-shadow: none; }
 
   .gm-pay {
-    width: 58px;
-    padding: 6px 4px;
+    width: 100%;
+    max-width: 44px;
+    padding: 4px 1px;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: 7px;
     background: transparent;
     color: inherit;
     font-family: Consolas, 'Courier New', monospace;
     font-weight: 800;
-    font-size: 14px;
+    font-size: 13px;
     text-align: center;
   }
-  .gm-pay:hover { border-color: var(--line); background: rgba(255,255,255,.35); }
-  .gm-pay:focus { border-color: #2e6b3e; background: var(--surface); color: var(--ink); box-shadow: none; }
+  .gm-pay:hover { border-color: var(--line); background: rgba(44,74,125,.05); }
+  .gm-pay:focus { border-color: var(--navy2); background: var(--surface); color: var(--ink); box-shadow: none; }
 
   .gm-turn-sel {
-    padding: 6px 8px;
-    border-radius: 10px;
-    font-size: 13px;
+    padding: 4px 5px;
+    border-radius: 8px;
+    font-size: 12px;
     font-weight: 800;
     cursor: pointer;
     width: auto;
-    min-width: 112px;
-    border: 1.5px solid var(--line);
+    min-width: 88px;
+    border: 1px solid var(--line);
     background: var(--surface2);
     color: var(--ink);
   }
-  .gm-turn-sel.received { background: #16a34a; color: #fff; border-color: #15803d; }
-  .gm-turn-sel.turn { background: #d97706; color: #fff; border-color: #b45309; }
+  .gm-turn-sel.received { background: var(--ok); color: #fff; border-color: transparent; }
+  .gm-turn-sel.turn { background: #c79b5c; color: #fff; border-color: transparent; }
 
   .gm-tot td {
-    background: #d9ead3 !important;
-    color: #14532d !important;
+    background: var(--surface2) !important;
+    color: var(--ink) !important;
     font-weight: 800;
-    padding: 10px 6px;
-    border-top: 2px solid #2e6b3e;
-  }
-  [data-theme="dark"] .gm-tot td {
-    background: #1c3a2b !important;
-    color: #bbf7d0 !important;
+    padding: 9px 3px;
+    border-top: 2px solid var(--line);
+    font-size: 13px;
   }
   .gm-del-row {
     border: 0;
     background: transparent;
     color: var(--bad);
     cursor: pointer;
-    font-size: 13px;
-    padding: 2px 5px;
+    font-size: 12px;
+    padding: 2px 4px;
     border-radius: 6px;
-    opacity: .65;
+    opacity: .6;
+    flex-shrink: 0;
   }
   .gm-del-row:hover { opacity: 1; background: rgba(184,106,106,.18); }
+
+  @media(max-width: 900px) {
+    .gm-scroll { overflow-x: auto; }
+    .gm-tbl { min-width: 780px; }
+  }
 </style>
 </head>
 <body>
@@ -125,7 +122,7 @@
 
 <div id="toasts"></div>
 
-<div class="wrap" style="max-width:1360px">
+<div class="wrap" style="max-width:1380px">
   <aside class="side">
     <div class="side-title">القايمة</div>
     <a class="nav-item" href="index.html"><span class="ni">📊</span> حسابات المناديب</a>
@@ -142,7 +139,7 @@
         <div class="stat s-all">إجمالي الجمعية<b id="stTarget">0</b></div>
         <div class="stat s-cash">إجمالي المدفوع<b id="stPaid">0</b></div>
         <div class="stat s-voda">إجمالي المتبقي<b id="stRem">0</b></div>
-        <div class="stat s-insta">عليه الدور حالياً<b id="stTurn" style="font-size:19px">—</b></div>
+        <div class="stat s-insta">عليه الدور حالياً<b id="stTurn" style="font-size:18px">غير محدد</b></div>
       </div>
     </div>
 
@@ -155,11 +152,11 @@
           </div>
           <div>
             <label>قيمة اليوم</label>
-            <input type="number" id="dailyAmount" min="1" style="width:105px" onchange="onSettingsChange()">
+            <input type="number" id="dailyAmount" min="1" style="width:100px" onchange="onSettingsChange()">
           </div>
           <div>
             <label>عدد الأيام</label>
-            <input type="number" id="daysCount" min="1" max="31" style="width:95px" onchange="onSettingsChange()">
+            <input type="number" id="daysCount" min="1" max="31" style="width:90px" onchange="onSettingsChange()">
           </div>
         </div>
 
@@ -169,11 +166,11 @@
         </div>
       </div>
       <div class="muted" style="margin-top:8px;font-size:12px">
-        💡 تلميح: اكتب المبلغ في أي خانة (أو اضغط مرتين على الخانة الفاضية لملء <b id="hintAmt">100</b> تلقائياً) — ولما تختار <b>"تم القبض"</b> لأي اسم، الدور بيتنقل تلقائياً للي بعده.
+        💡 اكتب المبلغ في أي خانة (أو اضغط مرتين لملء <b id="hintAmt">100</b> تلقائياً) — ولما تختار <b>"تم القبض"</b> لأي اسم، الدور بيتنقل تلقائياً للي بعده.
       </div>
     </div>
 
-    <div class="card" style="padding:12px">
+    <div class="card" style="padding:10px">
       <div class="gm-wrap">
         <div class="gm-scroll" id="tableBox">
           <div class="muted" style="padding:20px">جاري تحميل جدول الجمعية...</div>
@@ -246,7 +243,7 @@ function toast(text, ok) {
 function dayShortDate(startIso, offset) {
   const parts = String(startIso || '2026-11-22').split('-').map(Number);
   const d = new Date(parts[0], (parts[1] || 1) - 1, (parts[2] || 1) + offset);
-  return pad(d.getDate()) + '-' + pad(d.getMonth() + 1);
+  return pad(d.getDate()) + '/' + pad(d.getMonth() + 1);
 }
 
 function ensureRowsStructure() {
@@ -293,7 +290,7 @@ function computeStats() {
   const turnIdx = gState.rows.findIndex(r => r.status === 'turn');
   const turnText = turnIdx !== -1
     ? `#${turnIdx + 1} ${gState.rows[turnIdx].name}`
-    : (receivedCount === gState.rows.length && gState.rows.length > 0 ? 'اكتملت الجمعية 🎉' : '—');
+    : (receivedCount === gState.rows.length && gState.rows.length > 0 ? 'اكتملت الجمعية 🎉' : 'غير محدد');
 
   return { dayTotals, rowStats, grandTarget, grandPaid, grandRem, completedCount, receivedCount, turnText };
 }
@@ -315,7 +312,7 @@ function updateSummaryOnly() {
     if (pStEl) {
       pStEl.innerHTML = rs.rem === 0
         ? '<span class="pill pos">خالص</span>'
-        : '<span class="muted">متبقي</span>';
+        : '<span class="muted" style="font-size:12px">متبقي</span>';
     }
   });
 
@@ -325,8 +322,8 @@ function updateSummaryOnly() {
   });
   if ($('tot-paid')) $('tot-paid').textContent = fmt(st.grandPaid);
   if ($('tot-rem')) $('tot-rem').textContent = fmt(st.grandRem);
-  if ($('tot-pst')) $('tot-pst').textContent = `${st.completedCount} / ${gState.rows.length}`;
-  if ($('tot-tst')) $('tot-tst').textContent = `قبض ${st.receivedCount} / ${gState.rows.length}`;
+  if ($('tot-pst')) $('tot-pst').textContent = `${st.completedCount}/${gState.rows.length}`;
+  if ($('tot-tst')) $('tot-tst').textContent = `قبض ${st.receivedCount}/${gState.rows.length}`;
 }
 
 function renderTable() {
@@ -340,7 +337,7 @@ function renderTable() {
 
   let thDays = '';
   for (let d = 0; d < days; d++) {
-    thDays += `<th>يوم ${d + 1}<br><span style="font-size:12px;opacity:.9">${dayShortDate(gState.startDate, d)}</span></th>`;
+    thDays += `<th>يوم ${d + 1}<br><span style="font-size:11px;opacity:.88">${dayShortDate(gState.startDate, d)}</span></th>`;
   }
 
   const bodyRows = gState.rows.map((r, rIdx) => {
@@ -352,20 +349,20 @@ function renderTable() {
       const v = Number(r.pays[d]) || 0;
       dayCells += `<td>
         <input type="number" inputmode="decimal" min="0" class="gm-pay"
-          data-r="${rIdx}" data-d="${d}" value="${v ? v : ''}" placeholder="—">
+          data-r="${rIdx}" data-d="${d}" value="${v ? v : ''}">
       </td>`;
     }
 
     const payBadge = rs.rem === 0
       ? '<span class="pill pos">خالص</span>'
-      : '<span class="muted">متبقي</span>';
+      : '<span class="muted" style="font-size:12px">متبقي</span>';
 
     return `<tr class="${rowCls}">
-      <td class="sticky-1">${rIdx + 1}</td>
-      <td class="sticky-2">
-        <div style="display:flex;align-items:center;gap:2px">
+      <td style="width:28px">${rIdx + 1}</td>
+      <td>
+        <div class="gm-name-cell">
           <input type="text" class="gm-name" data-name-idx="${rIdx}" value="${esc(r.name)}">
-          <button type="button" class="gm-del-row" title="حذف الصف" onclick="removeSubscriber(${rIdx})">✕</button>
+          <button type="button" class="gm-del-row" title="حذف" onclick="removeSubscriber(${rIdx})">✕</button>
         </div>
       </td>
       ${dayCells}
@@ -390,25 +387,25 @@ function renderTable() {
     <table class="gm-tbl">
       <thead>
         <tr>
-          <th class="sticky-1">م</th>
-          <th class="sticky-2">اسم المشترك</th>
+          <th style="width:28px">م</th>
+          <th>الاسم</th>
           ${thDays}
-          <th>إجمالي المدفوع</th>
+          <th>المدفوع</th>
           <th>المتبقي</th>
-          <th>حالة الدفع</th>
-          <th>حالة القبض</th>
+          <th>الدفع</th>
+          <th>القبض</th>
         </tr>
       </thead>
       <tbody>
         ${bodyRows}
         <tr class="gm-tot">
-          <td class="sticky-1">—</td>
-          <td class="sticky-2">الإجمالي اليومي</td>
+          <td></td>
+          <td style="text-align:right;padding-right:8px">الإجمالي</td>
           ${totDayCells}
           <td class="amt" id="tot-paid">${fmt(st.grandPaid)}</td>
           <td class="amt" id="tot-rem">${fmt(st.grandRem)}</td>
-          <td id="tot-pst">${st.completedCount} / ${gState.rows.length}</td>
-          <td id="tot-tst">قبض ${st.receivedCount} / ${gState.rows.length}</td>
+          <td id="tot-pst">${st.completedCount}/${gState.rows.length}</td>
+          <td id="tot-tst">قبض ${st.receivedCount}/${gState.rows.length}</td>
         </tr>
       </tbody>
     </table>`;
