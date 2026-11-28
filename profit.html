@@ -12,6 +12,21 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
+<style>
+/* تصغير المربعات */
+.stats{gap:8px}
+.stat{padding:8px 10px;font-size:12px;border-radius:12px}
+.stat b{font-size:16px;margin-top:2px}
+.co-cards{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.co{padding:8px 10px;border-radius:12px}
+.co h3{font-size:13px;margin:0 0 3px}
+.co .sub{font-size:11px;margin-bottom:2px}
+.co .pv{font-size:16px;margin:2px 0}
+.big{padding:10px 14px;border-radius:12px}
+.big span{font-size:14px}
+.big b{font-size:20px}
+.stat-note{font-size:12px;margin-top:8px;color:var(--muted)}
+</style>
 </head>
 <body>
 
@@ -68,7 +83,7 @@
       </div>
       <div id="weeklyDetail" class="muted" style="font-size:13px;margin:10px 4px 0"></div>
       <div class="big" style="margin-top:12px"><span>ربح الشركة</span><b id="sProfit">0</b></div>
-      <div class="muted" style="font-size:12px;margin-top:8px">ربح الشركة = الداخل − كل العمولات (اليومية والأسبوعية)</div>
+      <div class="stat-note">الداخل في الشركة = ربح الشركة + عمولة المناديب (اليومية والأسبوعية)</div>
     </div>
 
     <div class="card">
@@ -215,9 +230,8 @@ async function collectRows() {
 }
 
 // ---------- الحسابات ----------
-// الداخل = مجموع أسعار الشركة لكل شحنة
-// العمولات = عدد الشحنات × عمولة المندوب (يومي وأسبوعي)
-// ربح الشركة = الداخل − كل العمولات
+// ربح الشركة = مجموع (سعر الشركة − عمولة المندوب) لكل شحنة
+// الداخل في الشركة = ربح الشركة + كل عمولات المناديب
 function compute(rows) {
   const CO = cfg.keys;
   const OUT = cfg.outKeys || [];
@@ -225,7 +239,7 @@ function compute(rows) {
   CO.forEach(k => { co[k] = { inN: 0, inP: 0, outN: 0, outP: 0 }; });
   const reps = {};
   const weeklyBy = {};
-  let income = 0, commAll = 0, commWeekly = 0;
+  let commAll = 0, commWeekly = 0;
 
   rows.forEach(r => {
     const rate = rateMap[r.rep] || 27;
@@ -236,16 +250,13 @@ function compute(rows) {
     CO.forEach(k => {
       const zi = Number(r.zin && r.zin[k]) || 0;
       const zo = OUT.includes(k) ? (Number(r.zout && r.zout[k]) || 0) : 0;
-      const inPrice = cfg.prices.inZone[k] || 0;
-      const outPrice = cfg.prices.outZone[k] || 0;
-      const pi = zi * (inPrice - rate);
-      const po = zo * (outPrice - rate);
+      const pi = zi * ((cfg.prices.inZone[k] || 0) - rate);
+      const po = zo * ((cfg.prices.outZone[k] || 0) - rate);
 
       co[k].inN += zi; co[k].inP += pi;
       co[k].outN += zo; co[k].outP += po;
       reps[r.rep].n += zi + zo;
       reps[r.rep].p += pi + po;
-      income += zi * inPrice + zo * outPrice;
       cnt += zi + zo;
     });
 
@@ -257,7 +268,11 @@ function compute(rows) {
     }
   });
 
-  return { co, reps, income, commAll, commWeekly, weeklyBy, profit: income - commAll };
+  let profit = 0;
+  CO.forEach(k => { profit += co[k].inP + co[k].outP; });
+  const income = profit + commAll;
+
+  return { co, reps, income, commAll, commWeekly, weeklyBy, profit };
 }
 
 // ---------- الرسم ----------
