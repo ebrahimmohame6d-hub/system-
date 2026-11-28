@@ -33,6 +33,7 @@
     <a class="nav-item" href="profit.html"><span class="ni">📈</span> أرباح الشركة</a>
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span> حساب الأسبوعي</a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span> الجمعية</a>
+    <a class="nav-item" href="users.html"><span class="ni">🔐</span> اليوزرات</a>
   </aside>
 
   <main class="content">
@@ -58,7 +59,6 @@
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
 
-// منع تعديل الأرقام بالسكرول أو الأسهم
 document.addEventListener('wheel', () => {
   if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur();
 }, { passive: true });
@@ -125,7 +125,6 @@ function toggleTheme(btn) {
   if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
 }
 
-// لوجو Ektisah Express مطابق للصورة المرفقة
 const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
   <rect width="200" height="200" fill="#f3f5f9"/>
   <polygon points="0,0 108,0 0,68" fill="#0b1f5e"/>
@@ -151,7 +150,6 @@ const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
   </g>
 </svg>`;
 
-// ---------- نظام الدخول المدمج ----------
 function initAuth() {
   localStorage.removeItem('ektisah_user');
   const raw = sessionStorage.getItem('ektisah_user');
@@ -183,12 +181,8 @@ function initAuth() {
   ov.id = 'authOverlay';
   ov.innerHTML = `
     <div class="auth-bg-fx">
-      <div class="auth-orb o1"></div>
-      <div class="auth-orb o2"></div>
-      <div class="auth-orb o3"></div>
-      <div class="auth-streak s1"></div>
-      <div class="auth-streak s2"></div>
-      <div class="auth-streak s3"></div>
+      <div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div>
+      <div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div>
     </div>
     <div class="auth-box">
       <div class="brand-wrap">
@@ -196,14 +190,12 @@ function initAuth() {
         <h2 class="company-title">اكتساح اكسبريس</h2>
         <div class="company-sub">EKTISAH EXPRESS</div>
       </div>
-
       <form id="fLogin">
         <div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div>
         <div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div>
         <button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button>
         <div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div>
       </form>
-
       <form id="fReg" style="display:none">
         <div class="auth-field"><label>الاسم (عربي أو إنجليزي)</label><input type="text" id="rName" required></div>
         <div class="auth-field">
@@ -211,7 +203,7 @@ function initAuth() {
           <input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required>
           <div class="auth-hint">لازم يبدأ بـ 01 ويكون 11 رقم فقط</div>
         </div>
-        <div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div>
+        <div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" inputmode="numeric" required></div>
         <button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button>
         <div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div>
       </form>
@@ -243,7 +235,7 @@ function initAuth() {
     try {
       await call('register', { name: $('rName').value.trim(), phone, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
-      toast('تم إنشاء الحساب وحفظ بياناتك! في انتظار تفعيل الأدمن للدخول', true);
+      toast('تم إنشاء الحساب! في انتظار تفعيل الأدمن للدخول', true);
       $('fReg').reset();
       $('toLogin').click();
       $('lUser').value = phone;
@@ -254,7 +246,6 @@ function initAuth() {
   return false;
 }
 
-// ---------- القايمة المنسدلة ----------
 function ddHTML(opts, value, placeholder, extra = '') {
   const cur = value !== '' ? opts.find(o => o.v === value) : null;
   return `<div class="dd${cur ? '' : ' empty'}" data-value="${esc(cur ? value : '')}" ${extra}>
@@ -320,7 +311,6 @@ document.addEventListener('keydown', e => {
   if (e.target.classList && e.target.classList.contains('dd-new') && e.key === 'Enter') { e.preventDefault(); addRecv(e.target.value); }
 });
 
-// ---------- الحسابات ----------
 function zoneSum(s) {
   const inSum = CO.reduce((a, k) => a + (Number(s['zi_' + k]) || 0), 0);
   const outSum = OUT_CO.reduce((a, k) => a + (Number(s['zo_' + k]) || 0), 0);
@@ -561,32 +551,20 @@ async function clearRep(i) {
   const hdr = document.querySelector('header');
   const side = document.querySelector('.side');
   if (!hdr || !side) return;
-
   const h1 = hdr.querySelector('h1');
   const menuBtn = document.createElement('button');
-  menuBtn.type = 'button';
-  menuBtn.className = 'mob-menu-btn';
-  menuBtn.setAttribute('aria-label', 'القائمة');
-  menuBtn.textContent = '☰';
+  menuBtn.type = 'button'; menuBtn.className = 'mob-menu-btn'; menuBtn.textContent = '☰';
   if (h1) h1.prepend(menuBtn);
-
   const sideTitle = side.querySelector('.side-title');
   if (sideTitle && !sideTitle.querySelector('.side-close')) {
     const closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.className = 'side-close';
-    closeBtn.textContent = '✕';
-    closeBtn.onclick = closeNav;
-    sideTitle.appendChild(closeBtn);
+    closeBtn.type = 'button'; closeBtn.className = 'side-close'; closeBtn.textContent = '✕';
+    closeBtn.onclick = closeNav; sideTitle.appendChild(closeBtn);
   }
-
   const backdrop = document.createElement('div');
-  backdrop.className = 'side-backdrop';
-  document.body.appendChild(backdrop);
-
+  backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
   function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
   function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
-
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
   backdrop.onclick = closeNav;
   side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
