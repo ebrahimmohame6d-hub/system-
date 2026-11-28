@@ -40,7 +40,7 @@
     <div class="card">
       <h2 class="sec">عمولات المندوب في الأسبوع</h2>
       <div class="grid">
-        <div><label>المندوب</label><select id="wRep"></select></div>
+        <div><label>المندوب</label><div id="wRepMount"></div></div>
         <div><label>من تاريخ</label><input type="date" id="wFrom"></div>
         <div><label>إلى تاريخ</label><input type="date" id="wTo"></div>
         <div><label>&nbsp;</label><button class="btn full" id="btnLoad" style="margin-top:0">🔄 عرض</button></div>
@@ -67,27 +67,6 @@
         </div>
       </div>
     </div>
-
-    <div class="card">
-      <h2 class="sec">تسجيل التصفية</h2>
-      <div class="grid">
-        <div><label>المبلغ المدفوع للمندوب</label><input type="text" id="wPaid" inputmode="decimal" placeholder="0"></div>
-        <div class="full"><label>ملاحظة</label><input type="text" id="wNote" placeholder="اختياري"></div>
-      </div>
-      <button class="btn full" id="btnAddW">+ حفظ التصفية</button>
-    </div>
-
-    <div class="card">
-      <h2 class="sec">سجل التصفيات</h2>
-      <div class="tbl-box">
-        <div class="tscroll">
-          <table>
-            <thead><tr><th>المندوب</th><th>من</th><th>إلى</th><th>المدفوع</th><th>ملاحظة</th><th>حذف</th></tr></thead>
-            <tbody id="wBody"><tr><td colspan="6" class="muted">جاري التحميل...</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
   </main>
 </div>
 
@@ -96,7 +75,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcok
 document.addEventListener('wheel', () => { if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur(); }, { passive: true });
 
 const $ = id => document.getElementById(id);
-let curComm = 0;
+let selectedRep = '';
 
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
@@ -113,7 +92,6 @@ function call(action, params = {}) {
 }
 
 function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
-function num(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; }
 function pad(n) { return String(n).padStart(2, '0'); }
 function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -189,6 +167,62 @@ function initAuth() {
   return false;
 }
 
+// ---------- دروب داون المندوب المخصصة ----------
+function closeAllDD(except) {
+  document.querySelectorAll('.dd.open').forEach(d => {
+    if (d !== except) {
+      d.classList.remove('open');
+      const c = d.closest('.card');
+      if (c) c.classList.remove('open');
+    }
+  });
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.dd')) closeAllDD(null);
+});
+
+function renderRepDropdown(reps) {
+  const names = (reps || []).map(r => r.name).filter(Boolean);
+  if (!selectedRep && names.length) selectedRep = names[0];
+  const hasSel = Boolean(selectedRep && names.includes(selectedRep));
+
+  $('wRepMount').innerHTML = `<div class="dd${hasSel ? '' : ' empty'}" id="wRepDD">
+    <button type="button" class="dd-btn" id="wRepBtn">
+      <span class="dd-label">${hasSel ? esc(selectedRep) : 'اختار المندوب'}</span>
+      <span class="dd-chev">▾</span>
+    </button>
+    <div class="dd-menu" id="wRepMenu">
+      ${names.length
+        ? names.map((n, k) => `<div class="dd-item${n === selectedRep ? ' sel' : ''}" data-rep="${esc(n)}" style="--k:${k}"><span class="dd-t">${esc(n)}</span></div>`).join('')
+        : '<div class="dd-item placeholder"><span class="dd-t">مفيش مناديب مسجلين</span></div>'}
+    </div>
+  </div>`;
+
+  const dd = $('wRepDD');
+  const btn = $('wRepBtn');
+  const card = dd.closest('.card');
+
+  btn.addEventListener('click', ev => {
+    ev.stopPropagation();
+    const willOpen = !dd.classList.contains('open');
+    closeAllDD(dd);
+    dd.classList.toggle('open', willOpen);
+    if (card) card.classList.toggle('open', willOpen);
+  });
+
+  $('wRepMenu').querySelectorAll('.dd-item[data-rep]').forEach(item => {
+    item.addEventListener('click', ev => {
+      ev.stopPropagation();
+      selectedRep = item.dataset.rep;
+      dd.classList.remove('open');
+      if (card) card.classList.remove('open');
+      renderRepDropdown(reps);
+      loadWeek();
+    });
+  });
+}
+
 // أسبوع المحاسبة: من السبت لحد الجمعة
 function defaultWeek() {
   const t = new Date();
@@ -201,13 +235,16 @@ function defaultWeek() {
 async function loadReps() {
   try {
     const reps = (await call('getReps')) || [];
-    $('wRep').innerHTML = reps.map(r => `<option value="${esc(r.name)}">${esc(r.name)}</option>`).join('');
-  } catch (e) { toast(e.message, false); }
+    renderRepDropdown(reps);
+  } catch (e) {
+    renderRepDropdown([]);
+    toast(e.message, false);
+  }
 }
 
 // عمولات المندوب المختار في الأسبوع المختار بس
 async function loadWeek() {
-  const rep = $('wRep').value, from = $('wFrom').value, to = $('wTo').value;
+  const rep = selectedRep, from = $('wFrom').value, to = $('wTo').value;
   if (!rep || !from || !to) return;
   if (from > to) return toast('تاريخ البداية بعد تاريخ النهاية', false);
 
@@ -230,7 +267,6 @@ async function loadWeek() {
       lines.push({ d, c, m });
     });
 
-    curComm = comm;
     $('sCount').textContent = fmt(cnt);
     $('sComm').textContent = fmt(comm);
     $('sDays').textContent = fmt(nDays);
@@ -251,42 +287,6 @@ async function loadWeek() {
   }
 }
 
-async function addW() {
-  const rep = $('wRep').value;
-  const from = $('wFrom').value, to = $('wTo').value;
-  const paid = num($('wPaid').value);
-  const note = $('wNote').value.trim();
-  if (!rep) return toast('اختار المندوب', false);
-  if (!(paid > 0)) return toast('اكتب المبلغ المدفوع', false);
-  const btn = $('btnAddW'); btn.disabled = true;
-  try {
-    await call('addWeekly', { rep, fromDate: from, toDate: to, paid, note });
-    $('wPaid').value = ''; $('wNote').value = '';
-    toast('تم حفظ التصفية', true);
-    loadLog();
-  } catch (e) { toast(e.message, false); } finally { btn.disabled = false; }
-}
-
-async function loadLog() {
-  try {
-    const rows = (await call('getWeekly')) || [];
-    if (!rows.length) { $('wBody').innerHTML = '<tr><td colspan="6" class="muted">مفيش تصفيات مسجلة</td></tr>'; return; }
-    $('wBody').innerHTML = rows.map(r => `<tr>
-      <td class="name">${esc(r.rep)}</td>
-      <td>${dmy(r.fromdate)}</td>
-      <td>${dmy(r.todate)}</td>
-      <td class="amt pos">${fmt(r.paid)}</td>
-      <td class="muted">${esc(r.note)}</td>
-      <td><button class="del" onclick="delW('${esc(r.id)}')">🗑️</button></td>
-    </tr>`).join('');
-  } catch (e) { toast(e.message, false); }
-}
-
-async function delW(id) {
-  if (!confirm('متأكد من الحذف؟')) return;
-  try { await call('deleteWeekly', { id }); toast('تم الحذف', true); loadLog(); } catch (e) { toast(e.message, false); }
-}
-
 (async function init() {
   const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const theme = dark ? 'dark' : 'light';
@@ -298,15 +298,12 @@ async function delW(id) {
   $('wFrom').value = from;
   $('wTo').value = to;
 
-  $('wRep').addEventListener('change', loadWeek);
   $('wFrom').addEventListener('change', loadWeek);
   $('wTo').addEventListener('change', loadWeek);
   $('btnLoad').addEventListener('click', loadWeek);
-  $('btnAddW').addEventListener('click', addW);
 
   await loadReps();
   loadWeek();
-  loadLog();
 })();
 </script>
 <script>
