@@ -175,6 +175,14 @@ function initAuth() {
   const ov = document.createElement('div');
   ov.id = 'authOverlay';
   ov.innerHTML = `
+    <div class="auth-bg-fx">
+      <div class="auth-orb o1"></div>
+      <div class="auth-orb o2"></div>
+      <div class="auth-orb o3"></div>
+      <div class="auth-streak s1"></div>
+      <div class="auth-streak s2"></div>
+      <div class="auth-streak s3"></div>
+    </div>
     <div class="auth-box">
       <div class="brand-wrap">
         <div class="logo-circle">${LOGO_SVG}</div>
@@ -185,7 +193,7 @@ function initAuth() {
       <form id="fLogin">
         <div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div>
         <div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div>
-        <button type="submit" class="btn full" id="bLogin">تسجيل الدخول</button>
+        <button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button>
         <div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div>
       </form>
 
@@ -197,7 +205,7 @@ function initAuth() {
           <div class="auth-hint">لازم يبدأ بـ 01 ويكون 11 رقم فقط</div>
         </div>
         <div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div>
-        <button type="submit" class="btn full" id="bReg">إنشاء الحساب</button>
+        <button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button>
         <div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div>
       </form>
     </div>`;
