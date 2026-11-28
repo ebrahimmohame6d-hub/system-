@@ -12,6 +12,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
+<style>
+.card:has(.dd.open){z-index:40}
+.wkbtn{border:0;border-radius:10px;padding:6px 10px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;color:var(--muted);background:var(--surface2);margin-right:8px}
+.wkbtn.on{color:#fff;background:#8a6d3b}
+</style>
 </head>
 <body>
 
@@ -50,10 +55,7 @@
         </div>
         <div>
           <label>نظام الحساب</label>
-          <select id="newType">
-            <option value="daily">يومي</option>
-            <option value="weekly">أسبوعي</option>
-          </select>
+          <div id="newTypeWrap"></div>
         </div>
         <button class="btn" id="btnAdd" onclick="addNewRep()">+ إضافة</button>
       </div>
@@ -68,6 +70,7 @@
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
+const TYPE_OPTS = [{ v: 'daily', l: 'يومي' }, { v: 'weekly', l: 'أسبوعي' }];
 
 document.addEventListener('wheel', () => {
   if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur();
@@ -137,6 +140,44 @@ function toggleTheme(btn) {
   paintThemeBtn(next);
   if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
 }
+
+// ---------- القايمة المنسدلة (نفس شكل باقي الموقع) ----------
+function ddHTML(opts, value, placeholder, extra = '') {
+  const cur = value !== '' ? opts.find(o => o.v === value) : null;
+  return `<div class="dd${cur ? '' : ' empty'}" data-value="${esc(cur ? value : '')}" ${extra}>
+    <button type="button" class="dd-btn"><span class="dd-label">${esc(cur ? cur.l : placeholder)}</span><span class="dd-chev">▾</span></button>
+    <div class="dd-menu">${opts.map((o, k) =>
+      `<div class="dd-item${cur && o.v === value ? ' sel' : ''}${o.v === '' ? ' placeholder' : ''}" data-v="${esc(o.v)}" style="--k:${k}"><span class="dd-t">${esc(o.l)}</span></div>`
+    ).join('')}</div></div>`;
+}
+function setDdValue(id, v) {
+  const root = $(id);
+  if (!root) return;
+  const items = [...root.querySelectorAll('.dd-item')];
+  const item = items.find(x => x.dataset.v === v) || null;
+  root.dataset.value = item ? v : '';
+  root.querySelector('.dd-label').textContent = item ? item.textContent : items[0].textContent;
+  root.classList.toggle('empty', !item);
+  items.forEach(x => x.classList.toggle('sel', x === item));
+}
+function pickDd(item) {
+  const root = item.closest('.dd');
+  const v = item.dataset.v;
+  root.dataset.value = v;
+  root.querySelector('.dd-label').textContent = (item.querySelector('.dd-t') || item).textContent;
+  root.classList.toggle('empty', v === '');
+  root.querySelectorAll('.dd-item').forEach(x => x.classList.toggle('sel', x === item && v !== ''));
+  root.classList.remove('open');
+}
+document.addEventListener('click', e => {
+  const item = e.target.closest('.dd-item');
+  if (item) { pickDd(item); return; }
+  const btn = e.target.closest('.dd-btn');
+  const root = btn ? btn.closest('.dd') : null;
+  const wasOpen = root && root.classList.contains('open');
+  document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open'));
+  if (root && !wasOpen) root.classList.add('open');
+});
 
 const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
   <rect width="200" height="200" fill="#f3f5f9"/>
@@ -267,6 +308,7 @@ function initAuth() {
   return false;
 }
 
+// ---------- الصفحة ----------
 function render() {
   const box = $('repsList');
   if (!reps.length) {
@@ -292,10 +334,7 @@ function render() {
         ${editing ? `
           <div class="editform" style="width:100%">
             <input type="number" id="editRate" inputmode="decimal" min="1" value="${r.rate}">
-            <select id="editType">
-              <option value="daily" ${!isWeekly ? 'selected' : ''}>يومي</option>
-              <option value="weekly" ${isWeekly ? 'selected' : ''}>أسبوعي</option>
-            </select>
+            <div>${ddHTML(TYPE_OPTS, isWeekly ? 'weekly' : 'daily', '', 'id="editType"')}</div>
             <button class="btn" data-save="${i}">حفظ</button>
             <button class="btn ghost" data-cancel="1">إلغاء</button>
           </div>` : ''}
@@ -339,7 +378,7 @@ async function load() {
 async function addNewRep() {
   const name = $('newName').value.trim();
   const rate = Number($('newRate').value);
-  const payType = $('newType').value;
+  const payType = $('newType').dataset.value || 'daily';
   if (!name) return toast('اكتب اسم المندوب', false);
   if (!(rate > 0)) return toast('اكتب عمولة أكبر من صفر', false);
 
@@ -349,7 +388,7 @@ async function addNewRep() {
     await call('addRep', { name, rate, payType });
     $('newName').value = '';
     $('newRate').value = '27';
-    $('newType').value = 'daily';
+    setDdValue('newType', 'daily');
     toast('تم إضافة ' + name, true);
     await load();
   } catch (e) {
@@ -361,7 +400,7 @@ async function addNewRep() {
 
 async function saveRepEdit(name) {
   const rate = Number($('editRate').value);
-  const payType = $('editType').value;
+  const payType = $('editType').dataset.value || 'daily';
   if (!(rate > 0)) return toast('اكتب عمولة أكبر من صفر', false);
   try {
     await call('updateRep', { name, rate, payType });
@@ -390,6 +429,7 @@ async function removeRep(name) {
   const theme = dark ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', theme);
   paintThemeBtn(theme);
+  $('newTypeWrap').innerHTML = ddHTML(TYPE_OPTS, 'daily', '', 'id="newType"');
   if (!initAuth()) return;
   load();
 })();
