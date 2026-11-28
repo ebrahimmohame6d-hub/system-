@@ -500,5 +500,42 @@ async function removeUser(idx) {
   if (isAdminUser) loadUsers();
 })();
 </script>
+
+<script>
+(function setupMobileNav(){
+  const hdr = document.querySelector('header');
+  const side = document.querySelector('.side');
+  if (!hdr || !side) return;
+
+  const h1 = hdr.querySelector('h1');
+  const menuBtn = document.createElement('button');
+  menuBtn.type = 'button';
+  menuBtn.className = 'mob-menu-btn';
+  menuBtn.setAttribute('aria-label', 'القائمة');
+  menuBtn.textContent = '☰';
+  if (h1) h1.prepend(menuBtn);
+
+  const sideTitle = side.querySelector('.side-title');
+  if (sideTitle && !sideTitle.querySelector('.side-close')) {
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'side-close';
+    closeBtn.textContent = '✕';
+    closeBtn.onclick = closeNav;
+    sideTitle.appendChild(closeBtn);
+  }
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'side-backdrop';
+  document.body.appendChild(backdrop);
+
+  function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
+  function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
+
+  menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
+  backdrop.onclick = closeNav;
+  side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
+})();
+</script>
 </body>
 </html>
