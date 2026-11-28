@@ -16,9 +16,7 @@
 main.content,
 .card,
 .t-breakdown-grid,
-.t-subcard,
-.tbl-box,
-.tscroll {
+.t-subcard {
   min-width: 0;
   max-width: 100%;
 }
@@ -33,15 +31,6 @@ main.content,
   margin-top: 12px;
 }
 
-.t-filter-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-
 .t-breakdown-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -53,9 +42,8 @@ main.content,
   background: var(--surface2);
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 12px;
+  padding: 14px;
   width: 100%;
-  overflow: hidden;
 }
 
 .t-subhead {
@@ -63,41 +51,39 @@ main.content,
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .t-subhead h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 800;
-  white-space: nowrap;
 }
 
 .person-split {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: 10px;
 }
 
 .p-box {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 11px;
-  padding: 9px 10px;
+  border-radius: 12px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
 .p-box span {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--muted);
   font-weight: 700;
 }
 
 .p-box b {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 900;
   color: var(--navy2);
   font-family: Consolas, 'Courier New', monospace;
@@ -108,20 +94,10 @@ main.content,
 }
 
 .p-extra {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
-  margin-bottom: 8px;
+  margin-top: 10px;
   font-weight: 700;
-}
-
-.t-subcard table {
-  min-width: 340px;
-  font-size: 12.5px;
-}
-
-.t-subcard th,
-.t-subcard td {
-  padding: 7px 6px;
 }
 
 @media (max-width: 900px) {
@@ -160,41 +136,18 @@ main.content,
     font-size: 21px;
   }
 
-  .t-filter-row {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-  }
-
-  .t-filter-row .seg {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .t-filter-row .seg button {
-    padding: 8px 6px;
-    font-size: 12.5px;
-    text-align: center;
-  }
-
   .t-subcard {
-    padding: 10px;
+    padding: 12px;
     border-radius: 12px;
   }
 
+  .person-split {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
   .p-box b {
-    font-size: 14.5px;
-  }
-
-  .t-subcard table {
-    min-width: 320px;
-    font-size: 12px;
-  }
-
-  .t-subcard th,
-  .t-subcard td {
-    padding: 6px 5px;
+    font-size: 16px;
   }
 }
 </style>
@@ -226,14 +179,14 @@ main.content,
     <div class="card">
       <div class="ctrl">
         <div class="seg">
-          <button id="modeAll" class="on" onclick="setMode('all')">كل التحويلات</button>
-          <button id="modeDay" onclick="setMode('day')">يوم واحد</button>
+          <button id="modeDay" class="on" onclick="setMode('day')">يوم واحد</button>
           <button id="modePeriod" onclick="setMode('period')">فترة</button>
+          <button id="modeAll" onclick="setMode('all')">كل الأيام</button>
         </div>
-        <button type="button" class="btn ghost" style="padding:8px 12px;font-size:13px;margin-inline-start:auto" onclick="loadT()">🔄 تحديث</button>
+        <button type="button" class="btn ghost" style="padding:8px 12px;font-size:13px;margin-inline-start:auto" onclick="loadData()">🔄 تحديث</button>
       </div>
 
-      <div id="dayCtrl" class="ctrl" style="margin-top:12px;display:none">
+      <div id="dayCtrl" class="ctrl" style="margin-top:12px">
         <button class="btn" onclick="shiftDay(1)">‹ التالي</button>
         <input type="date" id="tDay" onchange="onDayChange(this.value)">
         <button class="btn" onclick="shiftDay(-1)">السابق ›</button>
@@ -248,7 +201,7 @@ main.content,
     </div>
 
     <div class="card">
-      <h2 class="sec">إجمالي المستلم حسب الطريقة</h2>
+      <h2 class="sec">إجمالي المستلم من المناديب</h2>
       <div class="t-stats">
         <div class="stat s-cash">💵 إجمالي الكاش<b id="totCash">0</b></div>
         <div class="stat s-insta">🏦 إجمالي الانستا<b id="totInsta">0</b></div>
@@ -261,16 +214,8 @@ main.content,
     </div>
 
     <div class="card">
-      <div class="t-filter-row">
-        <h2 class="sec" style="margin:0">تقسيمة الانستا وفودافون كاش (إبراهيم وأحمد)</h2>
-        <div class="seg">
-          <button id="tabBoth" class="on" onclick="setChannelTab('both')">الكل</button>
-          <button id="tabInsta" onclick="setChannelTab('insta')">انستاباي</button>
-          <button id="tabVoda" onclick="setChannelTab('voda')">فودافون كاش</button>
-        </div>
-      </div>
-
-      <div id="splitView" class="t-breakdown-grid">
+      <h2 class="sec">تقسيمة الانستا وفودافون كاش</h2>
+      <div class="t-breakdown-grid">
         <div class="t-subcard">
           <div class="t-subhead">
             <h3>🏦 الانستا</h3>
@@ -281,14 +226,6 @@ main.content,
             <div class="p-box"><span>أحمد معاه</span><b id="instaAhmed">0</b></div>
           </div>
           <div class="p-extra" id="instaOtherNote" style="display:none"></div>
-          <div class="tbl-box">
-            <div class="tscroll">
-              <table>
-                <thead><tr><th>التاريخ</th><th>من</th><th>إلى</th><th>المبلغ</th><th>ملاحظة</th></tr></thead>
-                <tbody id="instaBody"><tr><td colspan="5" class="muted">جاري التحميل...</td></tr></tbody>
-              </table>
-            </div>
-          </div>
         </div>
 
         <div class="t-subcard">
@@ -301,36 +238,6 @@ main.content,
             <div class="p-box"><span>أحمد معاه</span><b id="vodaAhmed">0</b></div>
           </div>
           <div class="p-extra" id="vodaOtherNote" style="display:none"></div>
-          <div class="tbl-box">
-            <div class="tscroll">
-              <table>
-                <thead><tr><th>التاريخ</th><th>من</th><th>إلى</th><th>المبلغ</th><th>ملاحظة</th></tr></thead>
-                <tbody id="vodaBody"><tr><td colspan="5" class="muted">جاري التحميل...</td></tr></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div id="singleView" style="display:none">
-        <div class="t-subcard">
-          <div class="t-subhead">
-            <h3 id="singleTitle">التفاصيل</h3>
-            <span class="pill pos" id="singleSum">0</span>
-          </div>
-          <div class="person-split">
-            <div class="p-box"><span>إبراهيم معاه</span><b id="singleIbrahim">0</b></div>
-            <div class="p-box"><span>أحمد معاه</span><b id="singleAhmed">0</b></div>
-          </div>
-          <div class="p-extra" id="singleOtherNote" style="display:none"></div>
-          <div class="tbl-box">
-            <div class="tscroll">
-              <table>
-                <thead><tr><th>التاريخ</th><th>الطريقة</th><th>من</th><th>إلى</th><th>المبلغ</th><th>ملاحظة</th></tr></thead>
-                <tbody id="singleBody"><tr><td colspan="6" class="muted">جاري التحميل...</td></tr></tbody>
-              </table>
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -343,12 +250,12 @@ document.addEventListener('wheel', () => { if (document.activeElement && documen
 document.addEventListener('keydown', e => { if (e.target && e.target.type === 'number' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault(); });
 
 const $ = id => document.getElementById(id);
-let allRows = [];
-let scopeMode = 'all';
-let channelTab = 'both';
+let scopeMode = 'day';
 let curDay = '';
 let fromDay = '';
 let toDay = '';
+let availableDays = [];
+const dayCache = {};
 
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
@@ -436,197 +343,192 @@ function initAuth() {
   return false;
 }
 
-function channelKind(type) {
-  const t = String(type || '').trim().toLowerCase();
-  if (t.includes('انستا') || t.includes('insta')) return 'insta';
-  if (t.includes('فودافون') || t.includes('voda') || t.includes('vf')) return 'voda';
-  if (t.includes('كاش') || t.includes('cash')) return 'cash';
+function nVal(v) {
+  const n = Number(v);
+  return isFinite(n) ? n : 0;
+}
+
+function detectReceiver(text) {
+  const s = String(text || '').trim().toLowerCase();
+  if (!s) return 'other';
+  if (s.includes('ابراهيم') || s.includes('إبراهيم') || s.includes('ibrahim')) return 'ibrahim';
+  if (s.includes('احمد') || s.includes('أحمد') || s.includes('ahmed')) return 'ahmed';
   return 'other';
 }
 
-function detectPerson(row) {
-  const targetText = `${row.to || ''} ${row.note || ''}`.toLowerCase();
-  if (targetText.includes('ابراهيم') || targetText.includes('إبراهيم') || targetText.includes('ibrahim')) {
-    return 'ibrahim';
+function extractDayAmounts(rows) {
+  let cash = 0, insta = 0, voda = 0;
+  let instaIbrahim = 0, instaAhmed = 0, instaOther = 0;
+  let vodaIbrahim = 0, vodaAhmed = 0, vodaOther = 0;
+
+  (rows || []).forEach(r => {
+    if (!r) return;
+    const cAmt = nVal(r.cash != null ? r.cash : r.cashAmount);
+    const iAmt = nVal(r.insta != null ? r.insta : (r.instapay != null ? r.instapay : r.instaAmount));
+    const vAmt = nVal(
+      r.vodafone != null ? r.vodafone :
+      (r.vodafoneCash != null ? r.vodafoneCash :
+      (r.voda != null ? r.voda : r.vf))
+    );
+
+    cash += cAmt;
+    insta += iAmt;
+    voda += vAmt;
+
+    const instaTarget = detectReceiver(
+      r.instaTo || r.instaReceiver || r.instapayTo || r.instaUser || r.receiver || r.to || r.note
+    );
+    if (instaTarget === 'ibrahim') instaIbrahim += iAmt;
+    else if (instaTarget === 'ahmed') instaAhmed += iAmt;
+    else if (iAmt > 0) instaOther += iAmt;
+
+    const vodaTarget = detectReceiver(
+      r.vodaTo || r.vodafoneTo || r.vodafoneReceiver || r.vodaUser || r.vodaReceiverName || r.receiver || r.to || r.note
+    );
+    if (vodaTarget === 'ibrahim') vodaIbrahim += vAmt;
+    else if (vodaTarget === 'ahmed') vodaAhmed += vAmt;
+    else if (vodaTarget === 'other' && vAmt > 0) {
+      // لو مش محدد مستلم لفودافون وله مبلغ، نعرضه في ملاحظة غير محدد
+      vodaOther += vAmt;
+    }
+  });
+
+  return {
+    cash, insta, voda,
+    total: cash + insta + voda,
+    instaIbrahim, instaAhmed, instaOther,
+    vodaIbrahim, vodaAhmed, vodaOther
+  };
+}
+
+async function fetchDayCached(date, force = false) {
+  const iso = normIso(date);
+  if (!force && Object.prototype.hasOwnProperty.call(dayCache, iso)) return dayCache[iso];
+  const rows = await call('getDay', { date: iso });
+  dayCache[iso] = Array.isArray(rows) ? rows : [];
+  return dayCache[iso];
+}
+
+function getTargetDates() {
+  if (scopeMode === 'day') return [curDay];
+  if (scopeMode === 'period') {
+    return availableDays.filter(d => d >= fromDay && d <= toDay);
   }
-  if (targetText.includes('احمد') || targetText.includes('أحمد') || targetText.includes('ahmed')) {
-    return 'ahmed';
+  return availableDays.slice();
+}
+
+function updateScopeText(datesCount) {
+  if (scopeMode === 'day') {
+    $('scopeLabel').textContent = `يوم ${dmy(curDay)}`;
+  } else if (scopeMode === 'period') {
+    $('scopeLabel').textContent = `من ${dmy(fromDay)} لحد ${dmy(toDay)} (${datesCount} يوم مسجل)`;
+  } else {
+    $('scopeLabel').textContent = `كل الأيام المسجلة (${datesCount} يوم)`;
   }
-  return 'other';
 }
 
-function calcPersonSplit(list) {
-  let ibrahim = 0, ahmed = 0, other = 0;
-  list.forEach(r => {
-    const amt = Number(r.amount) || 0;
-    const p = detectPerson(r);
-    if (p === 'ibrahim') ibrahim += amt;
-    else if (p === 'ahmed') ahmed += amt;
-    else other += amt;
-  });
-  return { ibrahim, ahmed, other };
+async function loadData(force = false) {
+  if (force) {
+    Object.keys(dayCache).forEach(k => delete dayCache[k]);
+  }
+  try {
+    availableDays = ((await call('listDays')) || []).map(normIso).filter(Boolean).sort().reverse();
+    const dates = getTargetDates();
+    updateScopeText(dates.length);
+
+    if (!dates.length) {
+      renderSummary({
+        cash: 0, insta: 0, voda: 0, total: 0,
+        instaIbrahim: 0, instaAhmed: 0, instaOther: 0,
+        vodaIbrahim: 0, vodaAhmed: 0, vodaOther: 0
+      });
+      return;
+    }
+
+    const dayResults = await Promise.all(dates.map(d => fetchDayCached(d, force).catch(() => [])));
+    const combinedRows = dayResults.flat();
+    renderSummary(extractDayAmounts(combinedRows));
+  } catch (e) {
+    toast(e.message, false);
+    $('scopeLabel').textContent = 'تعذر تحميل البيانات';
+  }
 }
 
-function filteredRows() {
-  return allRows.filter(r => {
-    const iso = normIso(r.date);
-    if (scopeMode === 'day') return iso === curDay;
-    if (scopeMode === 'period') return iso >= fromDay && iso <= toDay;
-    return true;
-  });
-}
+function renderSummary(s) {
+  $('totCash').textContent = fmt(s.cash);
+  $('totInsta').textContent = fmt(s.insta);
+  $('totVoda').textContent = fmt(s.voda);
+  $('totAll').textContent = fmt(s.total);
 
-function splitRowsHtml(list) {
-  if (!list.length) return '<tr><td colspan="5" class="muted">مفيش تحويلات مسجلة</td></tr>';
-  const sum = list.reduce((a, r) => a + (Number(r.amount) || 0), 0);
-  return list.map(r => `<tr>
-    <td>${dmy(r.date)}</td>
-    <td class="name">${esc(r.from)}</td>
-    <td class="name">${esc(r.to)}</td>
-    <td class="amt pos">${fmt(r.amount)}</td>
-    <td class="muted">${esc(r.note)}</td>
-  </tr>`).join('') + `<tr class="tot"><td colspan="3" class="name">الإجمالي (${list.length})</td><td class="amt pos">${fmt(sum)}</td><td></td></tr>`;
-}
+  $('subInstaSum').textContent = fmt(s.insta);
+  $('instaIbrahim').textContent = fmt(s.instaIbrahim);
+  $('instaAhmed').textContent = fmt(s.instaAhmed);
 
-function singleRowsHtml(list, label) {
-  if (!list.length) return `<tr><td colspan="6" class="muted">مفيش تحويلات ${esc(label)}</td></tr>`;
-  const sum = list.reduce((a, r) => a + (Number(r.amount) || 0), 0);
-  return list.map(r => `<tr>
-    <td>${dmy(r.date)}</td>
-    <td><span class="badge">${esc(r.type)}</span></td>
-    <td class="name">${esc(r.from)}</td>
-    <td class="name">${esc(r.to)}</td>
-    <td class="amt pos">${fmt(r.amount)}</td>
-    <td class="muted">${esc(r.note)}</td>
-  </tr>`).join('') + `<tr class="tot"><td colspan="4" class="name">إجمالي ${esc(label)} (${list.length})</td><td class="amt pos">${fmt(sum)}</td><td></td></tr>`;
-}
-
-function renderAll() {
-  const rows = filteredRows();
-  let cash = 0, insta = 0, voda = 0, total = 0;
-  const instaList = [];
-  const vodaList = [];
-
-  rows.forEach(r => {
-    const amt = Number(r.amount) || 0;
-    total += amt;
-    const kind = channelKind(r.type);
-    if (kind === 'cash') cash += amt;
-    else if (kind === 'insta') { insta += amt; instaList.push(r); }
-    else if (kind === 'voda') { voda += amt; vodaList.push(r); }
-  });
-
-  $('totCash').textContent = fmt(cash);
-  $('totInsta').textContent = fmt(insta);
-  $('totVoda').textContent = fmt(voda);
-  $('totAll').textContent = fmt(total);
-
-  const instaSplit = calcPersonSplit(instaList);
-  const vodaSplit = calcPersonSplit(vodaList);
-
-  $('subInstaSum').textContent = fmt(insta);
-  $('instaIbrahim').textContent = fmt(instaSplit.ibrahim);
-  $('instaAhmed').textContent = fmt(instaSplit.ahmed);
-  if (instaSplit.other > 0) {
+  if (s.instaOther > 0) {
     $('instaOtherNote').style.display = 'block';
-    $('instaOtherNote').textContent = `مبالغ غير محددة الاسم في الانستا: ${fmt(instaSplit.other)}`;
+    $('instaOtherNote').textContent = `مبالغ انستا غير محددة المستلم: ${fmt(s.instaOther)}`;
   } else {
     $('instaOtherNote').style.display = 'none';
   }
 
-  $('subVodaSum').textContent = fmt(voda);
-  $('vodaIbrahim').textContent = fmt(vodaSplit.ibrahim);
-  $('vodaAhmed').textContent = fmt(vodaSplit.ahmed);
-  if (vodaSplit.other > 0) {
+  $('subVodaSum').textContent = fmt(s.voda);
+  $('vodaIbrahim').textContent = fmt(s.vodaIbrahim);
+  $('vodaAhmed').textContent = fmt(s.vodaAhmed);
+
+  if (s.vodaOther > 0) {
     $('vodaOtherNote').style.display = 'block';
-    $('vodaOtherNote').textContent = `مبالغ غير محددة الاسم في فودافون كاش: ${fmt(vodaSplit.other)}`;
+    $('vodaOtherNote').textContent = `مبالغ فودافون كاش غير محددة المستلم: ${fmt(s.vodaOther)}`;
   } else {
     $('vodaOtherNote').style.display = 'none';
-  }
-
-  if (scopeMode === 'all') $('scopeLabel').textContent = `كل التحويلات المستلمة (${rows.length} تحويلة)`;
-  else if (scopeMode === 'day') $('scopeLabel').textContent = `يوم ${dmy(curDay)} (${rows.length} تحويلة)`;
-  else $('scopeLabel').textContent = `من ${dmy(fromDay)} لحد ${dmy(toDay)} (${rows.length} تحويلة)`;
-
-  if (channelTab === 'both') {
-    $('splitView').style.display = 'grid';
-    $('singleView').style.display = 'none';
-    $('instaBody').innerHTML = splitRowsHtml(instaList);
-    $('vodaBody').innerHTML = splitRowsHtml(vodaList);
-  } else {
-    $('splitView').style.display = 'none';
-    $('singleView').style.display = 'block';
-    const isInsta = channelTab === 'insta';
-    const targetList = isInsta ? instaList : vodaList;
-    const targetSplit = isInsta ? instaSplit : vodaSplit;
-    const label = isInsta ? 'انستاباي' : 'فودافون كاش';
-
-    $('singleTitle').textContent = isInsta ? '🏦 تقسيمة انستاباي' : '📱 تقسيمة فودافون كاش';
-    $('singleSum').textContent = fmt(isInsta ? insta : voda);
-    $('singleIbrahim').textContent = fmt(targetSplit.ibrahim);
-    $('singleAhmed').textContent = fmt(targetSplit.ahmed);
-    if (targetSplit.other > 0) {
-      $('singleOtherNote').style.display = 'block';
-      $('singleOtherNote').textContent = `مبالغ غير محددة الاسم في ${label}: ${fmt(targetSplit.other)}`;
-    } else {
-      $('singleOtherNote').style.display = 'none';
-    }
-    $('singleBody').innerHTML = singleRowsHtml(targetList, label);
   }
 }
 
 function setMode(m) {
   scopeMode = m;
-  $('modeAll').classList.toggle('on', m === 'all');
   $('modeDay').classList.toggle('on', m === 'day');
   $('modePeriod').classList.toggle('on', m === 'period');
+  $('modeAll').classList.toggle('on', m === 'all');
   $('dayCtrl').style.display = m === 'day' ? 'flex' : 'none';
   $('periodCtrl').style.display = m === 'period' ? 'flex' : 'none';
-  renderAll();
+  loadData();
 }
 
-function setChannelTab(tab) {
-  channelTab = tab;
-  $('tabBoth').classList.toggle('on', tab === 'both');
-  $('tabInsta').classList.toggle('on', tab === 'insta');
-  $('tabVoda').classList.toggle('on', tab === 'voda');
-  renderAll();
+function onDayChange(v) {
+  if (!v) return;
+  curDay = normIso(v);
+  loadData();
 }
 
-function onDayChange(v) { if (!v) return; curDay = v; renderAll(); }
-function shiftDay(n) { curDay = addDays(curDay || todayISO(), n); $('tDay').value = curDay; renderAll(); }
+function shiftDay(n) {
+  curDay = addDays(curDay || todayISO(), n);
+  $('tDay').value = curDay;
+  loadData();
+}
+
 function onPeriodChange() {
   let f = $('tFrom').value, t = $('tTo').value;
   if (!f || !t) return;
   if (f > t) { const x = f; f = t; t = x; $('tFrom').value = f; $('tTo').value = t; }
-  fromDay = f; toDay = t;
-  renderAll();
+  fromDay = normIso(f);
+  toDay = normIso(t);
+  loadData();
 }
 
-async function loadT() {
-  $('instaBody').innerHTML = '<tr><td colspan="5" class="muted">جاري التحميل...</td></tr>';
-  $('vodaBody').innerHTML = '<tr><td colspan="5" class="muted">جاري التحميل...</td></tr>';
-  $('singleBody').innerHTML = '<tr><td colspan="6" class="muted">جاري التحميل...</td></tr>';
-  try {
-    allRows = (await call('getTransfers')) || [];
-    renderAll();
-  } catch (e) {
-    toast(e.message, false);
-    $('instaBody').innerHTML = `<tr><td colspan="5" class="muted">${esc(e.message)}</td></tr>`;
-    $('vodaBody').innerHTML = `<tr><td colspan="5" class="muted">${esc(e.message)}</td></tr>`;
-    $('singleBody').innerHTML = `<tr><td colspan="6" class="muted">${esc(e.message)}</td></tr>`;
-  }
-}
-
-(function init() {
+(async function init() {
   const theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', theme); paintThemeBtn(theme);
+  document.documentElement.setAttribute('data-theme', theme);
+  paintThemeBtn(theme);
   if (!initAuth()) return;
+
   const today = todayISO();
-  curDay = today; $('tDay').value = today;
-  toDay = today; fromDay = addDays(today, -6);
-  $('tTo').value = toDay; $('tFrom').value = fromDay;
-  loadT();
+  curDay = today;
+  $('tDay').value = today;
+  toDay = today;
+  fromDay = addDays(today, -6);
+  $('tTo').value = toDay;
+  $('tFrom').value = fromDay;
+
+  loadData();
 })();
 </script>
 <script>
@@ -645,7 +547,8 @@ async function loadT() {
   function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
   function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
-  backdrop.onclick = closeNav; side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
+  backdrop.onclick = closeNav;
+  side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
 })();
 </script>
 </body>
