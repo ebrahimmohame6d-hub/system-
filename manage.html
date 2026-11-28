@@ -196,7 +196,8 @@ const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
 </svg>`;
 
 function initAuth() {
-  const raw = localStorage.getItem('ektisah_user');
+  localStorage.removeItem('ektisah_user');
+  const raw = sessionStorage.getItem('ektisah_user');
   if (raw) {
     try {
       const u = JSON.parse(raw);
@@ -208,12 +209,12 @@ function initAuth() {
       const out = document.createElement('button');
       out.className = 'hbtn';
       out.textContent = 'خروج';
-      out.onclick = () => { localStorage.removeItem('ektisah_user'); location.reload(); };
+      out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
       box.prepend(pill);
       box.appendChild(out);
       if (isAdminUser) $('usersAdminCard').style.display = 'block';
       return true;
-    } catch (e) { localStorage.removeItem('ektisah_user'); }
+    } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
 
   let savedCreds = { username: '', password: '' };
@@ -272,7 +273,7 @@ function initAuth() {
     try {
       const user = await call('login', { username, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
-      localStorage.setItem('ektisah_user', JSON.stringify(user));
+      sessionStorage.setItem('ektisah_user', JSON.stringify(user));
       location.reload();
     } catch (err) { toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
   };
