@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>اليوزرات والحسابات</title>
+<title>اليوزرات</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
 <link rel="icon" type="image/png" href="icon.png">
@@ -14,30 +14,17 @@
 <meta name="theme-color" content="#0b1736">
 <style>
   .status-sel {
-    padding: 5px 8px;
-    border-radius: 9px;
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-    width: auto;
-    min-width: 96px;
+    padding: 5px 8px; border-radius: 9px; font-size: 12px; font-weight: 800;
+    cursor: pointer; width: auto; min-width: 96px;
   }
   .status-sel.active { background: var(--ok); color: #fff; border-color: transparent; }
   .status-sel.inactive { background: rgba(184,106,106,.18); color: var(--bad); border-color: var(--bad); }
   .u-edit-box {
-    margin-top: 12px;
-    padding: 12px;
-    border-radius: 12px;
-    background: var(--surface2);
-    border: 1.5px solid var(--line);
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr auto;
-    gap: 10px;
-    align-items: end;
+    margin-top: 12px; padding: 12px; border-radius: 12px;
+    background: var(--surface2); border: 1.5px solid var(--line);
+    display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end;
   }
-  @media(max-width: 760px) {
-    .u-edit-box { grid-template-columns: 1fr; }
-  }
+  @media(max-width: 760px) { .u-edit-box { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -54,13 +41,13 @@
 <div class="wrap">
   <aside class="side">
     <div class="side-title">القايمة</div>
-    <a class="nav-item" href="index.html"><span class="ni">📊</span> حسابات المناديب</a>
-    <a class="nav-item" href="manage.html"><span class="ni">👥</span> المناديب</a>
-    <a class="nav-item" href="transfers.html"><span class="ni">💸</span> التحويلات</a>
-    <a class="nav-item" href="profit.html"><span class="ni">📈</span> أرباح الشركة</a>
-    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span> حساب الأسبوعي</a>
-    <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span> الجمعية</a>
-    <a class="nav-item on" href="users.html"><span class="ni">🔐</span> اليوزرات</a>
+    <a class="nav-item" href="index.html"><span class="ni">📊</span><span>حسابات المناديب</span></a>
+    <a class="nav-item" href="manage.html"><span class="ni">👥</span><span>المناديب</span></a>
+    <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
+    <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
+    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
+    <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
+    <a class="nav-item on" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
   <main class="content">
@@ -124,33 +111,60 @@ let usersList = [];
 let isAdminUser = false;
 const $ = id => document.getElementById(id);
 
+document.addEventListener('wheel', () => {
+  if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur();
+}, { passive: true });
+
+// الاتصال بالسيرفر (JSONP) مع رسالة خطأ واضحة لو فشل
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
     const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
     const qs = new URLSearchParams({ ...params, action, callback: cbName });
     const script = document.createElement('script');
-    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال، جرب تاني')); }, 20000);
-    function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error('السيرفر ما ردش (انتهت المهلة). اتأكد إن اللينك والـ Deployment صح'));
+    }, 20000);
+    function cleanup() {
+      clearTimeout(timer);
+      delete window[cbName];
+      script.remove();
+    }
     window[cbName] = res => {
       cleanup();
       if (res && res.ok) resolve(res.data);
       else reject(new Error((res && res.error) || 'حصل خطأ'));
     };
-    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر')); };
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('فشل الاتصال بالسيرفر، اتأكد من اللينك والنشر'));
+    };
     script.src = API_URL + '?' + qs.toString();
     document.body.appendChild(script);
   });
 }
 
-function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 function toast(text, ok) {
   const t = document.createElement('div');
   t.className = 'toast ' + (ok ? 'ok' : 'err');
   t.textContent = text;
   $('toasts').appendChild(t);
-  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000);
+  setTimeout(() => {
+    t.style.transition = 'opacity .3s';
+    t.style.opacity = '0';
+    setTimeout(() => t.remove(), 300);
+  }, 4000);
 }
-function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
+
+function paintThemeBtn(th) {
+  const b = $('themeBtn');
+  if (b) b.textContent = th === 'dark' ? '☀️' : '🌙';
+}
 function toggleTheme(btn) {
   const cur = document.documentElement.getAttribute('data-theme');
   const next = cur === 'dark' ? 'light' : 'dark';
@@ -231,13 +245,13 @@ function initAuth() {
         <div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div>
       </form>
       <form id="fReg" style="display:none">
-        <div class="auth-field"><label>الاسم (عربي أو إنجليزي)</label><input type="text" id="rName" required></div>
+        <div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div>
         <div class="auth-field">
           <label>رقم الهاتف (اليوزر)</label>
           <input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required>
           <div class="auth-hint">لازم يبدأ بـ 01 ويكون 11 رقم فقط</div>
         </div>
-        <div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" inputmode="numeric" required></div>
+        <div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div>
         <button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button>
         <div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div>
       </form>
@@ -251,13 +265,17 @@ function initAuth() {
     e.preventDefault();
     const username = $('lUser').value.trim();
     const password = $('lPass').value.trim();
-    const btn = $('bLogin'); btn.disabled = true; btn.textContent = 'جاري الدخول...';
+    const btn = $('bLogin');
+    btn.disabled = true; btn.textContent = 'جاري الدخول...';
     try {
       const user = await call('login', { username, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
       sessionStorage.setItem('ektisah_user', JSON.stringify(user));
       location.reload();
-    } catch (err) { toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
+    } catch (err) {
+      toast(err.message, false);
+      btn.disabled = false; btn.textContent = 'تسجيل الدخول';
+    }
   };
 
   $('fReg').onsubmit = async e => {
@@ -265,7 +283,8 @@ function initAuth() {
     const phone = $('rPhone').value.trim();
     const password = $('rPass').value.trim();
     if (!/^01\d{9}$/.test(phone)) return toast('رقم الهاتف لازم يبدأ بـ 01 ويكون 11 رقم بالظبط', false);
-    const btn = $('bReg'); btn.disabled = true; btn.textContent = 'جاري التسجيل...';
+    const btn = $('bReg');
+    btn.disabled = true; btn.textContent = 'جاري التسجيل...';
     try {
       await call('register', { name: $('rName').value.trim(), phone, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
@@ -274,8 +293,11 @@ function initAuth() {
       $('toLogin').click();
       $('lUser').value = phone;
       $('lPass').value = password;
-    } catch (err) { toast(err.message, false); }
-    finally { btn.disabled = false; btn.textContent = 'إنشاء الحساب'; }
+    } catch (err) {
+      toast(err.message, false);
+    } finally {
+      btn.disabled = false; btn.textContent = 'إنشاء الحساب';
+    }
   };
   return false;
 }
@@ -298,8 +320,11 @@ async function addNewUser() {
     $('newUPass').value = '';
     toast('تم إضافة اليوزر وتفعيله', true);
     loadUsers();
-  } catch (e) { toast(e.message, false); }
-  finally { btn.disabled = false; }
+  } catch (e) {
+    toast(e.message, false);
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function loadUsers() {
@@ -308,7 +333,10 @@ async function loadUsers() {
   try {
     usersList = (await call('getUsers')) || [];
     renderUsers();
-  } catch (e) { toast(e.message, false); }
+  } catch (e) {
+    $('usersBody').innerHTML = `<tr><td colspan="5" class="muted" style="color:var(--bad)">⚠️ ${esc(e.message)}</td></tr>`;
+    toast(e.message, false);
+  }
 }
 
 function renderUsers() {
@@ -322,7 +350,7 @@ function renderUsers() {
       <td class="amt">${esc(u.username)}</td>
       <td class="amt">${esc(u.password)}</td>
       <td>
-        <select class="status-sel ${u.status}" onchange="changeUserStatus(${idx}, this.value)">
+        <select class="status-sel ${u.status === 'active' ? 'active' : 'inactive'}" onchange="changeUserStatus(${idx}, this.value)">
           <option value="active" ${u.status === 'active' ? 'selected' : ''}>مفعل</option>
           <option value="inactive" ${u.status !== 'active' ? 'selected' : ''}>غير مفعل</option>
         </select>
@@ -345,7 +373,10 @@ async function changeUserStatus(idx, newStatus) {
     u.status = newStatus;
     renderUsers();
     toast(`تم تحديث حالة ${u.name} إلى: ${newStatus === 'active' ? 'مفعل' : 'غير مفعل'}`, true);
-  } catch (e) { toast(e.message, false); renderUsers(); }
+  } catch (e) {
+    toast(e.message, false);
+    renderUsers();
+  }
 }
 
 function openUserEdit(idx) {
@@ -358,9 +389,13 @@ function openUserEdit(idx) {
       <div><label>الباسورد</label><input type="text" id="edUPass" inputmode="numeric" value="${esc(u.password)}"></div>
       <div style="display:flex;gap:6px">
         <button type="button" class="btn" style="padding:10px 14px" onclick="saveUserEdit(${idx})">حفظ</button>
-        <button type="button" class="btn ghost" style="padding:10px 12px" onclick="$('editArea').innerHTML=''">إلغاء</button>
+        <button type="button" class="btn ghost" style="padding:10px 12px" onclick="closeUserEdit()">إلغاء</button>
       </div>
     </div>`;
+}
+
+function closeUserEdit() {
+  $('editArea').innerHTML = '';
 }
 
 async function saveUserEdit(idx) {
@@ -371,12 +406,13 @@ async function saveUserEdit(idx) {
   if (!name) return toast('اكتب الاسم', false);
   if (!/^01\d{9}$/.test(phone)) return toast('رقم التليفون لازم يبدأ بـ 01 ويكون 11 رقم', false);
   if (!password) return toast('اكتب الباسورد', false);
-
   try {
     await call('updateUser', { oldUsername: u.username, name, phone, password, status: u.status });
     toast('تم تعديل بيانات ' + name, true);
     loadUsers();
-  } catch (e) { toast(e.message, false); }
+  } catch (e) {
+    toast(e.message, false);
+  }
 }
 
 async function removeUser(idx) {
@@ -387,7 +423,9 @@ async function removeUser(idx) {
     await call('deleteUser', { username: u.username });
     toast('تم حذف الحساب', true);
     loadUsers();
-  } catch (e) { toast(e.message, false); }
+  } catch (e) {
+    toast(e.message, false);
+  }
 }
 
 (function init() {
@@ -412,16 +450,22 @@ async function removeUser(idx) {
   if (!hdr || !side) return;
   const h1 = hdr.querySelector('h1');
   const menuBtn = document.createElement('button');
-  menuBtn.type = 'button'; menuBtn.className = 'mob-menu-btn'; menuBtn.textContent = '☰';
+  menuBtn.type = 'button';
+  menuBtn.className = 'mob-menu-btn';
+  menuBtn.textContent = '☰';
   if (h1) h1.prepend(menuBtn);
   const sideTitle = side.querySelector('.side-title');
   if (sideTitle && !sideTitle.querySelector('.side-close')) {
     const closeBtn = document.createElement('button');
-    closeBtn.type = 'button'; closeBtn.className = 'side-close'; closeBtn.textContent = '✕';
-    closeBtn.onclick = closeNav; sideTitle.appendChild(closeBtn);
+    closeBtn.type = 'button';
+    closeBtn.className = 'side-close';
+    closeBtn.textContent = '✕';
+    closeBtn.onclick = closeNav;
+    sideTitle.appendChild(closeBtn);
   }
   const backdrop = document.createElement('div');
-  backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
+  backdrop.className = 'side-backdrop';
+  document.body.appendChild(backdrop);
   function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
   function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
