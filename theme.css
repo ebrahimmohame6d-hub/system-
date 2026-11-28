@@ -244,20 +244,82 @@ td.name{text-align:right}
 .dot-sg{background:var(--dot-sg)}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;color:var(--navy2);background:rgba(44,74,125,.1);margin-right:6px}
 
-/* ============ شاشة الدخول وشارة الأدمن ============ */
-#authOverlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at top right,rgba(44,74,125,.22),transparent 55%),radial-gradient(circle at bottom left,rgba(249,115,22,.16),transparent 55%),var(--bg);backdrop-filter:blur(6px)}
+/* ============ شاشة الدخول المتحركة وشارة الأدمن ============ */
+#authOverlay{
+  position:fixed;inset:0;z-index:9999;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;padding:16px;
+  background:linear-gradient(135deg,#0b1736 0%,#162956 50%,#0e1b3d 100%);
+}
 #authOverlay.hidden{display:none!important}
-.auth-box{width:100%;max-width:410px;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:26px 22px;box-shadow:0 18px 45px rgba(28,42,72,.18);animation:fadeUp .35s ease both}
+
+/* الهالات الصفراء المتحركة في الخلفية */
+.auth-bg-fx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.auth-orb{position:absolute;border-radius:50%;filter:blur(55px);opacity:.45}
+.auth-orb.o1{width:340px;height:340px;background:radial-gradient(circle,#facc15,#f97316);top:-80px;right:-60px;animation:orbFloat1 9s ease-in-out infinite alternate}
+.auth-orb.o2{width:300px;height:300px;background:radial-gradient(circle,#fbbf24,#ea580c);bottom:-70px;left:-50px;animation:orbFloat2 11s ease-in-out infinite alternate}
+.auth-orb.o3{width:220px;height:220px;background:radial-gradient(circle,#fde047,#f59e0b);top:45%;left:55%;opacity:.28;animation:orbFloat3 7s ease-in-out infinite alternate}
+
+/* خطوط السرعة الصفراء المتحركة عبر الشاشة */
+.auth-streak{
+  position:absolute;height:3px;border-radius:999px;
+  background:linear-gradient(90deg,transparent,#facc15,#f97316,transparent);
+  opacity:.65;animation:streakMove linear infinite;
+}
+.auth-streak.s1{width:180px;top:18%;animation-duration:4.5s;animation-delay:0s}
+.auth-streak.s2{width:240px;top:52%;animation-duration:6s;animation-delay:1.5s}
+.auth-streak.s3{width:150px;top:82%;animation-duration:5s;animation-delay:3s}
+
+@keyframes orbFloat1{0%{transform:translate(0,0) scale(1)}100%{transform:translate(-90px,110px) scale(1.2)}}
+@keyframes orbFloat2{0%{transform:translate(0,0) scale(1)}100%{transform:translate(100px,-95px) scale(1.15)}}
+@keyframes orbFloat3{0%{transform:translate(-50%,-50%) scale(.9)}100%{transform:translate(-20%,-80%) scale(1.25)}}
+@keyframes streakMove{0%{right:-260px;opacity:0}15%{opacity:.8}85%{opacity:.8}100%{right:110%;opacity:0}}
+@keyframes boxPop{0%{opacity:0;transform:translateY(28px) scale(.94)}100%{opacity:1;transform:none}}
+@keyframes logoPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(250,204,21,.55),0 12px 28px rgba(0,0,0,.35);transform:translateY(0)}
+  50%{box-shadow:0 0 0 12px rgba(250,204,21,0),0 16px 34px rgba(249,115,22,.45);transform:translateY(-4px)}
+}
+@keyframes btnShine{0%{left:-100%}50%,100%{left:140%}}
+
+.auth-box{
+  position:relative;z-index:2;width:100%;max-width:410px;
+  background:rgba(248,249,251,.95);backdrop-filter:blur(14px);
+  border:1.5px solid rgba(250,204,21,.45);border-radius:26px;
+  padding:28px 22px;box-shadow:0 24px 60px rgba(0,0,0,.45);
+  animation:boxPop .55s cubic-bezier(.22,1,.36,1) both;
+}
+[data-theme="dark"] .auth-box{background:rgba(22,32,56,.92);border-color:rgba(250,204,21,.35)}
+
 .brand-wrap{text-align:center;margin-bottom:20px}
-.logo-circle{width:116px;height:116px;margin:0 auto 10px;border-radius:50%;overflow:hidden;border:3px solid #f97316;box-shadow:0 10px 25px rgba(31,53,96,.22);background:#f4f6fa;display:flex;align-items:center;justify-content:center}
+.logo-circle{
+  width:116px;height:116px;margin:0 auto 12px;border-radius:50%;overflow:hidden;
+  border:3px solid #facc15;background:#f4f6fa;
+  display:flex;align-items:center;justify-content:center;
+  animation:logoPulse 2.6s ease-in-out infinite;
+}
 .logo-circle svg{width:100%;height:100%;display:block}
-.company-title{margin:0;font-size:21px;font-weight:900;color:var(--navy)}
-.company-sub{margin:2px 0 0;font-size:12px;font-weight:800;color:#f97316;letter-spacing:.6px}
-.auth-field{margin-bottom:12px}
+.company-title{margin:0;font-size:22px;font-weight:900;color:var(--navy)}
+[data-theme="dark"] .company-title{color:#fff}
+.company-sub{margin:2px 0 0;font-size:12px;font-weight:800;color:#f59e0b;letter-spacing:.8px}
+
+.auth-field{margin-bottom:13px}
+.auth-field input:focus{border-color:#f59e0b;box-shadow:0 0 0 4px rgba(250,204,21,.22)}
 .auth-hint{font-size:11px;color:var(--muted);font-weight:700;margin-top:4px}
+
+.auth-submit{
+  position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#1f3560,#2c4a7d);
+  border:1px solid rgba(250,204,21,.4);
+}
+.auth-submit::after{
+  content:"";position:absolute;top:0;left:-100%;width:60%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(250,204,21,.38),transparent);
+  transform:skewX(-25deg);animation:btnShine 3.2s infinite;
+}
+
 .auth-switch{text-align:center;margin-top:14px;font-size:12px;font-weight:700;color:var(--muted)}
-.auth-switch a{color:var(--navy2);font-weight:800;text-decoration:underline;cursor:pointer}
-.auth-switch a:hover{color:#f97316}
+.auth-switch a{color:#d97706;font-weight:800;text-decoration:underline;cursor:pointer}
+.auth-switch a:hover{color:#f59e0b}
+
 .user-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);padding:5px 11px;border-radius:12px;font-size:13px;font-weight:800;border:1px solid rgba(255,255,255,.22)}
 .admin-tag{background:#f97316;color:#fff;padding:1px 8px;border-radius:999px;font-size:11px}
 /* ============ الموبايل ============ */
