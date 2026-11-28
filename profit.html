@@ -39,23 +39,41 @@
   <main class="content">
     <div class="card">
       <div class="ctrl">
+        <div class="seg">
+          <button id="modeDay" class="on" onclick="setMode('day')">يوم واحد</button>
+          <button id="modePeriod" onclick="setMode('period')">فترة</button>
+          <button id="modeAll" onclick="setMode('all')">كل الأيام</button>
+        </div>
+      </div>
+
+      <div id="dayCtrl" class="ctrl" style="margin-top:12px">
         <button class="btn" onclick="shift(1)">‹ التالي</button>
         <input type="date" id="pDate" onchange="onDate(this.value)">
         <button class="btn" onclick="shift(-1)">السابق ›</button>
       </div>
-      <div class="ctrl" style="margin-top:12px;justify-content:space-between">
-        <div class="seg">
-          <button id="modeDay" class="on" onclick="setMode('day')">يوم واحد</button>
-          <button id="modeAll" onclick="setMode('all')">كل الأيام</button>
-        </div>
-        <div id="scopeLabel" class="muted"></div>
+
+      <div id="periodCtrl" class="ctrl" style="margin-top:12px;display:none">
+        <div style="flex:1;min-width:150px"><label>من يوم</label><input type="date" id="fFrom" onchange="onPeriod()"></div>
+        <div style="flex:1;min-width:150px"><label>لحد يوم</label><input type="date" id="fTo" onchange="onPeriod()"></div>
       </div>
+
+      <div id="scopeLabel" class="muted" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">ملخص الفترة</h2>
+      <div class="stats" style="grid-template-columns:1fr 1fr">
+        <div class="stat s-all">الداخل في الشركة<b id="sIncome">0</b></div>
+        <div class="stat s-voda">العمولة المؤجلة (أسبوعي)<b id="sWeekly">0</b></div>
+      </div>
+      <div id="weeklyDetail" class="muted" style="font-size:13px;margin:10px 4px 0"></div>
+      <div class="big" style="margin-top:12px"><span>ربح الشركة</span><b id="sProfit">0</b></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">ربح الشركة = الداخل − كل العمولات (اليومية والأسبوعية)</div>
     </div>
 
     <div class="card">
       <h2 class="sec">ملخص الشحنات حسب الشركة</h2>
       <div id="coCards" class="co-cards"></div>
-      <div class="big"><span>ربح الشركة الإجمالي</span><b id="grandProfit">0</b></div>
     </div>
 
     <div class="card">
@@ -67,29 +85,6 @@
       <h2 class="sec">ربح الشركة من كل مندوب</h2>
       <div class="tbl-box"><div id="repTable" class="tscroll"><div class="muted" style="padding:14px">جاري التحميل...</div></div></div>
     </div>
-
-    <div class="card">
-      <h2 class="sec">إضافة مصروف</h2>
-      <div class="formrow" style="grid-template-columns:1.2fr 1.8fr 1fr 1.5fr auto">
-        <div><label>التاريخ</label><input type="date" id="eDate"></div>
-        <div><label>البند</label><input type="text" id="eTitle" placeholder="إيجار / باقة نت / إلخ"></div>
-        <div><label>المبلغ</label><input type="text" id="eAmt" inputmode="decimal" placeholder="0"></div>
-        <div><label>ملاحظة</label><input type="text" id="eNote" placeholder="اختياري"></div>
-        <button class="btn" id="btnAddE" onclick="addE()">+ إضافة</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2 class="sec">سجل المصاريف (إجمالي: <span id="totExp" style="color:var(--bad)">0</span> ج)</h2>
-      <div class="tbl-box">
-        <div class="tscroll">
-          <table>
-            <thead><tr><th>التاريخ</th><th>البند</th><th>المبلغ</th><th>ملاحظة</th><th>حذف</th></tr></thead>
-            <tbody id="eBody"><tr><td colspan="5" class="muted">جاري التحميل...</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
   </main>
 </div>
 
@@ -97,7 +92,7 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
 document.addEventListener('wheel', () => { if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur(); }, { passive: true });
 
-let cfg = null, rateMap = {}, mode = 'day', curDate = '';
+let cfg = null, rateMap = {}, typeMap = {}, mode = 'day', curDate = '', fromDate = '', toDate = '';
 const $ = id => document.getElementById(id);
 
 function call(action, params = {}) {
@@ -119,7 +114,6 @@ function call(action, params = {}) {
 }
 
 function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
-function num(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; }
 function pad(n) { return String(n).padStart(2, '0'); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function todayISO() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
@@ -196,117 +190,158 @@ function initAuth() {
   return false;
 }
 
+// ---------- تحميل البيانات ----------
+async function loadMeta() {
+  if (!cfg) cfg = await call('getPrices');
+  if (!Object.keys(rateMap).length) {
+    ((await call('getReps')) || []).forEach(r => {
+      rateMap[r.name] = r.rate;
+      typeMap[r.name] = r.payType;
+    });
+  }
+}
+
 async function collectRows() {
   if (mode === 'day') {
     const rows = await call('getDay', { date: curDate });
     return { rows: rows || [], days: rows ? 1 : 0 };
   }
-  const days = (await call('listDays')) || [];
+  let days = (await call('listDays')) || [];
+  if (mode === 'period') days = days.filter(d => d >= fromDate && d <= toDate);
   const results = await Promise.all(days.map(d => call('getDay', { date: d }).catch(() => null)));
-  let all = [], n = 0;
-  results.forEach(r => { if (r) { all = all.concat(r); n++; } });
-  return { rows: all, days: n };
+  let rows = [], n = 0;
+  results.forEach(r => { if (r) { rows = rows.concat(r); n++; } });
+  return { rows, days: n };
 }
 
-// ربح الشركة = (سعر الشركة − عمولة المندوب) × عدد الشحنات، لكل شركة وكل مندوب
+// ---------- الحسابات ----------
+// الداخل = مجموع أسعار الشركة لكل شحنة
+// العمولات = عدد الشحنات × عمولة المندوب (يومي وأسبوعي)
+// ربح الشركة = الداخل − كل العمولات
 function compute(rows) {
   const CO = cfg.keys;
   const OUT = cfg.outKeys || [];
   const co = {};
   CO.forEach(k => { co[k] = { inN: 0, inP: 0, outN: 0, outP: 0 }; });
   const reps = {};
+  const weeklyBy = {};
+  let income = 0, commAll = 0, commWeekly = 0;
+
   rows.forEach(r => {
     const rate = rateMap[r.rep] || 27;
+    const isWeekly = typeMap[r.rep] === 'weekly';
     if (!reps[r.rep]) reps[r.rep] = { n: 0, p: 0 };
+    let cnt = 0;
+
     CO.forEach(k => {
       const zi = Number(r.zin && r.zin[k]) || 0;
       const zo = OUT.includes(k) ? (Number(r.zout && r.zout[k]) || 0) : 0;
-      const pi = zi * (cfg.prices.inZone[k] - rate);
-      const po = zo * ((cfg.prices.outZone[k] || 0) - rate);
+      const inPrice = cfg.prices.inZone[k] || 0;
+      const outPrice = cfg.prices.outZone[k] || 0;
+      const pi = zi * (inPrice - rate);
+      const po = zo * (outPrice - rate);
+
       co[k].inN += zi; co[k].inP += pi;
       co[k].outN += zo; co[k].outP += po;
       reps[r.rep].n += zi + zo;
       reps[r.rep].p += pi + po;
+      income += zi * inPrice + zo * outPrice;
+      cnt += zi + zo;
     });
+
+    const comm = cnt * rate;
+    commAll += comm;
+    if (isWeekly) {
+      commWeekly += comm;
+      weeklyBy[r.rep] = (weeklyBy[r.rep] || 0) + comm;
+    }
   });
-  return { co, reps };
+
+  return { co, reps, income, commAll, commWeekly, weeklyBy, profit: income - commAll };
 }
 
-async function render() {
+// ---------- الرسم ----------
+function render(rows, days) {
+  const res = compute(rows);
+  const CO = cfg.keys;
+
+  $('sIncome').textContent = fmt(res.income);
+  $('sWeekly').textContent = fmt(res.commWeekly);
+  $('sProfit').textContent = fmt(res.profit);
+
+  const wNames = Object.keys(res.weeklyBy);
+  $('weeklyDetail').textContent = wNames.length
+    ? 'المناديب الأسبوعيين: ' + wNames.map(n => n + ' (' + fmt(res.weeklyBy[n]) + ')').join(' | ')
+    : 'مفيش مناديب أسبوعيين في الفترة دي';
+
+  $('coCards').innerHTML = CO.map(k => {
+    const n = res.co[k].inN + res.co[k].outN;
+    const p = res.co[k].inP + res.co[k].outP;
+    return `<div class="co co-${k}">
+      <h3>${esc(cfg.names[k])}</h3>
+      <div class="sub">داخل: ${res.co[k].inN} | خارج: ${res.co[k].outN}</div>
+      <div class="pv">${fmt(p)}</div>
+      <div class="sub">إجمالي الشحنات: ${n}</div>
+    </div>`;
+  }).join('');
+
+  const coRows = CO.map(k => {
+    const { inN, outN, inP, outP } = res.co[k];
+    return `<tr>
+      <td class="name"><span class="dot dot-${k}"></span>${esc(cfg.names[k])}</td>
+      <td><span class="pill">${inN}</span></td>
+      <td><span class="${pillCls(inP)}">${fmt(inP)}</span></td>
+      <td><span class="pill">${outN}</span></td>
+      <td><span class="${pillCls(outP)}">${fmt(outP)}</span></td>
+      <td><span class="pill">${inN + outN}</span></td>
+      <td><span class="${pillCls(inP + outP)}">${fmt(inP + outP)}</span></td>
+    </tr>`;
+  }).join('');
+  const sumOf = f => CO.reduce((a, k) => a + res.co[k][f], 0);
+  const totIn = sumOf('inN'), totInP = sumOf('inP'), totOut = sumOf('outN'), totOutP = sumOf('outP');
+
+  $('coTable').innerHTML = `<table>
+    <thead><tr><th>الشركة</th><th>داخل: عدد</th><th>داخل: ربح</th><th>خارج: عدد</th><th>خارج: ربح</th><th>الإجمالي: عدد</th><th>الإجمالي: ربح</th></tr></thead>
+    <tbody>${coRows}
+      <tr class="tot"><td class="name">الإجمالي</td>
+        <td><span class="pill">${totIn}</span></td><td><span class="${pillCls(totInP)}">${fmt(totInP)}</span></td>
+        <td><span class="pill">${totOut}</span></td><td><span class="${pillCls(totOutP)}">${fmt(totOutP)}</span></td>
+        <td><span class="pill">${totIn + totOut}</span></td><td><span class="${pillCls(totInP + totOutP)}">${fmt(totInP + totOutP)}</span></td>
+      </tr></tbody></table>`;
+
+  const repList = Object.keys(res.reps).map(n => ({ name: n, n: res.reps[n].n, p: res.reps[n].p })).sort((a, b) => b.p - a.p);
+  if (!repList.length) {
+    $('repTable').innerHTML = '<div class="muted" style="padding:14px">مفيش بيانات</div>';
+  } else {
+    const maxP = Math.max(...repList.map(r => Math.abs(r.p)), 1);
+    const body = repList.map(r => `<tr>
+      <td class="name">${esc(r.name)}</td>
+      <td><span class="pill">${r.n}</span></td>
+      <td><span class="${pillCls(r.p)}">${fmt(r.p)}</span>
+        <div style="height:7px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:6px;min-width:80px">
+          <i style="display:block;height:100%;width:${Math.round(Math.abs(r.p) / maxP * 100)}%;background:var(--navy2);border-radius:99px"></i>
+        </div></td></tr>`).join('');
+    $('repTable').innerHTML = `<table>
+      <thead><tr><th>المندوب</th><th>عدد الشحنات (داخل + خارج)</th><th>ربح الشركة</th></tr></thead>
+      <tbody>${body}
+        <tr class="tot"><td class="name">الإجمالي</td>
+          <td><span class="pill">${repList.reduce((a, r) => a + r.n, 0)}</span></td>
+          <td><span class="${pillCls(res.profit)}">${fmt(res.profit)}</span></td></tr>
+      </tbody></table>`;
+  }
+
+  if (mode === 'day') $('scopeLabel').textContent = 'يوم ' + dmy(curDate) + (days ? '' : ' (مفيش بيانات محفوظة)');
+  else if (mode === 'period') $('scopeLabel').textContent = 'من ' + dmy(fromDate) + ' لحد ' + dmy(toDate) + ' (' + days + ' يوم محفوظ)';
+  else $('scopeLabel').textContent = 'كل الأيام المحفوظة (' + days + ' يوم)';
+}
+
+async function refresh() {
   $('coTable').innerHTML = '<div class="muted" style="padding:14px">جاري التحميل...</div>';
   $('repTable').innerHTML = '<div class="muted" style="padding:14px">جاري التحميل...</div>';
   try {
-    if (!cfg) cfg = await call('getPrices');
-    if (!Object.keys(rateMap).length) {
-      ((await call('getReps')) || []).forEach(r => { rateMap[r.name] = r.rate; });
-    }
+    await loadMeta();
     const { rows, days } = await collectRows();
-    const { co, reps } = compute(rows);
-    const CO = cfg.keys;
-
-    $('scopeLabel').textContent = mode === 'day'
-      ? 'يوم ' + dmy(curDate) + (days ? '' : ' (مفيش بيانات محفوظة)')
-      : 'كل الأيام المحفوظة (' + days + ' يوم)';
-
-    let grand = 0;
-    CO.forEach(k => { grand += co[k].inP + co[k].outP; });
-    $('grandProfit').textContent = fmt(grand);
-
-    $('coCards').innerHTML = CO.map(k => {
-      const n = co[k].inN + co[k].outN;
-      const p = co[k].inP + co[k].outP;
-      return `<div class="co co-${k}">
-        <h3>${esc(cfg.names[k])}</h3>
-        <div class="sub">داخل: ${co[k].inN} | خارج: ${co[k].outN}</div>
-        <div class="pv">${fmt(p)}</div>
-        <div class="sub">إجمالي الشحنات: ${n}</div>
-      </div>`;
-    }).join('');
-
-    const coRows = CO.map(k => {
-      const { inN, outN, inP, outP } = co[k];
-      return `<tr>
-        <td class="name"><span class="dot dot-${k}"></span>${esc(cfg.names[k])}</td>
-        <td><span class="pill">${inN}</span></td>
-        <td><span class="${pillCls(inP)}">${fmt(inP)}</span></td>
-        <td><span class="pill">${outN}</span></td>
-        <td><span class="${pillCls(outP)}">${fmt(outP)}</span></td>
-        <td><span class="pill">${inN + outN}</span></td>
-        <td><span class="${pillCls(inP + outP)}">${fmt(inP + outP)}</span></td>
-      </tr>`;
-    }).join('');
-    const sumOf = f => CO.reduce((a, k) => a + co[k][f], 0);
-    const totIn = sumOf('inN'), totInP = sumOf('inP'), totOut = sumOf('outN'), totOutP = sumOf('outP');
-
-    $('coTable').innerHTML = `<table>
-      <thead><tr><th>الشركة</th><th>داخل: عدد</th><th>داخل: ربح</th><th>خارج: عدد</th><th>خارج: ربح</th><th>الإجمالي: عدد</th><th>الإجمالي: ربح</th></tr></thead>
-      <tbody>${coRows}
-        <tr class="tot"><td class="name">الإجمالي</td>
-          <td><span class="pill">${totIn}</span></td><td><span class="${pillCls(totInP)}">${fmt(totInP)}</span></td>
-          <td><span class="pill">${totOut}</span></td><td><span class="${pillCls(totOutP)}">${fmt(totOutP)}</span></td>
-          <td><span class="pill">${totIn + totOut}</span></td><td><span class="${pillCls(totInP + totOutP)}">${fmt(totInP + totOutP)}</span></td>
-        </tr></tbody></table>`;
-
-    const repList = Object.keys(reps).map(n => ({ name: n, n: reps[n].n, p: reps[n].p })).sort((a, b) => b.p - a.p);
-    if (!repList.length) {
-      $('repTable').innerHTML = '<div class="muted" style="padding:14px">مفيش بيانات</div>';
-    } else {
-      const maxP = Math.max(...repList.map(r => Math.abs(r.p)), 1);
-      const body = repList.map(r => `<tr>
-        <td class="name">${esc(r.name)}</td>
-        <td><span class="pill">${r.n}</span></td>
-        <td><span class="${pillCls(r.p)}">${fmt(r.p)}</span>
-          <div style="height:7px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:6px;min-width:80px">
-            <i style="display:block;height:100%;width:${Math.round(Math.abs(r.p) / maxP * 100)}%;background:var(--navy2);border-radius:99px"></i>
-          </div></td></tr>`).join('');
-      $('repTable').innerHTML = `<table>
-        <thead><tr><th>المندوب</th><th>عدد الشحنات (داخل + خارج)</th><th>ربح الشركة</th></tr></thead>
-        <tbody>${body}
-          <tr class="tot"><td class="name">الإجمالي</td>
-            <td><span class="pill">${repList.reduce((a, r) => a + r.n, 0)}</span></td>
-            <td><span class="${pillCls(grand)}">${fmt(grand)}</span></td></tr>
-        </tbody></table>`;
-    }
+    render(rows, days);
   } catch (e) {
     $('coTable').innerHTML = '<div class="muted" style="padding:14px">خطأ: ' + esc(e.message) + '</div>';
     $('repTable').innerHTML = '';
@@ -314,52 +349,28 @@ async function render() {
   }
 }
 
+// ---------- التحكم ----------
 function setMode(m) {
   mode = m;
   $('modeDay').classList.toggle('on', m === 'day');
+  $('modePeriod').classList.toggle('on', m === 'period');
   $('modeAll').classList.toggle('on', m === 'all');
-  render();
+  $('dayCtrl').style.display = m === 'day' ? 'flex' : 'none';
+  $('periodCtrl').style.display = m === 'period' ? 'flex' : 'none';
+  refresh();
 }
-function onDate(v) { if (!v) return; curDate = v; render(); }
+function onDate(v) { if (!v) return; curDate = v; refresh(); }
 function shift(n) {
   curDate = addDays(curDate || todayISO(), n);
   $('pDate').value = curDate;
-  render();
+  refresh();
 }
-
-// ---------- المصاريف ----------
-async function loadE() {
-  try {
-    const rows = (await call('getExpenses')) || [];
-    const sum = rows.reduce((a, r) => a + (Number(r.amount) || 0), 0);
-    $('totExp').textContent = fmt(sum);
-    if (!rows.length) { $('eBody').innerHTML = '<tr><td colspan="5" class="muted">مفيش مصاريف مسجلة</td></tr>'; return; }
-    $('eBody').innerHTML = rows.map(r => `<tr>
-      <td>${dmy(r.date)}</td>
-      <td class="name">${esc(r.title)}</td>
-      <td class="amt neg">${fmt(r.amount)}</td>
-      <td class="muted">${esc(r.note)}</td>
-      <td><button class="del" onclick="delE('${esc(r.id)}')">🗑️</button></td>
-    </tr>`).join('');
-  } catch (e) { toast(e.message, false); }
-}
-
-async function addE() {
-  const title = $('eTitle').value.trim();
-  const amount = num($('eAmt').value);
-  if (!title) return toast('اكتب البند', false);
-  if (!(amount > 0)) return toast('اكتب مبلغ صحيح', false);
-  const btn = $('btnAddE'); btn.disabled = true;
-  try {
-    await call('addExpense', { date: $('eDate').value, title, amount, note: $('eNote').value.trim() });
-    $('eTitle').value = ''; $('eAmt').value = ''; $('eNote').value = '';
-    toast('تم إضافة المصروف', true); loadE();
-  } catch (e) { toast(e.message, false); } finally { btn.disabled = false; }
-}
-
-async function delE(id) {
-  if (!confirm('متأكد من الحذف؟')) return;
-  try { await call('deleteExpense', { id }); toast('تم الحذف', true); loadE(); } catch (e) { toast(e.message, false); }
+function onPeriod() {
+  let f = $('fFrom').value, t = $('fTo').value;
+  if (!f || !t) return;
+  if (f > t) { const x = f; f = t; t = x; $('fFrom').value = f; $('fTo').value = t; }
+  fromDate = f; toDate = t;
+  refresh();
 }
 
 (function init() {
@@ -368,11 +379,15 @@ async function delE(id) {
   document.documentElement.setAttribute('data-theme', theme);
   paintThemeBtn(theme);
   if (!initAuth()) return;
-  curDate = todayISO();
-  $('pDate').value = curDate;
-  $('eDate').value = curDate;
-  render();
-  loadE();
+
+  const today = todayISO();
+  curDate = today;
+  $('pDate').value = today;
+  toDate = today;
+  fromDate = addDays(today, -6);
+  $('fTo').value = toDate;
+  $('fFrom').value = fromDate;
+  refresh();
 })();
 </script>
 <script>
