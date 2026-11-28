@@ -114,7 +114,8 @@ main.content{flex:1;min-width:0;max-width:780px}
   background:var(--surface);border:1px solid var(--line);
   border-radius:var(--radius);box-shadow:var(--shadow);animation:fadeUp .5s both;
 }
-.side-title{font-weight:800;color:var(--muted);font-size:13px;padding:0 4px 4px}
+.side-title{font-weight:800;color:var(--muted);font-size:13px;padding:0 4px 4px;display:flex;align-items:center;justify-content:space-between}
+.side-close{display:none}
 .nav-item{
   position:relative;overflow:hidden;
   display:flex;align-items:center;gap:10px;padding:12px 14px;
@@ -343,10 +344,12 @@ td.name{text-align:right}
 .dot-sg{background:var(--dot-sg)}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;color:var(--navy2);background:rgba(44,74,125,.1);margin-right:6px}
 
-/* ============ شاشة الدخول المتحركة وشارة الأدمن ============ */
+/* ============ شاشة الدخول الثابتة بدون سكرول وشارة الأدمن ============ */
 #authOverlay{
-  position:fixed;inset:0;z-index:9999;overflow:hidden;
-  display:flex;align-items:center;justify-content:center;padding:16px;
+  position:fixed;inset:0;z-index:9999;
+  overflow:hidden;overscroll-behavior:none;
+  display:flex;align-items:center;justify-content:center;
+  padding:clamp(8px,2vh,18px) 14px;
   background:linear-gradient(135deg,#0b1736 0%,#162956 50%,#0e1b3d 100%);
 }
 #authOverlay.hidden{display:none!important}
@@ -370,41 +373,43 @@ td.name{text-align:right}
 @keyframes orbFloat2{0%{transform:translate(0,0) scale(1)}100%{transform:translate(100px,-95px) scale(1.15)}}
 @keyframes orbFloat3{0%{transform:translate(-50%,-50%) scale(.9)}100%{transform:translate(-20%,-80%) scale(1.25)}}
 @keyframes streakMove{0%{right:-260px;opacity:0}15%{opacity:.8}85%{opacity:.8}100%{right:110%;opacity:0}}
-@keyframes boxPop{0%{opacity:0;transform:translateY(28px) scale(.94)}100%{opacity:1;transform:none}}
+@keyframes boxPop{0%{opacity:0;transform:translateY(20px) scale(.96)}100%{opacity:1;transform:none}}
 @keyframes logoPulse{
-  0%,100%{box-shadow:0 0 0 0 rgba(250,204,21,.55),0 10px 24px rgba(0,0,0,.35);transform:translateY(0)}
-  50%{box-shadow:0 0 0 10px rgba(250,204,21,0),0 14px 28px rgba(249,115,22,.45);transform:translateY(-3px)}
+  0%,100%{box-shadow:0 0 0 0 rgba(250,204,21,.55),0 8px 20px rgba(0,0,0,.35);transform:translateY(0)}
+  50%{box-shadow:0 0 0 8px rgba(250,204,21,0),0 12px 24px rgba(249,115,22,.4);transform:translateY(-2px)}
 }
 
 .auth-box{
-  position:relative;z-index:2;width:100%;max-width:365px;
-  background:rgba(248,249,251,.95);backdrop-filter:blur(14px);
-  border:1.5px solid rgba(250,204,21,.45);border-radius:22px;
-  padding:20px 20px 18px;box-shadow:0 24px 60px rgba(0,0,0,.45);
-  animation:boxPop .55s cubic-bezier(.22,1,.36,1) both;
+  position:relative;z-index:2;width:100%;max-width:356px;max-height:100%;
+  background:rgba(248,249,251,.96);backdrop-filter:blur(14px);
+  border:1.5px solid rgba(250,204,21,.45);border-radius:20px;
+  padding:clamp(14px,2.2vh,20px) 18px;
+  box-shadow:0 24px 60px rgba(0,0,0,.45);
+  animation:boxPop .45s cubic-bezier(.22,1,.36,1) both;
 }
-[data-theme="dark"] .auth-box{background:rgba(22,32,56,.92);border-color:rgba(250,204,21,.35)}
+[data-theme="dark"] .auth-box{background:rgba(22,32,56,.94);border-color:rgba(250,204,21,.35)}
 
-.brand-wrap{text-align:center;margin-bottom:14px}
+.brand-wrap{text-align:center;margin-bottom:clamp(8px,1.5vh,14px)}
 .logo-circle{
-  width:94px;height:94px;margin:0 auto 8px;border-radius:50%;overflow:hidden;
+  width:clamp(72px,10.5vh,92px);height:clamp(72px,10.5vh,92px);
+  margin:0 auto 6px;border-radius:50%;overflow:hidden;
   border:2.5px solid #facc15;background:#f4f6fa;
   display:flex;align-items:center;justify-content:center;
   animation:logoPulse 2.6s ease-in-out infinite;
 }
 .logo-circle svg{width:100%;height:100%;display:block}
-.company-title{margin:0;font-size:19px;font-weight:900;color:var(--navy)}
+.company-title{margin:0;font-size:clamp(16px,2.4vh,19px);font-weight:900;color:var(--navy);line-height:1.25}
 [data-theme="dark"] .company-title{color:#fff}
-.company-sub{margin:1px 0 0;font-size:11px;font-weight:800;color:#f59e0b;letter-spacing:.8px}
+.company-sub{margin:1px 0 0;font-size:10.5px;font-weight:800;color:#f59e0b;letter-spacing:.8px}
 
-.auth-field{margin-bottom:10px}
-.auth-field label{margin-bottom:4px;font-size:12px}
-.auth-field input{padding:9px 11px;font-size:14px}
-.auth-field input:focus{border-color:#f59e0b;box-shadow:0 0 0 4px rgba(250,204,21,.22)}
-.auth-hint{font-size:11px;color:var(--muted);font-weight:700;margin-top:3px}
+.auth-field{margin-bottom:clamp(7px,1.2vh,10px)}
+.auth-field label{margin-bottom:3px;font-size:12px}
+.auth-field input{padding:8px 11px;font-size:14px;border-radius:11px}
+.auth-field input:focus{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(250,204,21,.22)}
+.auth-hint{font-size:10.5px;color:var(--muted);font-weight:700;margin-top:2px}
 
 .auth-submit{
-  position:relative;overflow:hidden;margin-top:8px;padding:11px;font-size:14px;
+  position:relative;overflow:hidden;margin-top:6px;padding:10px;font-size:14px;border-radius:12px;
   background:linear-gradient(135deg,#1f3560,#2c4a7d);
   border:1px solid rgba(250,204,21,.4);
 }
@@ -414,7 +419,7 @@ td.name{text-align:right}
   transform:skewX(-25deg);animation:btnShine 3.2s infinite;
 }
 
-.auth-switch{text-align:center;margin-top:11px;font-size:12px;font-weight:700;color:var(--muted)}
+.auth-switch{text-align:center;margin-top:8px;font-size:12px;font-weight:700;color:var(--muted)}
 .auth-switch a{color:#d97706;font-weight:800;text-decoration:underline;cursor:pointer}
 .auth-switch a:hover{color:#f59e0b}
 
@@ -474,9 +479,9 @@ td.name{text-align:right}
     border-bottom:1px solid var(--line);margin-bottom:4px;
   }
   .side-close{
-    width:32px;height:32px;border-radius:10px;border:1px solid var(--line);
+    display:inline-flex;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);
     background:var(--surface2);color:var(--ink);font-size:16px;font-weight:800;
-    display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+    align-items:center;justify-content:center;cursor:pointer;
   }
   .nav-item{
     flex:none;flex-direction:row;gap:10px;padding:12px 14px;
