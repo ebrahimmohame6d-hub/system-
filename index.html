@@ -209,7 +209,7 @@ function render() {
     const c = calcOf(r.name);
     const wTag = c.isWeekly ? `<span class="badge" style="background:rgba(217,119,6,.16);color:#b45309">أسبوعي</span>` : '';
     return `
-    <div class="card${openSet.has(i) ? ' open' : ''}">
+    <div class="card rep-card${openSet.has(i) ? ' open' : ''}">
       <div class="head">
         <button class="rep-head" data-toggle="${i}">
           <span><span class="arrow">‹</span> <span class="rep-name">${esc(r.name)}</span>${wTag}</span>
@@ -226,7 +226,7 @@ function render() {
         </div>
         <div class="zone"><div class="zt">📍 داخل الزون</div><div class="g3">${zoneInputs(i, 'zi')}</div></div>
         <div class="zone out"><div class="zt">🚚 خارج الزون</div><div class="g3">${zoneInputs(i, 'zo')}</div></div>
-        <div class="grid" style="margin-top:14px">
+        <div class="grid" style="margin-top:12px">
           <div class="full"><label>المتحصل كاش</label><input type="number" inputmode="decimal" min="0" data-i="${i}" data-key="cash" value="${sv(s.cash)}"></div>
           <div class="full"><label>انستاباي</label><div class="pair">
             <input type="number" inputmode="decimal" min="0" placeholder="المبلغ" data-i="${i}" data-key="insta" value="${sv(s.insta)}">
