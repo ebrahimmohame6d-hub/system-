@@ -27,6 +27,7 @@
 .gtop-btns{display:flex;gap:8px;margin-inline-start:auto;flex-wrap:wrap}
 .gtop-btns .btn{margin-top:0}
 #gStatus{margin-top:10px;font-size:13px}
+.btn.saved{background:#3f8a5f!important}
 
 .gwrap{border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:visible}
 table.g{table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0;font-size:11px}
@@ -127,6 +128,7 @@ table.g th .dlabel{font-size:11px;opacity:.9;margin-bottom:3px}
         </div>
         <div class="gtop-btns">
           <button class="btn" id="btnAddM">+ إضافة مشترك</button>
+          <button class="btn" id="btnSaveTop">💾 حفظ</button>
         </div>
       </div>
       <div id="gStatus" class="muted"></div>
@@ -184,7 +186,7 @@ function toast(text, ok) {
   t.className = 'toast ' + (ok ? 'ok' : 'err');
   t.textContent = text;
   $('toasts').appendChild(t);
-  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000);
+  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
 }
 function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
 function toggleTheme(btn) {
@@ -412,25 +414,37 @@ $('btnAddM').addEventListener('click', () => {
   if (inp) inp.focus();
 });
 
+// ---------- الحفظ ----------
+// الزرارين (فوق وتحت) بيعملوا نفس الحاجة
 $('btnSave').addEventListener('click', saveDoc);
+$('btnSaveTop').addEventListener('click', saveDoc);
 
 async function saveDoc() {
-  const btn = $('btnSave');
-  btn.disabled = true;
+  const btns = [$('btnSave'), $('btnSaveTop')];
+  btns.forEach(b => b.disabled = true);
   try {
     await call('saveGamiyaDoc', { data: JSON.stringify(doc) });
     dirty = false;
     $('gStatus').textContent = 'اتحفظ الجدول بنجاح';
-    toast('تم الحفظ', true);
+    toast('تم الحفظ ✅', true);
+    btns.forEach(b => {
+      b.classList.add('saved');
+      b.textContent = '✅ تم الحفظ';
+    });
+    setTimeout(() => {
+      $('btnSave').classList.remove('saved');
+      $('btnSave').textContent = '💾 حفظ الجمعية';
+      $('btnSaveTop').classList.remove('saved');
+      $('btnSaveTop').textContent = '💾 حفظ';
+    }, 2000);
   } catch (e) {
     toast(e.message, false);
   } finally {
-    btn.disabled = false;
+    btns.forEach(b => b.disabled = false);
   }
 }
 
 // ---------- التنقل بين الصفحات ----------
-// لو فيه تعديلات مش متحفوظة، بنسألك بالعربي قبل ما تروح صفحة تانية
 document.querySelectorAll('.side a.nav-item').forEach(a => {
   a.addEventListener('click', e => {
     if (!dirty) return;
@@ -442,7 +456,6 @@ document.querySelectorAll('.side a.nav-item').forEach(a => {
   });
 });
 
-// تحذير المتصفح بس لما تقفل التبويب أو تعمل ريلود
 window.addEventListener('beforeunload', e => {
   if (dirty) { e.preventDefault(); e.returnValue = ''; }
 });
