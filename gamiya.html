@@ -14,15 +14,15 @@
 <meta name="theme-color" content="#0b1736">
 <style>
 .gtop{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
-.gtop>div:first-child{width:200px}
-.gtop-info{display:flex;gap:14px;flex-wrap:wrap;font-weight:700;color:var(--muted)}
+.gtop>div:first-child{width:220px}
+.gtop-info{display:flex;gap:14px;flex-wrap:wrap;font-weight:700;color:var(--muted);align-items:center}
 .gtop-info b{color:var(--navy2);font-family:Consolas,'Courier New',monospace}
 .gtop-btns{display:flex;gap:8px;margin-inline-start:auto;flex-wrap:wrap}
 .gtop-btns .btn{margin-top:0}
 #gStatus{margin-top:10px;font-size:13px}
 
 .gwrap{max-height:70vh;overflow:auto;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
-table.g{border-collapse:separate;border-spacing:0;min-width:1180px;font-size:13px;width:100%}
+table.g{border-collapse:separate;border-spacing:0;min-width:1260px;font-size:13px;width:100%}
 table.g th{position:sticky;top:0;z-index:3;background:var(--navy2);color:#fff;padding:8px 6px;font-weight:800;white-space:nowrap;text-align:center;border-bottom:1px solid var(--line)}
 table.g td{padding:5px 6px;text-align:center;border-top:1px solid var(--line);background:var(--rowbg,var(--surface));font-weight:700;white-space:nowrap}
 table.g th.c-num,table.g td.c-num{position:sticky;right:0;width:44px;min-width:44px;z-index:2}
@@ -35,10 +35,10 @@ table.g tfoot td{background:var(--surface2);font-weight:800}
 [data-theme="dark"] .r-amber{--rowbg:#4a3d1a}
 
 .cell,.ninp,.dinp,.rsel{font-family:inherit;font-size:13px;padding:6px 7px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);text-align:center}
-.cell{width:80px;font-family:Consolas,'Courier New',monospace;font-weight:800}
+.cell{width:92px;font-family:Consolas,'Courier New',monospace;font-weight:800}
 .ninp{width:150px;text-align:right}
-.dinp{width:118px;font-size:12px;background:var(--surface)}
-.rsel{min-width:112px;cursor:pointer}
+.dinp{width:124px;font-size:12px;background:var(--surface)}
+.rsel{min-width:116px;cursor:pointer}
 .cell:focus,.ninp:focus,.dinp:focus,.rsel:focus{border-color:#f59e0b;outline:none;box-shadow:0 0 0 3px rgba(250,204,21,.22)}
 .calc{font-family:Consolas,'Courier New',monospace;font-weight:800}
 .badge2{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800}
@@ -83,7 +83,6 @@ table.g th .dlabel{font-size:12px;opacity:.9;margin-bottom:4px}
         </div>
         <div class="gtop-btns">
           <button class="btn" id="btnAddM">+ إضافة مشترك</button>
-          <button class="btn" id="btnSave">💾 حفظ</button>
         </div>
       </div>
       <div id="gStatus" class="muted"></div>
@@ -93,6 +92,10 @@ table.g th .dlabel{font-size:12px;opacity:.9;margin-bottom:4px}
       <div class="gwrap">
         <table class="g" id="gTable"></table>
       </div>
+    </div>
+
+    <div class="card">
+      <button class="btn full" id="btnSave">💾 حفظ الجمعية</button>
     </div>
   </main>
 </div>
@@ -105,6 +108,8 @@ const RECV_OPTS = ['لسه', 'عليه الدور', 'قبض'];
 let doc = normDoc({});
 let dirty = false;
 const $ = id => document.getElementById(id);
+
+document.addEventListener('wheel', () => { if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur(); }, { passive: true });
 
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
