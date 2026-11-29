@@ -42,6 +42,7 @@ html, body {
   background: var(--bg);
   color: var(--ink);
   min-height: 100vh;
+  overflow-x: hidden;
 }
 
 a {
@@ -86,7 +87,8 @@ header h1 {
 }
 
 .hbtn:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.22);
+  transform: translateY(-1px);
 }
 
 .hbtn.theme {
@@ -154,7 +156,7 @@ header h1 {
   font-size: 13.5px;
   text-align: center;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
-  animation: toastIn 0.22s ease;
+  animation: toastIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .toast.ok {
@@ -166,15 +168,26 @@ header h1 {
 }
 
 @keyframes toastIn {
-  from { opacity: 0; transform: translateY(-10px) scale(0.97); }
+  from { opacity: 0; transform: translateY(-12px) scale(0.96); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* ===== الهيكل الرئيسي ===== */
+/* ===== الهيكل الرئيسي والأنيميشن ===== */
+@keyframes pageCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .wrap {
   max-width: 1360px;
   margin: 16px auto 0;
-  padding: 0 16px 28px;
+  padding: 0 16px 34px;
   display: flex;
   align-items: flex-start;
   gap: 16px;
@@ -190,6 +203,7 @@ header h1 {
   box-shadow: var(--shadow);
   position: sticky;
   top: 74px;
+  animation: pageCardIn 0.38s ease both;
 }
 
 .side-title {
@@ -214,11 +228,12 @@ header h1 {
   font-size: 14px;
   color: var(--ink);
   margin-bottom: 4px;
-  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 .nav-item:hover {
   background: var(--surface2);
+  transform: translateX(-3px);
 }
 
 .nav-item.on {
@@ -241,6 +256,12 @@ main.content {
   border-radius: var(--radius);
   padding: 18px;
   box-shadow: var(--shadow);
+  animation: pageCardIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.card:hover {
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.09);
 }
 
 .sec {
@@ -286,11 +307,14 @@ input, select, textarea {
   border: 1.5px solid var(--line);
   border-radius: 11px;
   padding: 9px 12px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, transform 0.15s ease;
 }
 
 input:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.16);
 }
 
 .btn {
@@ -307,11 +331,14 @@ input:focus, select:focus, textarea:focus {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  white-space: nowrap;
+  transition: transform 0.16s ease, opacity 0.16s ease, box-shadow 0.2s ease;
 }
 
 .btn:hover {
-  opacity: 0.94;
+  opacity: 0.95;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(18, 42, 115, 0.22);
 }
 
 .btn:active {
@@ -335,6 +362,20 @@ input:focus, select:focus, textarea:focus {
   flex-wrap: wrap;
 }
 
+.ctrl > input[type="date"],
+.ctrl > input[type="text"],
+.ctrl > select {
+  width: auto;
+  flex: 1 1 180px;
+  min-width: 150px;
+}
+
+.ctrl > .dd {
+  width: auto;
+  flex: 1 1 200px;
+  min-width: 160px;
+}
+
 .seg {
   display: inline-flex;
   background: var(--surface2);
@@ -354,6 +395,7 @@ input:focus, select:focus, textarea:focus {
   padding: 7px 12px;
   border-radius: 9px;
   cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
 }
 
 .seg button.on {
@@ -375,6 +417,12 @@ input:focus, select:focus, textarea:focus {
   font-size: 12.5px;
   font-weight: 800;
   color: var(--muted);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.stat:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
 }
 
 .stat b {
@@ -403,6 +451,144 @@ input:focus, select:focus, textarea:focus {
   font-weight: 900;
   color: #facc15;
   font-family: Consolas, 'Courier New', monospace;
+}
+
+/* ===== كروت وعناصر حسابات المناديب ===== */
+.rep-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rep-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--navy2);
+}
+
+[data-theme="dark"] .rep-title {
+  color: #f8fafc;
+}
+
+.rep-rate {
+  background: linear-gradient(135deg, var(--navy), var(--navy2));
+  color: #fff;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.rep-del {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  background: rgba(220, 38, 38, 0.08);
+  color: var(--bad);
+  font-size: 15px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+
+.rep-del:hover {
+  background: var(--bad);
+  color: #fff;
+  transform: scale(1.06);
+}
+
+.mgrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.field {
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 11px;
+  transition: border-color 0.2s ease, transform 0.18s ease;
+}
+
+.field:focus-within {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.field label {
+  margin-bottom: 4px;
+  font-size: 11.5px;
+}
+
+.field input,
+.field select {
+  background: var(--surface);
+  padding: 7px 10px;
+  font-size: 13.5px;
+}
+
+.item {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  margin-top: 10px;
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.item:hover {
+  border-color: rgba(249, 115, 22, 0.45);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+
+.item-h {
+  padding: 11px 14px;
+  background: var(--surface2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  font-weight: 800;
+  transition: background 0.18s ease;
+}
+
+.item-h:hover {
+  filter: brightness(0.98);
+}
+
+.item-b {
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+  animation: pageCardIn 0.25s ease both;
+}
+
+.row2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.savebar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 200;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  padding: 10px 12px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
 }
 
 .tbl-box {
@@ -479,6 +665,11 @@ tr.tot td {
   font-weight: 800;
   color: var(--ink);
   cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.dd-btn:hover {
+  border-color: var(--accent);
 }
 
 .dd-chev {
@@ -512,6 +703,12 @@ tr.tot td {
 
 .dd.open .dd-menu {
   display: block;
+  animation: ddPop 0.16s ease;
+}
+
+@keyframes ddPop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .dd-item {
@@ -534,41 +731,172 @@ tr.tot td {
   color: #fff;
 }
 
-/* ===== شاشة الدخول ===== */
+/* ===== شاشة الدخول والأنيميشن ===== */
 #authOverlay {
   position: fixed;
   inset: 0;
   z-index: 5000;
-  background: linear-gradient(135deg, #07122e, #10255c);
+  background: radial-gradient(circle at 20% 20%, #16327a 0%, #091536 55%, #050c21 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
+  overflow: hidden;
+}
+
+.auth-bg-fx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.auth-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(55px);
+  opacity: 0.45;
+  will-change: transform;
+}
+
+.auth-orb.o1 {
+  width: 280px;
+  height: 280px;
+  top: -70px;
+  right: -60px;
+  background: #f97316;
+  animation: orbFloat1 9s ease-in-out infinite;
+}
+
+.auth-orb.o2 {
+  width: 320px;
+  height: 320px;
+  bottom: -90px;
+  left: -70px;
+  background: #2563eb;
+  animation: orbFloat2 11s ease-in-out infinite;
+}
+
+.auth-orb.o3 {
+  width: 210px;
+  height: 210px;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #f59e0b;
+  opacity: 0.22;
+  animation: orbFloat3 8s ease-in-out infinite;
+}
+
+.auth-streak {
+  position: absolute;
+  height: 2px;
+  width: 170px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), rgba(249, 115, 22, 0.8), transparent);
+  opacity: 0;
+  transform: rotate(-22deg);
+  will-change: transform, opacity;
+}
+
+.auth-streak.s1 {
+  top: 18%;
+  right: -180px;
+  animation: streakMove 4.5s linear infinite;
+}
+
+.auth-streak.s2 {
+  top: 56%;
+  right: -180px;
+  animation: streakMove 6.2s linear 1.8s infinite;
+}
+
+.auth-streak.s3 {
+  top: 82%;
+  right: -180px;
+  animation: streakMove 5.4s linear 3.1s infinite;
+}
+
+@keyframes orbFloat1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-28px, 34px) scale(1.08); }
+}
+
+@keyframes orbFloat2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(34px, -28px) scale(1.1); }
+}
+
+@keyframes orbFloat3 {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.95); }
+  50% { transform: translate(-44%, -56%) scale(1.12); }
+}
+
+@keyframes streakMove {
+  0% {
+    opacity: 0;
+    transform: translateX(0) rotate(-22deg);
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-135vw) rotate(-22deg);
+  }
+}
+
+@keyframes authCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes logoPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.45), 0 10px 24px rgba(11, 31, 94, 0.25);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(249, 115, 22, 0), 0 12px 28px rgba(249, 115, 22, 0.35);
+    transform: scale(1.03);
+  }
 }
 
 .auth-box {
   width: 100%;
-  max-width: 390px;
+  max-width: 395px;
   background: var(--surface);
-  border-radius: 20px;
-  padding: 24px 20px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 22px;
+  padding: 26px 22px;
+  box-shadow: 0 26px 65px rgba(0, 0, 0, 0.5);
   position: relative;
   z-index: 2;
+  animation: authCardIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .brand-wrap {
   text-align: center;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .logo-circle {
-  width: 78px;
-  height: 78px;
+  width: 82px;
+  height: 82px;
   border-radius: 50%;
   overflow: hidden;
-  margin: 0 auto 8px;
+  margin: 0 auto 10px;
   border: 3px solid var(--accent);
+  animation: logoPulse 2.8s ease-in-out infinite;
 }
 
 .logo-circle svg {
@@ -579,7 +907,7 @@ tr.tot td {
 
 .company-title {
   margin: 0;
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 900;
   color: var(--navy2);
 }
@@ -591,16 +919,43 @@ tr.tot td {
 .company-sub {
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 1px;
+  letter-spacing: 1.2px;
   color: var(--accent);
+  margin-top: 2px;
 }
 
 .auth-field {
-  margin-bottom: 12px;
+  margin-bottom: 13px;
+}
+
+.auth-field input {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, transform 0.15s ease;
+}
+
+.auth-field input:focus {
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.18);
+}
+
+.auth-submit {
+  margin-top: 6px;
+  padding: 11px 16px;
+  font-size: 14.5px;
+  box-shadow: 0 10px 22px rgba(18, 42, 115, 0.28);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.auth-submit:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(249, 115, 22, 0.32);
+}
+
+.auth-submit:active {
+  transform: scale(0.98);
 }
 
 .auth-switch {
-  margin-top: 12px;
+  margin-top: 14px;
   text-align: center;
   font-size: 13px;
   font-weight: 700;
@@ -611,6 +966,12 @@ tr.tot td {
   color: var(--accent2);
   font-weight: 900;
   cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+.auth-switch a:hover {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 /* ===== الموبايل فيو لكل الصفحات ===== */
@@ -717,9 +1078,23 @@ tr.tot td {
     border-radius: 14px;
   }
 
-  .grid {
+  .card:hover {
+    transform: none;
+  }
+
+  .grid,
+  .mgrid,
+  .row2 {
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 8px;
+  }
+
+  .ctrl > input[type="date"],
+  .ctrl > input[type="text"],
+  .ctrl > select,
+  .ctrl > .dd {
+    width: 100%;
+    flex: 1 1 100%;
   }
 
   #toasts {
