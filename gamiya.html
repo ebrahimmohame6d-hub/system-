@@ -13,6 +13,49 @@
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
 <style>
+@keyframes cardFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes rowEnter {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pulseSoft {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(249, 115, 22, 0);
+  }
+}
+
+main.content .card {
+  animation: cardFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+main.content .card:nth-child(2) {
+  animation-delay: 0.08s;
+}
+
+main.content .card:nth-child(3) {
+  animation-delay: 0.14s;
+}
+
 @media(min-width:761px){
   .wrap{max-width:1540px;gap:14px;padding:0 12px 24px}
   main.content{max-width:none;width:100%;min-width:0}
@@ -28,10 +71,10 @@
 [data-theme="dark"] .gtop-info b{color:#facc15}
 .gtop-btns{display:flex;gap:8px;margin-inline-start:auto;flex-wrap:wrap}
 .gtop-btns .btn{margin-top:0}
-#gStatus{margin-top:10px;font-size:13px}
-.btn.saved{background:#16a34a!important}
+#gStatus{margin-top:10px;font-size:13px;transition:color 0.25s ease}
+.btn.saved{background:#16a34a!important;transform:scale(1.02)}
 
-/* حاوية الجدول: تسمح بالـ sticky الرأسي وتثبيت الرأس */
+/* حاوية الجدول: تثبيت صف التواريخ والرأس مع انسيابية */
 .gwrap{
   position:relative;
   border-radius:14px;
@@ -52,72 +95,91 @@ table.g{
   direction:rtl;
 }
 
-/* تثبيت صف التواريخ والرأس عند النزول */
 table.g thead th{
   position:sticky;
   top:0;
   z-index:20;
   background:var(--navy2);
   color:#fff;
-  padding:7px 3px;
+  padding:8px 4px;
   font-weight:900;
   text-align:center;
-  border-bottom:2px solid rgba(255,255,255,0.16);
+  border-bottom:2px solid rgba(255,255,255,0.14);
   font-size:11.5px;
   line-height:1.25;
+  transition:background 0.25s ease;
 }
 
 table.g thead th.cur-day{
-  background:linear-gradient(180deg, #ea580c, #c2410c);
+  background:linear-gradient(180deg, #f97316, #ea580c);
   color:#fff;
   box-shadow:inset 0 -3px 0 #fde047;
+  animation:pulseSoft 2.4s infinite;
 }
 
+table.g tbody tr{
+  animation:rowEnter 0.32s ease both;
+  animation-delay:calc(var(--r, 0) * 0.025s);
+  transition:background 0.22s ease, transform 0.2s ease;
+}
+
+table.g tbody tr:hover td{
+  filter:brightness(0.985);
+}
+
+[data-theme="dark"] table.g tbody tr:hover td{
+  filter:brightness(1.06);
+}
+
+/* بدون خطوط بين المربعات في النص لشكل متناسق */
 table.g td{
-  padding:5px 3px;
+  padding:6px 4px;
   text-align:center;
-  border-top:1px solid var(--line);
-  border-left:1px solid var(--line);
+  border:0;
+  border-bottom:1px solid rgba(148, 163, 184, 0.16);
   background:var(--rowbg,var(--surface));
   font-weight:800;
   font-size:12px;
   color:var(--ink);
   vertical-align:middle;
+  transition:background 0.22s ease, color 0.22s ease;
 }
 
 table.g td.c-name{
   text-align:right;
-  font-weight:900;
+  padding-inline-end:8px;
 }
 
+/* هايلايت ناعم لعمود اليوم الحالي */
 table.g td.cur-day-cell{
-  background:rgba(249, 115, 22, 0.10);
+  background:color-mix(in srgb, var(--rowbg, var(--surface)) 78%, #f97316 22%);
 }
 
 [data-theme="dark"] table.g td.cur-day-cell{
-  background:rgba(250, 204, 21, 0.12);
+  background:color-mix(in srgb, var(--rowbg, var(--surface)) 76%, #facc15 24%);
 }
 
-/* هايلايت أحمر للي مدفعش في يوم قديم */
+/* هايلايت أحمر متناسق للي مدفعش في يوم قديم */
 table.g td.missed-cell{
-  background:rgba(220, 38, 38, 0.16)!important;
+  background:rgba(239, 68, 68, 0.14)!important;
+  border-radius:10px;
 }
 
 table.g td.missed-cell .cell{
-  border-color:#dc2626;
-  background:rgba(254, 226, 226, 0.85);
-  color:#991b1b;
+  border-color:rgba(220, 38, 38, 0.45);
+  background:rgba(254, 226, 226, 0.72);
+  color:#b91c1c;
   font-weight:900;
 }
 
 [data-theme="dark"] table.g td.missed-cell{
-  background:rgba(248, 113, 113, 0.20)!important;
+  background:rgba(248, 113, 113, 0.18)!important;
 }
 
 [data-theme="dark"] table.g td.missed-cell .cell{
-  border-color:#f87171;
-  background:rgba(127, 29, 29, 0.55);
-  color:#fecaca;
+  border-color:rgba(248, 113, 113, 0.55);
+  background:rgba(127, 29, 29, 0.45);
+  color:#fca5a5;
 }
 
 table.g tfoot td{
@@ -128,38 +190,94 @@ table.g tfoot td{
   font-weight:900;
   font-size:12px;
   border-top:2px solid var(--line);
+  border-bottom:0;
 }
 
-.r-green{--rowbg:#dcfce7}
-.r-amber{--rowbg:#fef3c7}
-[data-theme="dark"] .r-green{--rowbg:#1f3b31}
-[data-theme="dark"] .r-amber{--rowbg:#473814}
+.r-green{--rowbg:#e6f6ec}
+.r-amber{--rowbg:#fef6dc}
+[data-theme="dark"] .r-green{--rowbg:#1a362c}
+[data-theme="dark"] .r-amber{--rowbg:#3d3012}
 
-.cell,.ninp,.dinp{
+/* الأسماء بلون مختلف وبدون مربع أبيض منفصل */
+.ninp{
   box-sizing:border-box;
   width:100%;
   font-family:inherit;
-  font-size:12px;
-  font-weight:800;
-  padding:4px 3px;
-  border-radius:8px;
-  border:1.5px solid var(--line);
+  font-size:13px;
+  font-weight:900;
+  text-align:right;
+  padding:5px 8px;
+  border-radius:9px;
+  border:1px solid transparent;
+  background:transparent;
+  color:#1d4ed8;
+  transition:background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+[data-theme="dark"] .ninp{
+  color:#7dd3fc;
+}
+
+.r-green .ninp{
+  color:#0f766e;
+}
+
+[data-theme="dark"] .r-green .ninp{
+  color:#5eead4;
+}
+
+.r-amber .ninp{
+  color:#b45309;
+}
+
+[data-theme="dark"] .r-amber .ninp{
+  color:#fcd34d;
+}
+
+.ninp:hover{
+  background:rgba(37, 99, 235, 0.08);
+  border-color:rgba(37, 99, 235, 0.22);
+}
+
+.ninp:focus{
   background:var(--surface);
+  border-color:#f59e0b;
+  outline:none;
+  box-shadow:0 0 0 2px rgba(250,204,21,.24);
+}
+
+/* مربعات الأرقام متناسقة بدون حدود حادة */
+.cell{
+  box-sizing:border-box;
+  width:100%;
+  font-family:Consolas,'Courier New',monospace;
+  font-size:12.5px;
+  font-weight:800;
+  padding:5px 3px;
+  border-radius:9px;
+  border:1px solid rgba(148, 163, 184, 0.28);
+  background:rgba(255, 255, 255, 0.62);
   color:var(--ink);
   text-align:center;
+  transition:border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
 }
 
-.cell{
-  font-family:Consolas,'Courier New',monospace;
-  font-weight:900;
-  font-size:12.5px;
+[data-theme="dark"] .cell{
+  background:rgba(15, 27, 56, 0.55);
+  border-color:rgba(148, 163, 184, 0.22);
 }
 
-.ninp{
-  text-align:right;
-  font-size:12.5px;
-  font-weight:900;
-  padding:5px 6px;
+.cell:hover{
+  border-color:rgba(249, 115, 22, 0.55);
+  background:var(--surface);
+}
+
+.cell:focus{
+  border-color:#f97316;
+  background:var(--surface);
+  outline:none;
+  box-shadow:0 0 0 2px rgba(249,115,22,.22);
+  transform:scale(1.03);
 }
 
 .day-picker-wrap{
@@ -169,7 +287,7 @@ table.g tfoot td{
 
 .day-badge-btn{
   width:100%;
-  border:1px solid rgba(255,255,255,0.28);
+  border:1px solid rgba(255,255,255,0.25);
   background:rgba(255,255,255,0.14);
   color:#fff;
   border-radius:7px;
@@ -178,10 +296,12 @@ table.g tfoot td{
   font-size:11px;
   font-weight:900;
   cursor:pointer;
+  transition:background 0.2s ease, transform 0.15s ease;
 }
 
 .day-badge-btn:hover{
-  background:rgba(255,255,255,0.25);
+  background:rgba(255,255,255,0.26);
+  transform:translateY(-1px);
 }
 
 .dinp-hidden{
@@ -191,12 +311,6 @@ table.g tfoot td{
   cursor:pointer;
   width:100%;
   height:100%;
-}
-
-.cell:focus,.ninp:focus{
-  border-color:#f59e0b;
-  outline:none;
-  box-shadow:0 0 0 2px rgba(250,204,21,.28);
 }
 
 table.g th .dlabel{
@@ -212,20 +326,21 @@ table.g th .dlabel{
 
 .badge2{
   display:inline-block;
-  padding:2px 6px;
+  padding:2px 7px;
   border-radius:999px;
   font-size:10.5px;
   font-weight:900;
   white-space:nowrap;
+  transition:transform 0.2s ease;
 }
 
 .badge2.rem{
-  background:rgba(217,119,6,.18);
+  background:rgba(217,119,6,.16);
   color:#b45309;
 }
 
 .badge2.done{
-  background:rgba(22,163,74,.20);
+  background:rgba(22,163,74,.18);
   color:#15803d;
 }
 
@@ -272,13 +387,15 @@ table.g th .dlabel{
   border-radius:7px;
   cursor:pointer;
   font-size:12px;
-  background:rgba(220,38,38,.14);
+  background:rgba(220,38,38,.12);
   padding:0;
+  transition:background 0.2s ease, transform 0.15s ease, color 0.2s ease;
 }
 
 .del:hover{
   background:var(--bad);
   color:#fff;
+  transform:scale(1.08);
 }
 
 /* ===== الموبايل فيو للجمعية ===== */
@@ -295,7 +412,7 @@ table.g th .dlabel{
   table.g thead th{font-size:11px;padding:6px 2px}
   table.g td{padding:5px 2px;font-size:11.5px}
   .cell{font-size:12px;padding:4px 2px}
-  .ninp{font-size:12px;padding:5px}
+  .ninp{font-size:12.5px;padding:5px}
   .day-badge-btn{font-size:10.5px}
   .del{width:24px;height:24px;font-size:11px}
 
@@ -523,7 +640,7 @@ function recvDdHtml(i, value) {
 function rowHtml(m, i) {
   const done = isDone(m);
   const curIdx = currentDayIndex();
-  return `<tr class="${rowCls(m)}" data-row="${i}">
+  return `<tr class="${rowCls(m)}" data-row="${i}" style="--r:${i}">
     <td>${i + 1}</td>
     <td class="c-name"><input type="text" class="ninp" data-name="${i}" value="${esc(m.name)}" placeholder="اسم المشترك"></td>
     ${m.pays.map((v, j) => {
@@ -788,7 +905,7 @@ function initAuth() {
     e.preventDefault();
     const phone = $('rPhone').value.trim(), password = $('rPass').value.trim();
     if (!/^01\d{9}$/.test(phone)) return toast('رقم الهاتف لازم يبدأ بـ 01 ويكون 11 رقم', false);
-    const btn = $('bReg'); btn.disabled = true; btn.textContent = 'جاري التسجيل...';
+    const btn = $('bReg'); btn.disabled = true;
     try {
       await call('register', { name: $('rName').value.trim(), phone, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
