@@ -44,6 +44,17 @@
   }
 }
 
+@keyframes missedPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35);
+    border-color: rgba(220, 38, 38, 0.72);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(220, 38, 38, 0);
+    border-color: #ef4444;
+  }
+}
+
 main.content .card {
   animation: cardFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -74,7 +85,6 @@ main.content .card:nth-child(3) {
 #gStatus{margin-top:10px;font-size:13px;transition:color 0.25s ease}
 .btn.saved{background:#16a34a!important;transform:scale(1.02)}
 
-/* حاوية الجدول: تثبيت صف التواريخ والرأس مع انسيابية */
 .gwrap{
   position:relative;
   border-radius:14px;
@@ -120,7 +130,7 @@ table.g thead th.cur-day{
 table.g tbody tr{
   animation:rowEnter 0.32s ease both;
   animation-delay:calc(var(--r, 0) * 0.025s);
-  transition:background 0.22s ease, transform 0.2s ease;
+  transition:background 0.22s ease;
 }
 
 table.g tbody tr:hover td{
@@ -136,7 +146,7 @@ table.g td{
   padding:6px 4px;
   text-align:center;
   border:0;
-  border-bottom:1px solid rgba(148, 163, 184, 0.16);
+  border-bottom:1px solid rgba(148, 163, 184, 0.14);
   background:var(--rowbg,var(--surface));
   font-weight:800;
   font-size:12px;
@@ -152,34 +162,35 @@ table.g td.c-name{
 
 /* هايلايت ناعم لعمود اليوم الحالي */
 table.g td.cur-day-cell{
-  background:color-mix(in srgb, var(--rowbg, var(--surface)) 78%, #f97316 22%);
+  background:color-mix(in srgb, var(--rowbg, var(--surface)) 82%, #f97316 18%);
 }
 
 [data-theme="dark"] table.g td.cur-day-cell{
-  background:color-mix(in srgb, var(--rowbg, var(--surface)) 76%, #facc15 24%);
+  background:color-mix(in srgb, var(--rowbg, var(--surface)) 80%, #facc15 20%);
 }
 
-/* هايلايت أحمر متناسق للي مدفعش في يوم قديم */
+/* بدون خلفية عريضة على الـ td للمربعات المتأخرة — الهايلايت على المربع الصغير فقط */
 table.g td.missed-cell{
-  background:rgba(239, 68, 68, 0.14)!important;
-  border-radius:10px;
+  background:var(--rowbg,var(--surface));
 }
 
+table.g td.missed-cell.cur-day-cell{
+  background:color-mix(in srgb, var(--rowbg, var(--surface)) 82%, #f97316 18%);
+}
+
+/* هايلايت أحمر مع أنيميشن على المربع الصغير نفسه فقط */
 table.g td.missed-cell .cell{
-  border-color:rgba(220, 38, 38, 0.45);
-  background:rgba(254, 226, 226, 0.72);
+  border:1.5px solid rgba(220, 38, 38, 0.72);
+  background:rgba(254, 226, 226, 0.85);
   color:#b91c1c;
   font-weight:900;
-}
-
-[data-theme="dark"] table.g td.missed-cell{
-  background:rgba(248, 113, 113, 0.18)!important;
+  animation:missedPulse 1.9s ease-in-out infinite;
 }
 
 [data-theme="dark"] table.g td.missed-cell .cell{
-  border-color:rgba(248, 113, 113, 0.55);
-  background:rgba(127, 29, 29, 0.45);
-  color:#fca5a5;
+  border-color:rgba(248, 113, 113, 0.78);
+  background:rgba(153, 27, 27, 0.42);
+  color:#fecaca;
 }
 
 table.g tfoot td{
@@ -198,52 +209,58 @@ table.g tfoot td{
 [data-theme="dark"] .r-green{--rowbg:#1a362c}
 [data-theme="dark"] .r-amber{--rowbg:#3d3012}
 
-/* الأسماء بلون مختلف وبدون مربع أبيض منفصل */
+/* لون النص طبيعي واللون المميز على المربع نفسه */
 .ninp{
   box-sizing:border-box;
   width:100%;
   font-family:inherit;
-  font-size:13px;
-  font-weight:900;
+  font-size:12.5px;
+  font-weight:800;
   text-align:right;
   padding:5px 8px;
   border-radius:9px;
-  border:1px solid transparent;
-  background:transparent;
-  color:#1d4ed8;
-  transition:background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  border:1px solid rgba(59, 130, 246, 0.28);
+  background:rgba(219, 234, 254, 0.55);
+  color:var(--ink);
+  transition:background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, transform 0.15s ease;
 }
 
 [data-theme="dark"] .ninp{
-  color:#7dd3fc;
+  background:rgba(30, 58, 138, 0.34);
+  border-color:rgba(96, 165, 250, 0.32);
+  color:var(--ink);
 }
 
 .r-green .ninp{
-  color:#0f766e;
+  background:rgba(187, 247, 208, 0.55);
+  border-color:rgba(22, 163, 74, 0.32);
 }
 
 [data-theme="dark"] .r-green .ninp{
-  color:#5eead4;
+  background:rgba(20, 83, 45, 0.42);
+  border-color:rgba(74, 222, 128, 0.32);
 }
 
 .r-amber .ninp{
-  color:#b45309;
+  background:rgba(254, 240, 138, 0.55);
+  border-color:rgba(217, 119, 6, 0.35);
 }
 
 [data-theme="dark"] .r-amber .ninp{
-  color:#fcd34d;
+  background:rgba(120, 53, 15, 0.42);
+  border-color:rgba(251, 191, 36, 0.35);
 }
 
 .ninp:hover{
-  background:rgba(37, 99, 235, 0.08);
-  border-color:rgba(37, 99, 235, 0.22);
+  border-color:rgba(249, 115, 22, 0.6);
+  transform:translateY(-1px);
 }
 
 .ninp:focus{
   background:var(--surface);
-  border-color:#f59e0b;
+  border-color:#f97316;
   outline:none;
-  box-shadow:0 0 0 2px rgba(250,204,21,.24);
+  box-shadow:0 0 0 2px rgba(249,115,22,.22);
 }
 
 /* مربعات الأرقام متناسقة بدون حدود حادة */
@@ -270,6 +287,7 @@ table.g tfoot td{
 .cell:hover{
   border-color:rgba(249, 115, 22, 0.55);
   background:var(--surface);
+  transform:translateY(-1px);
 }
 
 .cell:focus{
