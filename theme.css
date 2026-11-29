@@ -55,12 +55,12 @@
 
 /* ============ الأساس والأنيميشن ============ */
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;overflow-x:clip}
+html{scroll-behavior:smooth}
 body{
   margin:0;font-family:'Cairo',Tahoma,Arial,sans-serif;
   background:radial-gradient(circle at top right,rgba(250,204,21,.08),transparent 45%),
              radial-gradient(circle at bottom left,rgba(249,115,22,.07),transparent 45%),var(--bg);
-  color:var(--ink);min-height:100vh;overflow-x:clip;
+  color:var(--ink);min-height:100vh;
   transition:background .3s,color .3s;animation:pageIn .45s ease both;
 }
 body.leaving{opacity:0;transition:opacity .2s}
@@ -92,13 +92,13 @@ header::after{
   background:linear-gradient(90deg,transparent,#facc15,#f97316,transparent);
   animation:btnShine 4s infinite;
 }
-header h1{margin:0;font-size:21px;font-weight:800;display:flex;align-items:center;gap:8px;min-width:0}
+header h1{margin:0;font-size:21px;font-weight:800;display:flex;align-items:center;gap:8px}
 .hbtn{
   height:40px;padding:0 14px;border-radius:12px;
   border:1px solid rgba(250,204,21,.28);cursor:pointer;
   background:rgba(255,255,255,.12);color:#fff;
   font-family:inherit;font-size:14px;font-weight:700;
-  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0;
+  display:inline-flex;align-items:center;gap:6px;
   transition:transform .2s,background .2s,border-color .2s;
 }
 .hbtn:hover{transform:translateY(-2px);background:rgba(250,204,21,.2);border-color:#facc15}
@@ -143,7 +143,6 @@ main.content{flex:1;min-width:0;max-width:780px}
   position:relative;z-index:1;background:var(--surface);
   border:1px solid var(--line);border-radius:var(--radius);
   box-shadow:var(--shadow);padding:18px;margin-bottom:14px;
-  min-width:0;max-width:100%;
   animation:fadeUp .45s both;
   transition:transform .25s,box-shadow .25s,border-color .25s;
 }
@@ -156,7 +155,7 @@ main.content{flex:1;min-width:0;max-width:780px}
 h2{margin:0 0 12px;font-size:18px;font-weight:800}
 label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
 input,select{
-  width:100%;max-width:100%;min-width:0;padding:11px 12px;font-size:15px;font-family:inherit;
+  width:100%;padding:11px 12px;font-size:15px;font-family:inherit;
   color:var(--ink);border:1.5px solid var(--line);border-radius:12px;
   background:var(--surface2);outline:none;
   transition:border-color .25s,box-shadow .25s,background .25s;
@@ -170,16 +169,15 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .muted{color:var(--muted);font-weight:700;font-size:14px}
 
 /* ============ القايمة المنسدلة ============ */
-.dd{position:relative;width:100%;min-width:0}
+.dd{position:relative;width:100%}
 .dd.open{z-index:90}
 .dd-btn{
-  width:100%;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
   padding:11px 14px;font-family:inherit;font-size:15px;font-weight:700;
   color:var(--ink);text-align:right;background:var(--surface2);
   border:1.5px solid var(--line);border-radius:14px;cursor:pointer;
   transition:border-color .25s,box-shadow .25s;
 }
-.dd-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dd-btn:hover{border-color:rgba(245,158,11,.5)}
 .dd.open .dd-btn{border-color:#f59e0b;background:var(--surface);box-shadow:0 0 0 4px rgba(250,204,21,.16)}
 .dd.empty .dd-label{color:var(--muted);font-weight:600}
@@ -208,13 +206,13 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 
 /* ============ كارت المندوب ============ */
 .card.rep-card{padding:0;margin-bottom:10px;border-radius:14px}
-.head{display:flex;align-items:center;gap:8px;padding-left:14px;min-height:50px;min-width:0}
-.rep-head{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;min-height:50px;border:0;background:transparent;color:var(--ink);cursor:pointer;font-family:inherit;font-size:16px;font-weight:800;text-align:right;border-radius:14px 0 0 14px}
+.head{display:flex;align-items:center;gap:8px;padding-left:14px;min-height:50px}
+.rep-head{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;min-height:50px;border:0;background:transparent;color:var(--ink);cursor:pointer;font-family:inherit;font-size:16px;font-weight:800;text-align:right;border-radius:14px 0 0 14px}
 .rep-head:hover{background:rgba(245,158,11,.06)}
-.rep-name{font-size:16px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.arrow{color:#f59e0b;display:inline-block;margin-left:8px;font-size:18px;flex-shrink:0;transition:transform .3s}
+.rep-name{font-size:16px;font-weight:800}
+.arrow{color:#f59e0b;display:inline-block;margin-left:8px;font-size:18px;transition:transform .3s}
 .card.open .arrow{transform:rotate(-90deg)}
-.rate{font-size:13px;font-weight:700;color:#fff;background:var(--navy2);border:1px solid rgba(250,204,21,.3);padding:5px 12px;border-radius:999px;white-space:nowrap;flex-shrink:0}
+.rate{font-size:13px;font-weight:700;color:#fff;background:var(--navy2);border:1px solid rgba(250,204,21,.3);padding:5px 12px;border-radius:999px;white-space:nowrap}
 .del{width:36px;height:36px;flex-shrink:0;border:0;border-radius:10px;cursor:pointer;font-size:15px;background:rgba(184,106,106,.14);transition:background .2s}
 .del:hover{background:var(--bad)}
 .editbtn{width:36px;height:36px;flex-shrink:0;border:0;border-radius:10px;cursor:pointer;font-size:15px;background:rgba(44,74,125,.12);color:var(--navy2);transition:background .2s,transform .2s}
@@ -260,13 +258,13 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .btn:disabled,.savebar button:disabled{opacity:.6;cursor:not-allowed;transform:none}
 .savebar{position:sticky;bottom:12px;z-index:20;margin-top:14px}
 .savebar button{width:100%;padding:14px;font-size:16px}
-.seg{display:inline-flex;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;max-width:100%;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
 .seg button{border:0;background:transparent;padding:8px 12px;border-radius:9px;font-family:inherit;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer}
 .seg button.on{background:var(--navy2);color:#fff}
-.ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
-.ctrl input[type=date],.daybar input[type=date]{flex:1;min-width:140px}
-.daybar{display:flex;flex-direction:column;gap:10px;min-width:0}
-.daybar .row{display:flex;gap:8px;align-items:center;min-width:0}
+.ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctrl input[type=date],.daybar input[type=date]{flex:1;min-width:160px}
+.daybar{display:flex;flex-direction:column;gap:10px}
+.daybar .row{display:flex;gap:8px;align-items:center}
 #dLabel{font-weight:800;color:var(--navy2);font-size:16px}
 [data-theme="dark"] #dLabel{color:#facc15}
 #dStatus{font-size:13px;color:var(--muted);font-weight:700}
@@ -325,7 +323,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 
 /* ============ الجداول ============ */
 .tbl-box{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface)}
-.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tscroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:15px;min-width:440px}
 th{background:var(--surface2);color:var(--muted);font-weight:800;padding:11px 10px;text-align:center;white-space:nowrap;font-size:14px}
 td{padding:10px;text-align:center;font-weight:700;border-top:1px solid var(--line);animation:rowIn .4s both}
@@ -445,29 +443,22 @@ td.name{text-align:right}
 .side-backdrop.show{display:block}
 @keyframes fadeInBg{from{opacity:0}to{opacity:1}}
 
-/* ============ الموبايل (مظبوط بالكامل بدون قص أو خروج بره الشاشة) ============ */
+/* ============ الموبايل ============ */
 @media(max-width:760px){
-  body{padding-bottom:24px;overflow-x:clip}
-
+  body{padding-bottom:24px}
   header{
     position:sticky;top:0;z-index:850;
-    padding:calc(8px + env(safe-area-inset-top)) 10px 8px;
-    border-radius:0 0 16px 16px;gap:6px;
-    max-width:100vw;overflow:hidden;
+    padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+    border-radius:0 0 18px 18px;gap:8px;
   }
-  header h1{font-size:14px;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  header > div[id="hdrActions"],
-  header > div:last-child{
-    display:flex;align-items:center;gap:5px;flex-shrink:0;min-width:0;
-  }
-  .mob-menu-btn{width:32px;height:32px;font-size:16px;border-radius:9px}
-  .hbtn{height:32px;padding:0 8px;font-size:11px;border-radius:9px}
-  .theme{width:32px;padding:0;font-size:14px}
-  .user-pill{padding:3px 7px;font-size:10.5px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:9px}
-  .admin-tag{padding:1px 5px;font-size:9.5px}
+  header h1{font-size:16px;gap:8px;white-space:nowrap}
+  .mob-menu-btn{display:inline-flex}
+  .hbtn{height:36px;padding:0 10px;font-size:12px;border-radius:10px}
+  .theme{width:36px;font-size:16px}
+  .user-pill{padding:4px 8px;font-size:11px;max-width:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-  .wrap{flex-direction:column;margin-top:10px;padding:0 10px 24px;gap:10px;width:100%;max-width:100vw;overflow-x:clip}
-  main.content{max-width:100%;width:100%;min-width:0}
+  .wrap{flex-direction:column;margin-top:12px;padding:0 12px 24px}
+  main.content{max-width:none;width:100%}
 
   /* القايمة تفتح من اليمين بالـ ☰ */
   .side{
@@ -499,35 +490,24 @@ td.name{text-align:right}
   .nav-item:hover{transform:translateX(-4px)}
   .nav-item.on::before{right:0;left:auto;top:18%;bottom:18%;width:4px;height:auto}
 
-  .card{padding:12px;border-radius:14px;margin-bottom:10px;max-width:100%;overflow:visible}
-  .card:hover{transform:none}
-
   /* زرار الحفظ ما يغطيش على الأسامي */
-  .savebar{position:static;margin-top:14px;margin-bottom:8px}
-  .savebar button{padding:13px;font-size:15px;border-radius:14px;width:100%}
+  .savebar{position:static;margin-top:18px;margin-bottom:10px}
+  .savebar button{padding:14px;font-size:16px;border-radius:16px}
 
-  .daybar{padding:0;gap:8px;width:100%}
-  .daybar .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;width:100%}
-  .daybar .navbtn{padding:9px 10px;font-size:12.5px;border-radius:11px}
-  .daybar input[type=date]{min-width:0;width:100%;padding:8px 6px;font-size:12.5px;text-align:center}
-  #dLabel{font-size:14px;word-break:break-word}
-  #dStatus{font-size:12px;word-break:break-word}
+  .daybar{padding:14px}
+  .daybar .row{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center}
+  .daybar .navbtn{padding:10px 11px;font-size:13px}
+  .daybar input[type=date]{min-width:0;padding:9px 8px;font-size:13px;text-align:center}
 
-  .head{padding-left:8px;gap:5px;min-width:0}
-  .rep-head{padding:10px 10px;font-size:14px;gap:6px;min-width:0;flex-wrap:wrap}
-  .rep-name{font-size:14px;white-space:normal;word-break:break-word}
-  .arrow{margin-left:4px;font-size:15px}
-  .rate{font-size:11px;padding:3px 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-  .del,.editbtn{width:32px;height:32px;font-size:13.5px}
+  .head{padding-left:10px;gap:6px}
+  .rep-head{padding:11px 12px;font-size:15px;gap:6px}
+  .rep-name{font-size:15px}
+  .rate{font-size:11.5px;padding:4px 10px}
+  .del,.editbtn{width:34px;height:34px;font-size:14px}
 
-  .panel{padding:0 10px 12px}
-  .stats{grid-template-columns:1fr 1fr;gap:8px}
-  .stat b{font-size:18px}
-  .grid{grid-template-columns:1fr;gap:8px}
-  .g3{grid-template-columns:1fr;gap:8px}
+  .stats{grid-template-columns:1fr 1fr}
+  .grid{grid-template-columns:1fr 1fr}
   .formrow,.edit-drawer,.editform{grid-template-columns:1fr!important}
-  .pair{grid-template-columns:1fr;gap:8px}
-  .ctrl{width:100%}
-  .ctrl input[type=date],.ctrl select,.ctrl .dd{min-width:0;width:100%;flex:1 1 100%}
+  .pair{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
