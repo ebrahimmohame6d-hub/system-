@@ -314,6 +314,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 @keyframes centerSaveIn{from{opacity:0;transform:scale(.76) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}
 @keyframes centerSaveOut{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.9) translateY(-8px)}}
 @keyframes centerCheckPop{from{opacity:0;transform:scale(.4) rotate(-20deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+
 /* ============ كروت الملخص والشركات ============ */
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .stat{position:relative;overflow:hidden;color:var(--pastel-ink);border-radius:14px;padding:12px 14px;font-weight:700;font-size:13px;box-shadow:0 6px 16px rgba(11,23,54,.08);animation:pop .5s both;transition:transform .2s}
