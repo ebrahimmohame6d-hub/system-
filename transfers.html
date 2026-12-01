@@ -172,6 +172,8 @@ main.content,
     <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
+    <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
+    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
     <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
@@ -183,7 +185,7 @@ main.content,
           <button id="modePeriod" onclick="setMode('period')">فترة</button>
           <button id="modeAll" onclick="setMode('all')">كل الأيام</button>
         </div>
-        <button type="button" class="btn ghost" style="padding:8px 12px;font-size:13px;margin-inline-start:auto" onclick="loadData()">🔄 تحديث</button>
+        <button type="button" class="btn ghost" style="padding:8px 12px;font-size:13px;margin-inline-start:auto" onclick="loadData(true)">🔄 تحديث</button>
       </div>
 
       <div id="dayCtrl" class="ctrl" style="margin-top:12px">
@@ -376,19 +378,18 @@ function extractDayAmounts(rows) {
     voda += vAmt;
 
     const instaTarget = detectReceiver(
-      r.instaTo || r.instaReceiver || r.instapayTo || r.instaUser || r.receiver || r.to || r.note
+      r.instaRecv || r.instaTo || r.instaReceiver || r.instapayTo || r.instaUser || r.receiver || r.to || r.note
     );
     if (instaTarget === 'ibrahim') instaIbrahim += iAmt;
     else if (instaTarget === 'ahmed') instaAhmed += iAmt;
     else if (iAmt > 0) instaOther += iAmt;
 
     const vodaTarget = detectReceiver(
-      r.vodaTo || r.vodafoneTo || r.vodafoneReceiver || r.vodaUser || r.vodaReceiverName || r.receiver || r.to || r.note
+      r.vodaRecv || r.vodaTo || r.vodafoneTo || r.vodafoneReceiver || r.vodaUser || r.vodaReceiverName || r.receiver || r.to || r.note
     );
     if (vodaTarget === 'ibrahim') vodaIbrahim += vAmt;
     else if (vodaTarget === 'ahmed') vodaAhmed += vAmt;
     else if (vodaTarget === 'other' && vAmt > 0) {
-      // لو مش محدد مستلم لفودافون وله مبلغ، نعرضه في ملاحظة غير محدد
       vodaOther += vAmt;
     }
   });
