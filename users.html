@@ -47,6 +47,8 @@
     <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
+    <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
+    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
     <a class="nav-item on" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
@@ -115,7 +117,6 @@ document.addEventListener('wheel', () => {
   if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur();
 }, { passive: true });
 
-// الاتصال بالسيرفر (JSONP) مع رسالة خطأ واضحة لو فشل
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
     const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
@@ -159,6 +160,23 @@ function toast(text, ok) {
     t.style.opacity = '0';
     setTimeout(() => t.remove(), 300);
   }, 4000);
+}
+
+function showSavedCenter(sub = '') {
+  document.querySelectorAll('.center-save-wrap').forEach(el => el.remove());
+  const wrap = document.createElement('div');
+  wrap.className = 'center-save-wrap';
+  wrap.innerHTML = `<div class="center-save-box">
+    <div class="center-save-ico">✓</div>
+    <div class="center-save-title">تم الحفظ</div>
+    ${sub ? `<div class="center-save-sub">${esc(sub)}</div>` : ''}
+  </div>`;
+  document.body.appendChild(wrap);
+  const box = wrap.firstElementChild;
+  setTimeout(() => {
+    box.classList.add('out');
+    setTimeout(() => wrap.remove(), 300);
+  }, 1500);
 }
 
 function paintThemeBtn(th) {
@@ -318,7 +336,7 @@ async function addNewUser() {
     $('newUName').value = '';
     $('newUPhone').value = '';
     $('newUPass').value = '';
-    toast('تم إضافة اليوزر وتفعيله', true);
+    showSavedCenter('تم إضافة اليوزر وتفعيله');
     loadUsers();
   } catch (e) {
     toast(e.message, false);
@@ -372,7 +390,7 @@ async function changeUserStatus(idx, newStatus) {
     await call('updateUser', { oldUsername: u.username, name: u.name, phone: u.username, password: u.password, status: newStatus });
     u.status = newStatus;
     renderUsers();
-    toast(`تم تحديث حالة ${u.name} إلى: ${newStatus === 'active' ? 'مفعل' : 'غير مفعل'}`, true);
+    showSavedCenter(`${u.name}: ${newStatus === 'active' ? 'مفعل' : 'غير مفعل'}`);
   } catch (e) {
     toast(e.message, false);
     renderUsers();
@@ -408,7 +426,7 @@ async function saveUserEdit(idx) {
   if (!password) return toast('اكتب الباسورد', false);
   try {
     await call('updateUser', { oldUsername: u.username, name, phone, password, status: u.status });
-    toast('تم تعديل بيانات ' + name, true);
+    showSavedCenter('تم تعديل بيانات ' + name);
     loadUsers();
   } catch (e) {
     toast(e.message, false);
