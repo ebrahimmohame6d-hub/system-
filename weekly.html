@@ -33,6 +33,8 @@
     <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
     <a class="nav-item on" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
+    <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
+    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
     <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
@@ -167,7 +169,6 @@ function initAuth() {
   return false;
 }
 
-// ---------- دروب داون المندوب المخصصة ----------
 function closeAllDD(except) {
   document.querySelectorAll('.dd.open').forEach(d => {
     if (d !== except) {
@@ -223,7 +224,6 @@ function renderRepDropdown(reps) {
   });
 }
 
-// أسبوع المحاسبة: من السبت لحد الجمعة
 function defaultWeek() {
   const t = new Date();
   const back = (t.getDay() + 1) % 7;
@@ -242,7 +242,6 @@ async function loadReps() {
   }
 }
 
-// عمولات المندوب المختار في الأسبوع المختار بس
 async function loadWeek() {
   const rep = selectedRep, from = $('wFrom').value, to = $('wTo').value;
   if (!rep || !from || !to) return;
