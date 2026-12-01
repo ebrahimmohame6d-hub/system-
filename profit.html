@@ -13,7 +13,6 @@
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
 <style>
-/* تصغير المربعات */
 .stats{gap:8px}
 .stat{padding:8px 10px;font-size:12px;border-radius:12px}
 .stat b{font-size:16px;margin-top:2px}
@@ -47,6 +46,8 @@
     <a class="nav-item on" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
+    <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
+    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
     <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
@@ -204,7 +205,6 @@ function initAuth() {
   return false;
 }
 
-// ---------- تحميل البيانات ----------
 async function loadMeta() {
   if (!cfg) cfg = await call('getPrices');
   if (!Object.keys(rateMap).length) {
@@ -228,9 +228,6 @@ async function collectRows() {
   return { rows, days: n };
 }
 
-// ---------- الحسابات ----------
-// ربح الشركة = مجموع (سعر الشركة − عمولة المندوب) لكل شحنة
-// الداخل في الشركة = ربح الشركة + العمولة المؤجلة (أسبوعي)
 function compute(rows) {
   const CO = cfg.keys;
   const OUT = cfg.outKeys || [];
@@ -273,7 +270,6 @@ function compute(rows) {
   return { co, reps, income, commWeekly, weeklyBy, profit };
 }
 
-// ---------- الرسم ----------
 function render(rows, days) {
   const res = compute(rows);
   const CO = cfg.keys;
@@ -362,7 +358,6 @@ async function refresh() {
   }
 }
 
-// ---------- التحكم ----------
 function setMode(m) {
   mode = m;
   $('modeDay').classList.toggle('on', m === 'day');
