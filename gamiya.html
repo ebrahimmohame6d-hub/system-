@@ -55,6 +55,16 @@
   }
 }
 
+@keyframes portalIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes portalMobIn {
+  from { opacity: 0; transform: translateY(-44%) scale(0.94); }
+  to { opacity: 1; transform: translateY(-50%) scale(1); }
+}
+
 main.content .card {
   animation: cardFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -141,7 +151,6 @@ table.g tbody tr:hover td{
   filter:brightness(1.06);
 }
 
-/* بدون خطوط بين المربعات في النص لشكل متناسق */
 table.g td{
   padding:6px 4px;
   text-align:center;
@@ -160,7 +169,6 @@ table.g td.c-name{
   padding-inline-end:8px;
 }
 
-/* هايلايت ناعم لعمود اليوم الحالي */
 table.g td.cur-day-cell{
   background:color-mix(in srgb, var(--rowbg, var(--surface)) 82%, #f97316 18%);
 }
@@ -169,7 +177,6 @@ table.g td.cur-day-cell{
   background:color-mix(in srgb, var(--rowbg, var(--surface)) 80%, #facc15 20%);
 }
 
-/* بدون خلفية عريضة على الـ td للمربعات المتأخرة — الهايلايت على المربع الصغير فقط */
 table.g td.missed-cell{
   background:var(--rowbg,var(--surface));
 }
@@ -178,7 +185,6 @@ table.g td.missed-cell.cur-day-cell{
   background:color-mix(in srgb, var(--rowbg, var(--surface)) 82%, #f97316 18%);
 }
 
-/* هايلايت أحمر مع أنيميشن على المربع الصغير نفسه فقط */
 table.g td.missed-cell .cell{
   border:1.5px solid rgba(220, 38, 38, 0.72);
   background:rgba(254, 226, 226, 0.85);
@@ -209,7 +215,6 @@ table.g tfoot td{
 [data-theme="dark"] .r-green{--rowbg:#1a362c}
 [data-theme="dark"] .r-amber{--rowbg:#3d3012}
 
-/* لون النص طبيعي واللون المميز على المربع نفسه */
 .ninp{
   box-sizing:border-box;
   width:100%;
@@ -263,7 +268,6 @@ table.g tfoot td{
   box-shadow:0 0 0 2px rgba(249,115,22,.22);
 }
 
-/* مربعات الأرقام متناسقة بدون حدود حادة */
 .cell{
   box-sizing:border-box;
   width:100%;
@@ -386,16 +390,51 @@ table.g th .dlabel{
   border-radius:5px;
 }
 
-.rdd .dd-menu{
-  padding:4px;
-  border-radius:12px;
-  min-width:108px;
+/* بورتال الدروب داون فوق كل العناصر */
+.rdd-backdrop{
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:10010;
+  background:rgba(11,23,54,.45);
+  backdrop-filter:blur(3px);
+}
+.rdd-backdrop.show{
+  display:block;
+  animation:fadeInBg .2s ease;
 }
 
-.rdd .dd-item{
-  padding:6px 8px;
-  font-size:11.5px;
-  border-radius:8px;
+.rdd-portal{
+  display:none;
+  position:fixed;
+  z-index:10020;
+  min-width:132px;
+  padding:6px;
+  border-radius:14px;
+  background:var(--surface);
+  border:1.5px solid rgba(245,158,11,.45);
+  box-shadow:0 18px 40px rgba(11,23,54,.32);
+}
+.rdd-portal.show{
+  display:block;
+  animation:portalIn .22s cubic-bezier(.22,1,.36,1) both;
+}
+.rdd-portal-title{
+  display:none;
+  padding:8px 10px;
+  margin-bottom:6px;
+  border-bottom:1px solid var(--line);
+  font-size:13.5px;
+  font-weight:800;
+  color:var(--muted);
+  text-align:center;
+}
+.rdd-portal .dd-item{
+  padding:9px 11px;
+  font-size:13px;
+  border-radius:10px;
+  animation:ddIn .24s both;
+  animation-delay:calc(var(--k, 0) * 30ms);
 }
 
 .del{
@@ -434,17 +473,25 @@ table.g th .dlabel{
   .day-badge-btn{font-size:10.5px}
   .del{width:24px;height:24px;font-size:11px}
 
-  .rdd .dd-menu{
-    position:fixed;
-    top:24vh;
-    left:12px;
-    right:12px;
-    width:auto;
-    max-height:50vh;
-    z-index:300;
-    box-shadow:0 20px 50px rgba(0,0,0,.35);
+  .rdd-portal{
+    left:16px!important;
+    right:16px!important;
+    top:50%!important;
+    bottom:auto!important;
+    width:auto!important;
+    transform:translateY(-50%);
+    padding:10px;
+    border-radius:18px;
   }
-  .rdd .dd-item{padding:12px 14px;font-size:14px;border-radius:10px}
+  .rdd-portal.show{
+    animation:portalMobIn .24s cubic-bezier(.22,1,.36,1) both;
+  }
+  .rdd-portal-title{display:block}
+  .rdd-portal .dd-item{
+    padding:13px 14px;
+    font-size:15px;
+    margin-bottom:4px;
+  }
 }
 </style>
 </head>
@@ -468,6 +515,8 @@ table.g th .dlabel{
     <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
     <a class="nav-item on" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
+    <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
+    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
     <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
@@ -489,7 +538,7 @@ table.g th .dlabel{
     </div>
 
     <div class="card" style="padding:10px">
-      <div class="gwrap">
+      <div class="gwrap" id="gWrap">
         <table class="g" id="gTable"></table>
       </div>
     </div>
@@ -500,6 +549,9 @@ table.g th .dlabel{
   </main>
 </div>
 
+<div id="rddBackdrop" class="rdd-backdrop"></div>
+<div id="rddPortal" class="rdd-portal" role="listbox"></div>
+
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
 
@@ -507,6 +559,7 @@ const N = 10;
 const RECV_OPTS = ['لسه', 'عليه الدور', 'قبض'];
 let doc = normDoc({});
 let dirty = false;
+let openDdIndex = null;
 const $ = id => document.getElementById(id);
 
 document.addEventListener('wheel', () => { if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur(); }, { passive: true });
@@ -536,7 +589,10 @@ function dmOnly(iso) {
 }
 
 function sanitizeDecimal(v) {
-  let s = String(v || '').replace(/[^0-9.]/g, '');
+  let s = String(v || '')
+    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/٫/g, '.')
+    .replace(/[^0-9.]/g, '');
   const dot = s.indexOf('.');
   if (dot !== -1) s = s.slice(0, dot + 1) + s.slice(dot + 1).replace(/\./g, '');
   return s;
@@ -549,6 +605,24 @@ function toast(text, ok) {
   $('toasts').appendChild(t);
   setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
 }
+
+function showSavedCenter(sub = '') {
+  document.querySelectorAll('.center-save-wrap').forEach(el => el.remove());
+  const wrap = document.createElement('div');
+  wrap.className = 'center-save-wrap';
+  wrap.innerHTML = `<div class="center-save-box">
+    <div class="center-save-ico">✓</div>
+    <div class="center-save-title">تم الحفظ</div>
+    ${sub ? `<div class="center-save-sub">${esc(sub)}</div>` : ''}
+  </div>`;
+  document.body.appendChild(wrap);
+  const box = wrap.firstElementChild;
+  setTimeout(() => {
+    box.classList.add('out');
+    setTimeout(() => wrap.remove(), 300);
+  }, 1500);
+}
+
 function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
 function toggleTheme(btn) {
   const cur = document.documentElement.getAttribute('data-theme');
@@ -649,9 +723,6 @@ function headHtml() {
 function recvDdHtml(i, value) {
   return `<div class="dd rdd" data-recv-dd="${i}" data-value="${esc(value)}">
     <button type="button" class="dd-btn"><span class="dd-label">${esc(value)}</span><span class="dd-chev">▾</span></button>
-    <div class="dd-menu">${RECV_OPTS.map((o, k) =>
-      `<div class="dd-item${o === value ? ' sel' : ''}" data-v="${esc(o)}" style="--k:${k}"><span class="dd-t">${esc(o)}</span></div>`
-    ).join('')}</div>
   </div>`;
 }
 
@@ -688,6 +759,7 @@ function footHtml() {
 }
 
 function render() {
+  closeAllDD();
   const cols = N + 7;
   const body = doc.members.length
     ? doc.members.map(rowHtml).join('')
@@ -735,13 +807,94 @@ function markDirty() {
 }
 
 function closeAllDD() {
-  $('gTable').querySelectorAll('.dd.open').forEach(d => d.classList.remove('open'));
+  openDdIndex = null;
+  $('gTable').querySelectorAll('.rdd.open').forEach(d => d.classList.remove('open'));
+  const portal = $('rddPortal');
+  const backdrop = $('rddBackdrop');
+  if (portal) portal.classList.remove('show');
+  if (backdrop) backdrop.classList.remove('show');
 }
-function setRecvLabel(root, v) {
-  root.dataset.value = v;
-  root.querySelector('.dd-label').textContent = v;
-  root.querySelectorAll('.dd-item').forEach(x => x.classList.toggle('sel', x.dataset.v === v));
+
+function openRecvPortal(btn, i) {
+  const root = btn.closest('.rdd');
+  const portal = $('rddPortal');
+  const backdrop = $('rddBackdrop');
+  const wasSame = openDdIndex === i && portal.classList.contains('show');
+  closeAllDD();
+  if (wasSame) return;
+
+  openDdIndex = i;
+  root.classList.add('open');
+
+  const m = doc.members[i];
+  const currentVal = m ? m.recv : 'لسه';
+
+  portal.innerHTML = `<div class="rdd-portal-title">حالة القبض${m && m.name ? ' — ' + esc(m.name) : ''}</div>` +
+    RECV_OPTS.map((o, k) =>
+      `<div class="dd-item${o === currentVal ? ' sel' : ''}" data-portal-i="${i}" data-v="${esc(o)}" style="--k:${k}"><span class="dd-t">${esc(o)}</span></div>`
+    ).join('');
+
+  portal.style.left = '';
+  portal.style.right = '';
+  portal.style.top = '';
+  portal.style.bottom = '';
+  portal.style.width = '';
+
+  if (window.innerWidth <= 760) {
+    backdrop.classList.add('show');
+    portal.classList.add('show');
+  } else {
+    portal.classList.add('show');
+    const rect = btn.getBoundingClientRect();
+    const pw = Math.max(rect.width, 132);
+    portal.style.width = pw + 'px';
+    const ph = portal.offsetHeight || 132;
+
+    let left = rect.left;
+    if (left + pw > window.innerWidth - 8) left = window.innerWidth - pw - 8;
+    if (left < 8) left = 8;
+
+    let top = rect.bottom + 6;
+    if (top + ph > window.innerHeight - 8 && rect.top - ph - 6 >= 8) {
+      top = rect.top - ph - 6;
+    }
+    portal.style.left = left + 'px';
+    portal.style.top = top + 'px';
+    portal.style.right = 'auto';
+  }
 }
+
+$('rddPortal').addEventListener('click', e => {
+  const item = e.target.closest('.dd-item');
+  if (!item) return;
+  const i = Number(item.dataset.portalI);
+  const v = item.dataset.v;
+  if (doc.members[i]) {
+    doc.members[i].recv = v;
+    const root = $('gTable').querySelector(`.rdd[data-recv-dd="${i}"]`);
+    if (root) {
+      root.dataset.value = v;
+      root.querySelector('.dd-label').textContent = v;
+    }
+    markDirty();
+    refreshRow(i);
+  }
+  closeAllDD();
+});
+
+$('rddBackdrop').addEventListener('click', closeAllDD);
+
+$('gWrap').addEventListener('scroll', () => {
+  if (window.innerWidth > 760 && openDdIndex !== null) closeAllDD();
+}, { passive: true });
+
+window.addEventListener('resize', () => {
+  if (openDdIndex !== null) closeAllDD();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && openDdIndex !== null) closeAllDD();
+});
 
 $('gTable').addEventListener('input', e => {
   const t = e.target;
@@ -780,25 +933,11 @@ $('gTable').addEventListener('click', e => {
     return;
   }
 
-  const item = e.target.closest('.rdd .dd-item');
-  if (item) {
-    const root = item.closest('.dd');
-    const i = Number(root.dataset.recvDd);
-    const v = item.dataset.v;
-    doc.members[i].recv = v;
-    setRecvLabel(root, v);
-    root.classList.remove('open');
-    markDirty();
-    refreshRow(i);
-    return;
-  }
-
   const btn = e.target.closest('.rdd .dd-btn');
   if (btn) {
-    const root = btn.closest('.dd');
-    const wasOpen = root.classList.contains('open');
-    closeAllDD();
-    if (!wasOpen) root.classList.add('open');
+    e.stopPropagation();
+    const root = btn.closest('.rdd');
+    openRecvPortal(btn, Number(root.dataset.recvDd));
     return;
   }
 
@@ -814,7 +953,7 @@ $('gTable').addEventListener('click', e => {
 });
 
 document.addEventListener('click', e => {
-  if (!e.target.closest('.rdd')) closeAllDD();
+  if (!e.target.closest('.rdd') && !e.target.closest('#rddPortal')) closeAllDD();
 });
 
 $('perAmt').addEventListener('input', e => {
@@ -847,7 +986,7 @@ async function saveDoc() {
     await call('saveGamiyaDoc', { data: JSON.stringify(doc) });
     dirty = false;
     $('gStatus').textContent = 'اتحفظ الجدول بنجاح';
-    toast('تم الحفظ ✅', true);
+    showSavedCenter('تم حفظ جدول الجمعية');
     btns.forEach(b => {
       b.classList.add('saved');
       b.textContent = '✅ تم الحفظ';
