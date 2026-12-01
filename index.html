@@ -33,6 +33,8 @@
     <a class="nav-item" href="profit.html"><span class="ni">📈</span> أرباح الشركة</a>
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span> حساب الأسبوعي</a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span> الجمعية</a>
+    <a class="nav-item" href="capital.html"><span class="ni">💰</span> رأس المال</a>
+    <a class="nav-item" href="car.html"><span class="ni">🚗</span> car</a>
     <a class="nav-item" href="users.html"><span class="ni">🔐</span> اليوزرات</a>
   </aside>
 
@@ -114,6 +116,23 @@ function toast(text, ok) {
   t.textContent = text;
   $('toasts').appendChild(t);
   setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000);
+}
+
+function showSavedCenter(sub = '') {
+  document.querySelectorAll('.center-save-wrap').forEach(el => el.remove());
+  const wrap = document.createElement('div');
+  wrap.className = 'center-save-wrap';
+  wrap.innerHTML = `<div class="center-save-box">
+    <div class="center-save-ico">✓</div>
+    <div class="center-save-title">تم الحفظ</div>
+    ${sub ? `<div class="center-save-sub">${esc(sub)}</div>` : ''}
+  </div>`;
+  document.body.appendChild(wrap);
+  const box = wrap.firstElementChild;
+  setTimeout(() => {
+    box.classList.add('out');
+    setTimeout(() => wrap.remove(), 300);
+  }, 1500);
 }
 
 function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
@@ -507,7 +526,7 @@ async function saveDay() {
   const btn = $('btnSave');
   btn.disabled = true;
   btn.textContent = 'جاري الحفظ...';
-  try { await persistDay(); toast('تم حفظ يوم ' + dmy(currentDate), true); }
+  try { await persistDay(); showSavedCenter('يوم ' + dmy(currentDate)); }
   catch (e) { toast(e.message, false); }
   finally { btn.disabled = false; btn.textContent = '💾 حفظ اليوم'; }
 }
