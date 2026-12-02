@@ -528,6 +528,10 @@
   </aside>
 
   <main class="content">
+    <div id="viewerBanner" class="viewer-banner" style="display:none">
+      <span>👁️</span><span>وضع العرض فقط — تقدر تتابع رأس المال والمصروفات بدون تعديل</span>
+    </div>
+
     <div id="editBanner" class="edit-banner">
       <span>✏️ وضع التعديل مفتوح — تقدر تعدل رأس المال وكل العمليات</span>
       <span class="muted" style="font-size:12px">اضغط حفظ لتأكيد التغييرات</span>
@@ -593,9 +597,12 @@
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
+const LIMITED_PAGES = ['profit.html', 'capital.html', 'car.html'];
 
 const $ = id => document.getElementById(id);
 
+let isAdminUser = false;
+let isViewerOnly = false;
 let capState = {
   baseCapital: 0,
   hasCapital: false,
@@ -686,6 +693,33 @@ function showSavedCenter(sub = '') {
   }, 1500);
 }
 
+function updateUsersBadgeUI(count) {
+  const n = Number(count) || 0;
+  document.querySelectorAll('.side a.nav-item[href="users.html"]').forEach(a => {
+    let b = a.querySelector('.nav-badge');
+    if (n > 0) {
+      if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; a.appendChild(b); }
+      b.textContent = n;
+    } else if (b) { b.remove(); }
+  });
+  const mb = document.querySelector('.mob-menu-btn');
+  if (mb) {
+    let dot = mb.querySelector('.mob-badge-dot');
+    if (n > 0) {
+      if (!dot) { dot = document.createElement('span'); dot.className = 'mob-badge-dot'; mb.appendChild(dot); }
+      dot.textContent = n;
+    } else if (dot) { dot.remove(); }
+  }
+}
+
+async function refreshPendingBadge() {
+  if (!isAdminUser) return;
+  try {
+    const res = await call('getPendingUsersCount');
+    updateUsersBadgeUI(res && res.count);
+  } catch (e) {}
+}
+
 function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
 function toggleTheme(btn) {
   const cur = document.documentElement.getAttribute('data-theme');
@@ -703,15 +737,27 @@ function initAuth() {
   if (raw) {
     try {
       const u = JSON.parse(raw);
-      const isAdmin = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      isViewerOnly = !(isAdminUser || u.access === 'all');
+
+      document.querySelectorAll('.side a.nav-item').forEach(a => {
+        const href = (a.getAttribute('href') || '').toLowerCase();
+        if (isViewerOnly && !LIMITED_PAGES.includes(href)) a.style.display = 'none';
+      });
+
       const box = $('hdrActions');
       const pill = document.createElement('div');
       pill.className = 'user-pill';
-      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdmin ? `<span class="admin-tag">Admin</span>` : '');
+      const tag = isAdminUser
+        ? `<span class="admin-tag">Admin</span>`
+        : (isViewerOnly ? `<span class="viewer-tag">👁️ عرض فقط</span>` : '');
+      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + tag;
       const out = document.createElement('button');
       out.className = 'hbtn'; out.textContent = 'خروج';
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
       box.prepend(pill); box.appendChild(out);
+
+      if (isAdminUser) setTimeout(refreshPendingBadge, 50);
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
@@ -719,10 +765,14 @@ function initAuth() {
   try { const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}'); if (sc.username) savedCreds = sc; } catch (e) {}
   const ov = document.createElement('div');
   ov.id = 'authOverlay';
-  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form></div>`;
+  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><div id="loginStatusMsg" class="auth-status-msg"></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form><div id="fPendingBox" class="auth-pending-box" style="display:none"><div class="auth-pending-ico">⏳</div><h3>تم تعليق حسابك لحين موافقة الأدمن</h3><p>تم تسجيل طلب إنشاء الحساب بنجاح. أول ما الأدمن يوافق على حسابك هتقدر تسجل دخول على طول.</p><button type="button" class="btn full" id="bBackLogin">العودة لتسجيل الدخول</button></div></div>`;
   document.body.appendChild(ov);
-  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
-  $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fLogin').style.display = 'block'; };
+  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fPendingBox').style.display = 'none'; $('loginStatusMsg').classList.remove('show'); $('fReg').style.display = 'block'; };
+  $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fPendingBox').style.display = 'none'; $('fLogin').style.display = 'block'; };
+  $('bBackLogin').onclick = () => {
+    $('fPendingBox').style.display = 'none'; $('fReg').style.display = 'none'; $('fLogin').style.display = 'block';
+    const msg = $('loginStatusMsg'); msg.textContent = '⏳ تم تعليق حسابك لحين موافقة الأدمن'; msg.classList.add('show');
+  };
   $('fLogin').onsubmit = async e => {
     e.preventDefault();
     const username = $('lUser').value.trim(), password = $('lPass').value.trim();
@@ -732,7 +782,13 @@ function initAuth() {
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
       sessionStorage.setItem('ektisah_user', JSON.stringify(user));
       location.reload();
-    } catch (err) { toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
+    } catch (err) {
+      const msg = $('loginStatusMsg');
+      if (String(err.message || '').includes('تعليق') || String(err.message || '').includes('موافقة')) {
+        msg.textContent = '⏳ ' + err.message; msg.classList.add('show');
+      } else msg.classList.remove('show');
+      toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول';
+    }
   };
   $('fReg').onsubmit = async e => {
     e.preventDefault();
@@ -742,8 +798,9 @@ function initAuth() {
     try {
       await call('register', { name: $('rName').value.trim(), phone, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
-      toast('تم إنشاء الحساب! في انتظار تفعيل الأدمن', true);
-      $('fReg').reset(); $('toLogin').click(); $('lUser').value = phone; $('lPass').value = password;
+      $('fReg').reset(); $('fReg').style.display = 'none'; $('fLogin').style.display = 'none';
+      $('loginStatusMsg').classList.remove('show'); $('fPendingBox').style.display = 'block';
+      $('lUser').value = phone; $('lPass').value = password;
     } catch (err) { toast(err.message, false); } finally { btn.disabled = false; }
   };
   return false;
@@ -809,6 +866,23 @@ function renderTopControls() {
   const banner = $('editBanner');
   const addCard = $('addExpCard');
   const saveBar = $('editSaveBar');
+
+  if (isViewerOnly) {
+    editMode = false;
+    $('viewerBanner').style.display = 'flex';
+    topBox.style.display = 'none';
+    hero.classList.remove('editing');
+    banner.classList.remove('show');
+    addCard.style.display = 'none';
+    saveBar.style.display = 'none';
+    baseInp.value = capState.hasCapital ? String(capState.baseCapital) : '0';
+    baseInp.disabled = true;
+    baseInp.readOnly = true;
+    baseInp.classList.add('locked');
+    saveBaseBtn.style.display = 'none';
+    $('baseCapLabel').textContent = '🔒 مبلغ رأس المال';
+    return;
+  }
 
   if (editMode) {
     topBox.innerHTML = `
@@ -933,6 +1007,7 @@ function hasEditChanges() {
 }
 
 function enterEditMode() {
+  if (isViewerOnly) return;
   editMode = true;
   draftBase = capState.hasCapital ? String(capState.baseCapital) : sanitizeDecimal($('baseCapInp').value);
   draftItems = capState.items.map(it => ({
@@ -957,6 +1032,7 @@ function cancelEditMode() {
 }
 
 async function saveBaseOnly() {
+  if (isViewerOnly) return;
   const raw = sanitizeDecimal($('baseCapInp').value);
   if (raw === '') return toast('اكتب مبلغ رأس المال الأول', false);
   const amount = numVal(raw);
@@ -978,7 +1054,7 @@ async function saveBaseOnly() {
 }
 
 async function addExpense() {
-  if (editMode) return;
+  if (editMode || isViewerOnly) return;
   const amtRaw = sanitizeDecimal($('expAmt').value);
   const amount = numVal(amtRaw);
   const note = $('expNote').value.trim();
@@ -1026,6 +1102,7 @@ async function addExpense() {
 }
 
 async function saveAllEdits() {
+  if (isViewerOnly) return;
   const baseRaw = sanitizeDecimal($('baseCapInp').value);
   if (baseRaw === '') {
     $('baseCapInp').focus();
