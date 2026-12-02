@@ -13,38 +13,18 @@
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
 <style>
-.req-card {
-  background: var(--surface2);
-  border: 1.5px solid #f59e0b;
-  border-radius: 14px;
-  padding: 14px;
-  margin-bottom: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.req-info b { font-size: 15px; display: block; }
-.req-info span { font-size: 12.5px; color: var(--muted); font-weight: 700; }
-.req-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.access-box {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  padding: 5px 10px;
-  border-radius: 10px;
-  font-size: 12.5px;
-  font-weight: 800;
-}
-.access-box select {
-  width: auto;
-  padding: 4px 8px;
-  font-size: 12.5px;
-  border-radius: 8px;
-}
+  .status-sel {
+    padding: 5px 8px; border-radius: 9px; font-size: 12px; font-weight: 800;
+    cursor: pointer; width: auto; min-width: 96px;
+  }
+  .status-sel.active { background: var(--ok); color: #fff; border-color: transparent; }
+  .status-sel.inactive { background: rgba(184,106,106,.18); color: var(--bad); border-color: var(--bad); }
+  .u-edit-box {
+    margin-top: 12px; padding: 12px; border-radius: 12px;
+    background: var(--surface2); border: 1.5px solid var(--line);
+    display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end;
+  }
+  @media(max-width: 760px) { .u-edit-box { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -66,39 +46,62 @@
     <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
     <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
-    <a class="nav-item" href="loans.html"><span class="ni">💳</span><span>سلف</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
     <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
-    <a class="nav-item on" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span><span class="nav-badge" id="usersNavBadge" style="display:none">0</span></a>
+    <a class="nav-item on" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
   <main class="content">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <h2 class="sec" style="margin:0">طلبات إنشاء الحساب المعلقة <span class="pill" id="pendCountPill">0</span></h2>
-        <button type="button" class="btn ghost" style="padding:7px 11px;font-size:12px" onclick="loadUsers()">🔄 تحديث</button>
-      </div>
-      <div id="pendingList"><span class="muted">جاري التحميل...</span></div>
+    <div id="noAdminMsg" class="card" style="display:none;text-align:center;padding:30px">
+      <h2 style="color:var(--bad);margin:0 0 8px">⛔ غير مصرح بالدخول</h2>
+      <div class="muted">الصفحة دي خاصة بحساب الأدمن فقط</div>
     </div>
 
-    <div class="card">
-      <h2 class="sec">المستخدمين المفعلين</h2>
-      <div class="tbl-box">
-        <div class="tscroll">
-          <table>
-            <thead>
-              <tr>
-                <th>الاسم</th>
-                <th>اليوزر / الهاتف</th>
-                <th>الصلاحية (All Access)</th>
-                <th>الصفحات المتاحة</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="activeBody"><tr><td colspan="5" class="muted">جاري التحميل...</td></tr></tbody>
-          </table>
+    <div id="adminContent" style="display:none">
+      <div class="card">
+        <h2 class="sec">إضافة يوزر جديد</h2>
+        <div class="formrow" style="grid-template-columns:1.5fr 1.5fr 1.2fr auto">
+          <div>
+            <label>الاسم</label>
+            <input type="text" id="newUName" placeholder="اسم الشخص">
+          </div>
+          <div>
+            <label>رقم التليفون (اليوزر)</label>
+            <input type="tel" id="newUPhone" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)">
+          </div>
+          <div>
+            <label>الباسورد</label>
+            <input type="text" id="newUPass" inputmode="numeric" placeholder="أرقام">
+          </div>
+          <button class="btn" id="btnAddU" onclick="addNewUser()">+ إضافة</button>
         </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h2 class="sec" style="margin:0">قايمة اليوزرات المسجلين</h2>
+          <button type="button" class="btn ghost" style="padding:7px 11px;font-size:12px" onclick="loadUsers()">🔄 تحديث</button>
+        </div>
+        <div class="tbl-box">
+          <div class="tscroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>الاسم</th>
+                  <th>اليوزر (التليفون)</th>
+                  <th>الباسورد</th>
+                  <th>حالة الحساب</th>
+                  <th>تعديل</th>
+                </tr>
+              </thead>
+              <tbody id="usersBody">
+                <tr><td colspan="5" class="muted">جاري التحميل...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div id="editArea"></div>
       </div>
     </div>
   </main>
@@ -106,45 +109,112 @@
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
+let usersList = [];
+let isAdminUser = false;
 const $ = id => document.getElementById(id);
+
+document.addEventListener('wheel', () => {
+  if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur();
+}, { passive: true });
 
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
     const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
     const qs = new URLSearchParams({ ...params, action, callback: cbName });
     const script = document.createElement('script');
-    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال')); }, 20000);
-    function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
-    window[cbName] = res => { cleanup(); if (res && res.ok) resolve(res.data); else reject(new Error((res && res.error) || 'حصل خطأ')); };
-    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر')); };
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error('السيرفر ما ردش (انتهت المهلة). اتأكد إن اللينك والـ Deployment صح'));
+    }, 20000);
+    function cleanup() {
+      clearTimeout(timer);
+      delete window[cbName];
+      script.remove();
+    }
+    window[cbName] = res => {
+      cleanup();
+      if (res && res.ok) resolve(res.data);
+      else reject(new Error((res && res.error) || 'حصل خطأ'));
+    };
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('فشل الاتصال بالسيرفر، اتأكد من اللينك والنشر'));
+    };
     script.src = API_URL + '?' + qs.toString();
     document.body.appendChild(script);
   });
 }
 
-function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function toast(text, ok) { const t = document.createElement('div'); t.className = 'toast ' + (ok ? 'ok' : 'err'); t.textContent = text; $('toasts').appendChild(t); setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000); }
-function showSavedCenter(sub = '') { document.querySelectorAll('.center-save-wrap').forEach(el => el.remove()); const wrap = document.createElement('div'); wrap.className = 'center-save-wrap'; wrap.innerHTML = `<div class="center-save-box"><div class="center-save-ico">✓</div><div class="center-save-title">تم الحفظ</div>${sub ? `<div class="center-save-sub">${esc(sub)}</div>` : ''}</div>`; document.body.appendChild(wrap); const box = wrap.firstElementChild; setTimeout(() => { box.classList.add('out'); setTimeout(() => wrap.remove(), 300); }, 1500); }
-function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
-function toggleTheme(btn) { const cur = document.documentElement.getAttribute('data-theme'); const next = cur === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); paintThemeBtn(next); if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); } }
-
-const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#f3f5f9"/><polygon points="0,0 108,0 0,68" fill="#0b1f5e"/><polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/><polygon points="200,200 92,200 200,132" fill="#0b1f5e"/><polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/><g transform="translate(0, 4)"><polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/><polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/><polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/><polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/><polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/><polygon points="147,50 167,44 167,62 147,68" fill="#081747"/><polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/><polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/><polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/><polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/><polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/><polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/><text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text><text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text><polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/></g></svg>`;
-
-function enforcePagePermissions(u) {
-  const isFull = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim' || u.allAccess === true;
-  if (isFull) return true;
-  const allowed = ['profit.html', 'capital.html', 'car.html'];
-  document.querySelectorAll('.side .nav-item').forEach(a => {
-    const href = a.getAttribute('href');
-    if (!allowed.includes(href)) a.style.display = 'none';
-  });
-  const cur = location.pathname.split('/').pop() || 'index.html';
-  if (!allowed.includes(cur)) {
-    location.replace('profit.html');
-    return false;
-  }
-  return true;
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+
+function toast(text, ok) {
+  const t = document.createElement('div');
+  t.className = 'toast ' + (ok ? 'ok' : 'err');
+  t.textContent = text;
+  $('toasts').appendChild(t);
+  setTimeout(() => {
+    t.style.transition = 'opacity .3s';
+    t.style.opacity = '0';
+    setTimeout(() => t.remove(), 300);
+  }, 4000);
+}
+
+function showSavedCenter(sub = '') {
+  document.querySelectorAll('.center-save-wrap').forEach(el => el.remove());
+  const wrap = document.createElement('div');
+  wrap.className = 'center-save-wrap';
+  wrap.innerHTML = `<div class="center-save-box">
+    <div class="center-save-ico">✓</div>
+    <div class="center-save-title">تم الحفظ</div>
+    ${sub ? `<div class="center-save-sub">${esc(sub)}</div>` : ''}
+  </div>`;
+  document.body.appendChild(wrap);
+  const box = wrap.firstElementChild;
+  setTimeout(() => {
+    box.classList.add('out');
+    setTimeout(() => wrap.remove(), 300);
+  }, 1500);
+}
+
+function paintThemeBtn(th) {
+  const b = $('themeBtn');
+  if (b) b.textContent = th === 'dark' ? '☀️' : '🌙';
+}
+function toggleTheme(btn) {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  paintThemeBtn(next);
+  if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
+}
+
+const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#f3f5f9"/>
+  <polygon points="0,0 108,0 0,68" fill="#0b1f5e"/>
+  <polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/>
+  <polygon points="200,200 92,200 200,132" fill="#0b1f5e"/>
+  <polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/>
+  <g transform="translate(0, 4)">
+    <polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/>
+    <polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/>
+    <polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/>
+    <polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/>
+    <polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/>
+    <polygon points="147,50 167,44 167,62 147,68" fill="#081747"/>
+    <polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/>
+    <polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/>
+    <polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/>
+    <polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/>
+    <polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/>
+    <polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/>
+    <text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text>
+    <text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text>
+    <polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/>
+  </g>
+</svg>`;
 
 function initAuth() {
   localStorage.removeItem('ektisah_user');
@@ -152,152 +222,228 @@ function initAuth() {
   if (raw) {
     try {
       const u = JSON.parse(raw);
-      if (!enforcePagePermissions(u)) return false;
-      const isFull = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim' || u.allAccess === true;
+      isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
       const box = $('hdrActions');
       const pill = document.createElement('div');
       pill.className = 'user-pill';
-      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isFull ? `<span class="admin-tag">Admin</span>` : '');
+      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdminUser ? `<span class="admin-tag">Admin</span>` : '');
       const out = document.createElement('button');
-      out.className = 'hbtn'; out.textContent = 'خروج';
+      out.className = 'hbtn';
+      out.textContent = 'خروج';
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
-      box.prepend(pill); box.appendChild(out);
+      box.prepend(pill);
+      box.appendChild(out);
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
+
   let savedCreds = { username: '', password: '' };
-  try { const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}'); if (sc.username) savedCreds = sc; } catch (e) {}
+  try {
+    const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}');
+    if (sc.username) savedCreds = sc;
+  } catch (e) {}
+
   const ov = document.createElement('div');
   ov.id = 'authOverlay';
-  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><div id="pendingBanner" class="auth-pending-msg" style="display:none">⏳ تم تعليق إنشاء اليوزر لحين موافقة الأدمن</div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required><div class="auth-hint">لازم يبدأ بـ 01 ويكون 11 رقم فقط</div></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form></div>`;
+  ov.innerHTML = `
+    <div class="auth-bg-fx">
+      <div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div>
+      <div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div>
+    </div>
+    <div class="auth-box">
+      <div class="brand-wrap">
+        <div class="logo-circle">${LOGO_SVG}</div>
+        <h2 class="company-title">اكتساح اكسبريس</h2>
+        <div class="company-sub">EKTISAH EXPRESS</div>
+      </div>
+      <form id="fLogin">
+        <div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div>
+        <div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div>
+        <button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button>
+        <div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div>
+      </form>
+      <form id="fReg" style="display:none">
+        <div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div>
+        <div class="auth-field">
+          <label>رقم الهاتف (اليوزر)</label>
+          <input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required>
+          <div class="auth-hint">لازم يبدأ بـ 01 ويكون 11 رقم فقط</div>
+        </div>
+        <div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div>
+        <button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button>
+        <div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div>
+      </form>
+    </div>`;
   document.body.appendChild(ov);
-  $('toReg').onclick = () => { $('pendingBanner').style.display = 'none'; $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
+
+  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
   $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fLogin').style.display = 'block'; };
+
   $('fLogin').onsubmit = async e => {
     e.preventDefault();
-    const username = $('lUser').value.trim(), password = $('lPass').value.trim();
-    const btn = $('bLogin'); btn.disabled = true; btn.textContent = 'جاري الدخول...';
+    const username = $('lUser').value.trim();
+    const password = $('lPass').value.trim();
+    const btn = $('bLogin');
+    btn.disabled = true; btn.textContent = 'جاري الدخول...';
     try {
       const user = await call('login', { username, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
       sessionStorage.setItem('ektisah_user', JSON.stringify(user));
       location.reload();
     } catch (err) {
-      if (err.message.includes('تعليق')) $('pendingBanner').style.display = 'block';
       toast(err.message, false);
       btn.disabled = false; btn.textContent = 'تسجيل الدخول';
     }
   };
+
   $('fReg').onsubmit = async e => {
     e.preventDefault();
-    const phone = $('rPhone').value.trim(), password = $('rPass').value.trim();
+    const phone = $('rPhone').value.trim();
+    const password = $('rPass').value.trim();
     if (!/^01\d{9}$/.test(phone)) return toast('رقم الهاتف لازم يبدأ بـ 01 ويكون 11 رقم بالظبط', false);
-    const btn = $('bReg'); btn.disabled = true; btn.textContent = 'جاري التسجيل...';
+    const btn = $('bReg');
+    btn.disabled = true; btn.textContent = 'جاري التسجيل...';
     try {
       await call('register', { name: $('rName').value.trim(), phone, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
+      toast('تم إنشاء الحساب! في انتظار تفعيل الأدمن للدخول', true);
       $('fReg').reset();
       $('toLogin').click();
-      $('pendingBanner').style.display = 'block';
-      $('lUser').value = phone; $('lPass').value = password;
-      toast('تم تعليق إنشاء اليوزر لحين موافقة الأدمن', true);
-    } catch (err) { toast(err.message, false); } finally { btn.disabled = false; btn.textContent = 'إنشاء الحساب'; }
+      $('lUser').value = phone;
+      $('lPass').value = password;
+    } catch (err) {
+      toast(err.message, false);
+    } finally {
+      btn.disabled = false; btn.textContent = 'إنشاء الحساب';
+    }
   };
   return false;
 }
 
+async function addNewUser() {
+  const name = $('newUName').value.trim();
+  const phone = $('newUPhone').value.trim();
+  const password = $('newUPass').value.trim();
+  if (!name) return toast('اكتب الاسم', false);
+  if (!/^01\d{9}$/.test(phone)) return toast('رقم التليفون لازم يبدأ بـ 01 ويكون 11 رقم', false);
+  if (!password) return toast('اكتب الباسورد', false);
+
+  const btn = $('btnAddU');
+  btn.disabled = true;
+  try {
+    await call('register', { name, phone, password });
+    await call('updateUser', { oldUsername: phone, name, phone, password, status: 'active' });
+    $('newUName').value = '';
+    $('newUPhone').value = '';
+    $('newUPass').value = '';
+    showSavedCenter('تم إضافة اليوزر وتفعيله');
+    loadUsers();
+  } catch (e) {
+    toast(e.message, false);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function loadUsers() {
+  $('usersBody').innerHTML = '<tr><td colspan="5" class="muted">جاري التحميل...</td></tr>';
+  $('editArea').innerHTML = '';
   try {
-    const users = (await call('getUsers')) || [];
-    const pending = users.filter(u => u.status === 'pending');
-    const active = users.filter(u => u.status === 'approved');
+    usersList = (await call('getUsers')) || [];
+    renderUsers();
+  } catch (e) {
+    $('usersBody').innerHTML = `<tr><td colspan="5" class="muted" style="color:var(--bad)">⚠️ ${esc(e.message)}</td></tr>`;
+    toast(e.message, false);
+  }
+}
 
-    $('pendCountPill').textContent = pending.length;
-    const badge = $('usersNavBadge');
-    if (badge) {
-      badge.textContent = pending.length;
-      badge.style.display = pending.length > 0 ? 'inline-flex' : 'none';
-    }
-
-    if (!pending.length) {
-      $('pendingList').innerHTML = '<span class="muted">لا توجد طلبات معلقة حالياً</span>';
-    } else {
-      $('pendingList').innerHTML = pending.map((u, idx) => `
-        <div class="req-card">
-          <div class="req-info">
-            <b>👤 ${esc(u.name)}</b>
-            <span>الهاتف: ${esc(u.username)}</span>
-          </div>
-          <div class="req-actions">
-            <div class="access-box">
-              <span>All Access:</span>
-              <select id="acc_${idx}">
-                <option value="no">لا (أرباح + رأس مال + عربية)</option>
-                <option value="yes">نعم (كل الصفحات)</option>
-              </select>
-            </div>
-            <button type="button" class="btn ok-btn" onclick="handleApprove('${esc(u.username)}', ${idx})">✓ موافقة</button>
-            <button type="button" class="btn no-btn" onclick="handleReject('${esc(u.username)}')">✕ رفض</button>
-          </div>
+function renderUsers() {
+  if (!usersList.length) {
+    $('usersBody').innerHTML = '<tr><td colspan="5" class="muted">مفيش يوزرات مسجلين حالياً</td></tr>';
+    return;
+  }
+  $('usersBody').innerHTML = usersList.map((u, idx) => `
+    <tr>
+      <td class="name">${esc(u.name)}</td>
+      <td class="amt">${esc(u.username)}</td>
+      <td class="amt">${esc(u.password)}</td>
+      <td>
+        <select class="status-sel ${u.status === 'active' ? 'active' : 'inactive'}" onchange="changeUserStatus(${idx}, this.value)">
+          <option value="active" ${u.status === 'active' ? 'selected' : ''}>مفعل</option>
+          <option value="inactive" ${u.status !== 'active' ? 'selected' : ''}>غير مفعل</option>
+        </select>
+      </td>
+      <td>
+        <div style="display:flex;gap:4px;justify-content:center">
+          <button type="button" class="editbtn" title="تعديل" onclick="openUserEdit(${idx})">✏️</button>
+          <button type="button" class="del" title="حذف" onclick="removeUser(${idx})">🗑️</button>
         </div>
-      `).join('');
-    }
-
-    if (!active.length) {
-      $('activeBody').innerHTML = '<tr><td colspan="5" class="muted">لا يوجد مستخدمين</td></tr>';
-    } else {
-      $('activeBody').innerHTML = active.map(u => {
-        const isMain = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
-        return `<tr>
-          <td class="name">${esc(u.name)} ${isMain ? '<span class="wtag">Admin رئيسي</span>' : ''}</td>
-          <td>${esc(u.username)}</td>
-          <td>
-            ${isMain ? '<span class="pill pos">All Access (نعم)</span>' : `
-              <select style="width:auto;padding:5px 10px" onchange="changeAccess('${esc(u.username)}', this.value)">
-                <option value="yes" ${u.allAccess ? 'selected' : ''}>نعم (All Access)</option>
-                <option value="no" ${!u.allAccess ? 'selected' : ''}>لا (صلاحية محدودة)</option>
-              </select>
-            `}
-          </td>
-          <td>${(isMain || u.allAccess) ? 'كل صفحات النظام' : 'أرباح الشركة • رأس المال • car'}</td>
-          <td>${isMain ? '' : `<button type="button" class="del" onclick="removeUser('${esc(u.username)}')">✕</button>`}</td>
-        </tr>`;
-      }).join('');
-    }
-  } catch (e) { toast(e.message, false); }
+      </td>
+    </tr>
+  `).join('');
 }
 
-async function handleApprove(username, idx) {
-  const allAccess = $('acc_' + idx).value;
+async function changeUserStatus(idx, newStatus) {
+  const u = usersList[idx];
+  if (!u) return;
   try {
-    await call('approveUser', { username, allAccess });
-    showSavedCenter('تم تفعيل الحساب بنجاح');
-    loadUsers();
-  } catch (e) { toast(e.message, false); }
+    await call('updateUser', { oldUsername: u.username, name: u.name, phone: u.username, password: u.password, status: newStatus });
+    u.status = newStatus;
+    renderUsers();
+    showSavedCenter(`${u.name}: ${newStatus === 'active' ? 'مفعل' : 'غير مفعل'}`);
+  } catch (e) {
+    toast(e.message, false);
+    renderUsers();
+  }
 }
 
-async function handleReject(username) {
-  try {
-    await call('rejectUser', { username });
-    toast('تم رفض الطلب', true);
-    loadUsers();
-  } catch (e) { toast(e.message, false); }
+function openUserEdit(idx) {
+  const u = usersList[idx];
+  if (!u) return;
+  $('editArea').innerHTML = `
+    <div class="u-edit-box">
+      <div><label>الاسم</label><input type="text" id="edUName" value="${esc(u.name)}"></div>
+      <div><label>رقم التليفون (اليوزر)</label><input type="tel" id="edUPhone" maxlength="11" value="${esc(u.username)}" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)"></div>
+      <div><label>الباسورد</label><input type="text" id="edUPass" inputmode="numeric" value="${esc(u.password)}"></div>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="btn" style="padding:10px 14px" onclick="saveUserEdit(${idx})">حفظ</button>
+        <button type="button" class="btn ghost" style="padding:10px 12px" onclick="closeUserEdit()">إلغاء</button>
+      </div>
+    </div>`;
 }
 
-async function changeAccess(username, val) {
-  try {
-    await call('updateUserAccess', { username, allAccess: val });
-    showSavedCenter('تم تحديث صلاحية اليوزر');
-    loadUsers();
-  } catch (e) { toast(e.message, false); }
+function closeUserEdit() {
+  $('editArea').innerHTML = '';
 }
 
-async function removeUser(username) {
+async function saveUserEdit(idx) {
+  const u = usersList[idx];
+  const name = $('edUName').value.trim();
+  const phone = $('edUPhone').value.trim();
+  const password = $('edUPass').value.trim();
+  if (!name) return toast('اكتب الاسم', false);
+  if (!/^01\d{9}$/.test(phone)) return toast('رقم التليفون لازم يبدأ بـ 01 ويكون 11 رقم', false);
+  if (!password) return toast('اكتب الباسورد', false);
   try {
-    await call('deleteUser', { username });
-    toast('تم حذف المستخدم', true);
+    await call('updateUser', { oldUsername: u.username, name, phone, password, status: u.status });
+    showSavedCenter('تم تعديل بيانات ' + name);
     loadUsers();
-  } catch (e) { toast(e.message, false); }
+  } catch (e) {
+    toast(e.message, false);
+  }
+}
+
+async function removeUser(idx) {
+  const u = usersList[idx];
+  if (!u) return;
+  if (!confirm(`متأكد إنك عايز تمسح حساب "${u.name}" نهائياً؟`)) return;
+  try {
+    await call('deleteUser', { username: u.username });
+    toast('تم حذف الحساب', true);
+    loadUsers();
+  } catch (e) {
+    toast(e.message, false);
+  }
 }
 
 (function init() {
@@ -306,22 +452,38 @@ async function removeUser(username) {
   document.documentElement.setAttribute('data-theme', theme);
   paintThemeBtn(theme);
   if (!initAuth()) return;
-  loadUsers();
+  if (isAdminUser) {
+    $('adminContent').style.display = 'block';
+    loadUsers();
+  } else {
+    $('noAdminMsg').style.display = 'block';
+  }
 })();
 </script>
+
 <script>
 (function setupMobileNav(){
-  const hdr = document.querySelector('header'), side = document.querySelector('.side');
+  const hdr = document.querySelector('header');
+  const side = document.querySelector('.side');
   if (!hdr || !side) return;
-  const h1 = hdr.querySelector('h1'), menuBtn = document.createElement('button');
-  menuBtn.type = 'button'; menuBtn.className = 'mob-menu-btn'; menuBtn.textContent = '☰';
+  const h1 = hdr.querySelector('h1');
+  const menuBtn = document.createElement('button');
+  menuBtn.type = 'button';
+  menuBtn.className = 'mob-menu-btn';
+  menuBtn.textContent = '☰';
   if (h1) h1.prepend(menuBtn);
   const sideTitle = side.querySelector('.side-title');
   if (sideTitle && !sideTitle.querySelector('.side-close')) {
-    const closeBtn = document.createElement('button'); closeBtn.type = 'button'; closeBtn.className = 'side-close'; closeBtn.textContent = '✕';
-    closeBtn.onclick = closeNav; sideTitle.appendChild(closeBtn);
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'side-close';
+    closeBtn.textContent = '✕';
+    closeBtn.onclick = closeNav;
+    sideTitle.appendChild(closeBtn);
   }
-  const backdrop = document.createElement('div'); backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
+  const backdrop = document.createElement('div');
+  backdrop.className = 'side-backdrop';
+  document.body.appendChild(backdrop);
   function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
   function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
