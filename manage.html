@@ -36,34 +36,42 @@
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
     <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
-    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
+    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span><span class="nav-badge" id="usersNavBadge" style="display:none">0</span></a>
   </aside>
 
   <main class="content">
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <h2 class="sec" style="margin:0">المناديب</h2>
-        <button type="button" class="btn ghost" style="padding:7px 11px;font-size:12px" onclick="refreshAll()">🔄 تحديث</button>
-      </div>
-      <div class="formrow">
-        <div><label>اسم المندوب</label><input type="text" id="repName" placeholder="الاسم"></div>
-        <div><label>سعر الشحنة</label><input type="number" id="repRate" min="0" step="any" value="27"></div>
-        <div>
-          <label>نوع الحساب</label>
-          <div class="seg"><button type="button" id="ptDaily" class="on" onclick="setAddPT('daily')">يومي</button><button type="button" id="ptWeekly" onclick="setAddPT('weekly')">أسبوعي</button></div>
-        </div>
-        <button class="btn" id="btnAddRep" onclick="addRep()">+ إضافة</button>
-      </div>
-      <div id="repsList" style="margin-top:14px"><span class="muted">جاري التحميل...</span></div>
+      <h2 class="sec">إضافة مندوب جديد</h2>
+      <form class="formrow" onsubmit="event.preventDefault();addRep();">
+        <div><label>اسم المندوب</label><input type="text" id="rName" required></div>
+        <div><label>سعر الشحنة</label><input type="number" id="rRate" min="0" step="any" required></div>
+        <div><label>نوع الحساب</label><div id="rPayMount"></div></div>
+        <div><button type="submit" class="btn" id="bAddRep" style="width:100%">+ إضافة</button></div>
+      </form>
     </div>
 
     <div class="card">
-      <h2 class="sec">المستلمين (انستا / فودافون كاش)</h2>
-      <div class="formrow" style="grid-template-columns:2fr auto">
-        <div><label>اسم المستلم</label><input type="text" id="recvName" placeholder="الاسم"></div>
-        <button class="btn" id="btnAddRecv" onclick="addRecv()">+ إضافة</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+        <h2 class="sec" style="margin:0">قائمة المناديب</h2>
+        <button type="button" class="btn ghost" style="padding:7px 11px;font-size:12px" onclick="reloadAll()">🔄 تحديث</button>
       </div>
-      <div class="tags" id="recvList" style="margin-top:14px"><span class="muted">جاري التحميل...</span></div>
+      <div class="tbl-box">
+        <div class="tscroll">
+          <table>
+            <thead><tr><th>الاسم</th><th>سعر الشحنة</th><th>نوع الحساب</th><th></th></tr></thead>
+            <tbody id="repsBody"><tr><td colspan="4" class="muted">جاري التحميل...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">المستلمين</h2>
+      <form class="ctrl" style="margin-bottom:12px" onsubmit="event.preventDefault();addRec();">
+        <input type="text" id="recName" style="flex:1;min-width:160px">
+        <button type="submit" class="btn" id="bAddRec">+ إضافة</button>
+      </form>
+      <div class="tags" id="recTags"><span class="muted">جاري التحميل...</span></div>
     </div>
   </main>
 </div>
@@ -71,9 +79,6 @@
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
 document.addEventListener('wheel', () => { if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur(); }, { passive: true });
-document.addEventListener('keydown', e => { if (e.target && e.target.type === 'number' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault(); });
-
-let addPayType = 'daily', repsData = [], recvsData = [];
 const $ = id => document.getElementById(id);
 
 function call(action, params = {}) {
@@ -81,23 +86,33 @@ function call(action, params = {}) {
     const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
     const qs = new URLSearchParams({ ...params, action, callback: cbName });
     const script = document.createElement('script');
-    const timer = setTimeout(() => { cleanup(); reject(new Error('السيرفر ما ردش (انتهت المهلة). اتأكد إن اللينك والـ Deployment صح')); }, 20000);
+    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال')); }, 20000);
     function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
     window[cbName] = res => { cleanup(); if (res && res.ok) resolve(res.data); else reject(new Error((res && res.error) || 'حصل خطأ')); };
-    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر، اتأكد من اللينك والنشر')); };
+    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر')); };
     script.src = API_URL + '?' + qs.toString();
     document.body.appendChild(script);
   });
 }
 
-function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function toast(text, ok) { const t = document.createElement('div'); t.className = 'toast ' + (ok ? 'ok' : 'err'); t.textContent = text; $('toasts').appendChild(t); setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000); }
 function showSavedCenter(sub = '') { document.querySelectorAll('.center-save-wrap').forEach(el => el.remove()); const wrap = document.createElement('div'); wrap.className = 'center-save-wrap'; wrap.innerHTML = `<div class="center-save-box"><div class="center-save-ico">✓</div><div class="center-save-title">تم الحفظ</div>${sub ? `<div class="center-save-sub">${esc(sub)}</div>` : ''}</div>`; document.body.appendChild(wrap); const box = wrap.firstElementChild; setTimeout(() => { box.classList.add('out'); setTimeout(() => wrap.remove(), 300); }, 1500); }
 function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
 function toggleTheme(btn) { const cur = document.documentElement.getAttribute('data-theme'); const next = cur === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); paintThemeBtn(next); if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); } }
 
-const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#f3f5f9"/><polygon points="0,0 108,0 0,68" fill="#0b1f5e"/><polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/><polygon points="200,200 92,200 200,132" fill="#0b1f5e"/><polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/><g transform="translate(0, 4)"><polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/><polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/><polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/><polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/><polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/><polygon points="147,50 167,44 167,62 147,68" fill="#081747"/><polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/><polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/><polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/><polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/><polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/><polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/><text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text><text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text><polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/></g></svg>`;
+function enforcePagePermissions(u) {
+  const isFull = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim' || u.allAccess === true;
+  if (isFull) {
+    call('getPendingCount').then(cnt => {
+      const b = $('usersNavBadge');
+      if (b && cnt > 0) { b.textContent = cnt; b.style.display = 'inline-flex'; }
+    }).catch(() => {});
+    return true;
+  }
+  location.replace('profit.html');
+  return false;
+}
 
 function initAuth() {
   localStorage.removeItem('ektisah_user');
@@ -105,11 +120,12 @@ function initAuth() {
   if (raw) {
     try {
       const u = JSON.parse(raw);
-      const isAdmin = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      if (!enforcePagePermissions(u)) return false;
+      const isFull = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim' || u.allAccess === true;
       const box = $('hdrActions');
       const pill = document.createElement('div');
       pill.className = 'user-pill';
-      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdmin ? `<span class="admin-tag">Admin</span>` : '');
+      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isFull ? `<span class="admin-tag">Admin</span>` : '');
       const out = document.createElement('button');
       out.className = 'hbtn'; out.textContent = 'خروج';
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
@@ -117,101 +133,57 @@ function initAuth() {
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
-  let savedCreds = { username: '', password: '' };
-  try { const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}'); if (sc.username) savedCreds = sc; } catch (e) {}
-  const ov = document.createElement('div');
-  ov.id = 'authOverlay';
-  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required><div class="auth-hint">لازم يبدأ بـ 01 ويكون 11 رقم فقط</div></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form></div>`;
-  document.body.appendChild(ov);
-  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
-  $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fLogin').style.display = 'block'; };
-  $('fLogin').onsubmit = async e => {
-    e.preventDefault();
-    const username = $('lUser').value.trim(), password = $('lPass').value.trim();
-    const btn = $('bLogin'); btn.disabled = true; btn.textContent = 'جاري الدخول...';
-    try {
-      const user = await call('login', { username, password });
-      localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
-      sessionStorage.setItem('ektisah_user', JSON.stringify(user));
-      location.reload();
-    } catch (err) { toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
-  };
-  $('fReg').onsubmit = async e => {
-    e.preventDefault();
-    const phone = $('rPhone').value.trim(), password = $('rPass').value.trim();
-    if (!/^01\d{9}$/.test(phone)) return toast('رقم الهاتف لازم يبدأ بـ 01 ويكون 11 رقم بالظبط', false);
-    const btn = $('bReg'); btn.disabled = true; btn.textContent = 'جاري التسجيل...';
-    try {
-      await call('register', { name: $('rName').value.trim(), phone, password });
-      localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
-      toast('تم إنشاء الحساب! في انتظار تفعيل الأدمن للدخول', true);
-      $('fReg').reset(); $('toLogin').click(); $('lUser').value = phone; $('lPass').value = password;
-    } catch (err) { toast(err.message, false); } finally { btn.disabled = false; btn.textContent = 'إنشاء الحساب'; }
-  };
+  location.replace('index.html');
   return false;
 }
 
-function setAddPT(t) { addPayType = t; $('ptDaily').classList.toggle('on', t === 'daily'); $('ptWeekly').classList.toggle('on', t === 'weekly'); }
+function closeAllDD(except) { document.querySelectorAll('.dd.open').forEach(d => { if (d !== except) { d.classList.remove('open'); const c = d.closest('.card'); if (c) c.classList.remove('open'); } }); }
+document.addEventListener('click', e => { if (!e.target.closest('.dd')) closeAllDD(null); });
 
-async function refreshAll() { $('repsList').innerHTML = '<span class="muted">جاري التحميل...</span>'; $('recvList').innerHTML = '<span class="muted">جاري التحميل...</span>'; await Promise.all([loadReps(), loadRecvs()]); }
-
-async function loadReps() {
-  try {
-    repsData = (await call('getReps')) || [];
-    if (!repsData.length) { $('repsList').innerHTML = '<span class="muted">مفيش مناديب لسه</span>'; return; }
-    $('repsList').innerHTML = `<div class="tbl-box"><div class="tscroll"><table><thead><tr><th>اسم المندوب</th><th>سعر الشحنة</th><th>نوع الحساب</th><th></th></tr></thead><tbody>${repsData.map((r, i) => `<tr><td class="name">${esc(r.name)}</td><td><input type="number" id="rt_${i}" min="0" step="any" value="${r.rate}" style="width:90px;text-align:center" onchange="saveRep(${i})"></td><td><div class="seg" style="display:inline-flex"><button type="button" class="${r.payType !== 'weekly' ? 'on' : ''}" onclick="setRowPT(${i},'daily')">يومي</button><button type="button" class="${r.payType === 'weekly' ? 'on' : ''}" onclick="setRowPT(${i},'weekly')">أسبوعي</button></div></td><td><button type="button" class="del" title="حذف المندوب" onclick="delRep(${i})">✕</button></td></tr>`).join('')}</tbody></table></div></div>`;
-  } catch (e) { $('repsList').innerHTML = `<span class="muted">⚠️ ${esc(e.message)}</span>`; toast(e.message, false); }
+const PAY_OPTS = [{ v: 'daily', t: 'يومي', s: 'عمولته بتتخصم كل يوم' }, { v: 'weekly', t: 'أسبوعي', s: 'عمولته بتتحسب في الأسبوع' }];
+let addPayType = 'daily';
+function renderPayDD(mountId, val, onSelect) {
+  const cur = PAY_OPTS.find(o => o.v === val) || PAY_OPTS[0];
+  $(mountId).innerHTML = `<div class="dd" id="dd_${mountId}"><button type="button" class="dd-btn" id="btn_${mountId}"><span class="dd-label">${cur.t}</span><span class="dd-chev">▾</span></button><div class="dd-menu" id="menu_${mountId}">${PAY_OPTS.map((o, k) => `<div class="dd-item${o.v === cur.v ? ' sel' : ''}" data-v="${o.v}" style="--k:${k}"><span class="dd-t">${o.t}</span><span class="dd-s">${o.s}</span></div>`).join('')}</div></div>`;
+  const dd = $('dd_' + mountId), btn = $('btn_' + mountId), card = dd.closest('.card');
+  btn.addEventListener('click', ev => { ev.stopPropagation(); const willOpen = !dd.classList.contains('open'); closeAllDD(dd); dd.classList.toggle('open', willOpen); if (card) card.classList.toggle('open', willOpen); });
+  $('menu_' + mountId).querySelectorAll('.dd-item').forEach(item => { item.addEventListener('click', ev => { ev.stopPropagation(); dd.classList.remove('open'); if (card) card.classList.remove('open'); onSelect(item.dataset.v); }); });
 }
+function renderAddPayDD() { renderPayDD('rPayMount', addPayType, v => { addPayType = v; renderAddPayDD(); }); }
 
-async function setRowPT(i, pt) {
-  if (repsData[i].payType === pt) return;
-  const prev = repsData[i].payType;
-  repsData[i].payType = pt;
-  renderRepsLocal();
-  const ok = await saveRep(i);
-  if (!ok) { repsData[i].payType = prev; renderRepsLocal(); }
+let reps = [], recs = [];
+async function loadReps() { try { reps = (await call('getReps')) || []; renderReps(); } catch (e) { toast(e.message, false); } }
+function renderReps() {
+  if (!reps.length) { $('repsBody').innerHTML = '<tr><td colspan="4" class="muted">مفيش مناديب لسه</td></tr>'; return; }
+  $('repsBody').innerHTML = reps.map((r, i) => `<tr><td class="name">${esc(r.name)}</td><td style="max-width:110px"><input type="number" min="0" step="any" value="${r.rate}" onchange="saveRep(${i}, this.value, null)"></td><td><div id="rowPay_${i}"></div></td><td><button type="button" class="del" onclick="delRep('${esc(r.name)}')">✕</button></td></tr>`).join('');
+  reps.forEach((r, i) => { renderPayDD('rowPay_' + i, r.payType, v => { r.payType = v; renderReps(); saveRep(i, null, v); }); });
 }
-
-function renderRepsLocal() {
-  $('repsList').innerHTML = `<div class="tbl-box"><div class="tscroll"><table><thead><tr><th>اسم المندوب</th><th>سعر الشحنة</th><th>نوع الحساب</th><th></th></tr></thead><tbody>${repsData.map((r, i) => `<tr><td class="name">${esc(r.name)}</td><td><input type="number" id="rt_${i}" min="0" step="any" value="${r.rate}" style="width:90px;text-align:center" onchange="saveRep(${i})"></td><td><div class="seg" style="display:inline-flex"><button type="button" class="${r.payType !== 'weekly' ? 'on' : ''}" onclick="setRowPT(${i},'daily')">يومي</button><button type="button" class="${r.payType === 'weekly' ? 'on' : ''}" onclick="setRowPT(${i},'weekly')">أسبوعي</button></div></td><td><button type="button" class="del" title="حذف المندوب" onclick="delRep(${i})">✕</button></td></tr>`).join('')}</tbody></table></div></div>`;
-}
-
-async function saveRep(i) {
-  const r = repsData[i], rate = Number($('rt_' + i).value);
-  if (isNaN(rate) || rate < 0) { toast('سعر غير صحيح', false); return false; }
-  try { await call('updateRep', { name: r.name, rate, payType: r.payType }); r.rate = rate; showSavedCenter(`${r.name}: ${rate} ج · ${r.payType === 'weekly' ? 'أسبوعي' : 'يومي'}`); return true; }
-  catch (e) { toast(e.message, false); return false; }
-}
-
-async function loadRecvs() {
-  try {
-    recvsData = (await call('getReceivers')) || [];
-    $('recvList').innerHTML = recvsData.length ? recvsData.map((n, i) => `<span class="tag">${esc(n)}<button type="button" onclick="delRecv(${i})">✕</button></span>`).join('') : '<span class="muted">مفيش مستلمين</span>';
-  } catch (e) { $('recvList').innerHTML = `<span class="muted">⚠️ ${esc(e.message)}</span>`; toast(e.message, false); }
-}
-
 async function addRep() {
-  const name = $('repName').value.trim(), rate = Number($('repRate').value);
+  const name = $('rName').value.trim(), rate = Number($('rRate').value), payType = addPayType;
   if (!name) return toast('اكتب اسم المندوب', false);
-  const btn = $('btnAddRep'); btn.disabled = true;
-  try { await call('addRep', { name, rate, payType: addPayType }); $('repName').value = ''; showSavedCenter('تم إضافة المندوب ' + name); loadReps(); }
-  catch (e) { toast(e.message, false); } finally { btn.disabled = false; }
+  const btn = $('bAddRep'); btn.disabled = true;
+  try { await call('addRep', { name, rate, payType }); $('rName').value = ''; $('rRate').value = ''; showSavedCenter('تمت إضافة: ' + name); loadReps(); } catch (e) { toast(e.message, false); } finally { btn.disabled = false; }
 }
-
-async function delRep(i) { const name = repsData[i] && repsData[i].name; if (!name) return; try { await call('deleteRep', { name }); toast('تم حذف المندوب', true); loadReps(); } catch (e) { toast(e.message, false); } }
-async function addRecv() { const name = $('recvName').value.trim(); if (!name) return toast('اكتب اسم المستلم', false); const btn = $('btnAddRecv'); btn.disabled = true; try { await call('addReceiver', { name }); $('recvName').value = ''; showSavedCenter('تم إضافة المستلم ' + name); loadRecvs(); } catch (e) { toast(e.message, false); } finally { btn.disabled = false; } }
-async function delRecv(i) { const name = recvsData[i]; if (!name) return; try { await call('deleteReceiver', { name }); toast('تم حذف المستلم', true); loadRecvs(); } catch (e) { toast(e.message, false); } }
+async function saveRep(i, rate, payType) {
+  const r = reps[i]; if (!r) return;
+  if (rate !== null) r.rate = Number(rate); if (payType !== null) r.payType = payType;
+  try { await call('updateRep', { name: r.name, rate: r.rate, payType: r.payType }); showSavedCenter('المندوب: ' + r.name); } catch (e) { toast(e.message, false); }
+}
+async function delRep(name) { try { await call('deleteRep', { name }); toast('تم الحذف', true); loadReps(); } catch (e) { toast(e.message, false); } }
+async function loadRecs() { try { recs = (await call('getReceivers')) || []; renderRecs(); } catch (e) { toast(e.message, false); } }
+function renderRecs() { if (!recs.length) { $('recTags').innerHTML = '<span class="muted">مفيش مستلمين</span>'; return; } $('recTags').innerHTML = recs.map(n => `<span class="tag">${esc(n)}<button type="button" onclick="delRec('${esc(n)}')">✕</button></span>`).join(''); }
+async function addRec() { const name = $('recName').value.trim(); if (!name) return toast('اكتب اسم المستلم', false); const btn = $('bAddRec'); btn.disabled = true; try { await call('addReceiver', { name }); $('recName').value = ''; showSavedCenter('تمت إضافة: ' + name); loadRecs(); } catch (e) { toast(e.message, false); } finally { btn.disabled = false; } }
+async function delRec(name) { try { await call('deleteReceiver', { name }); toast('تم الحذف', true); loadRecs(); } catch (e) { toast(e.message, false); } }
+function reloadAll() { loadReps(); loadRecs(); }
 
 (function init() {
   const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const theme = dark ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', theme);
-  paintThemeBtn(theme);
+  document.documentElement.setAttribute('data-theme', theme); paintThemeBtn(theme);
   if (!initAuth()) return;
-  loadReps(); loadRecvs();
+  renderAddPayDD(); reloadAll();
 })();
 </script>
-
 <script>
 (function setupMobileNav(){
   const hdr = document.querySelector('header'), side = document.querySelector('.side');
