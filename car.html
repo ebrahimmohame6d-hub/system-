@@ -12,309 +12,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
-<style>
-@keyframes cardRise{
-  from{opacity:0;transform:translateY(14px) scale(.985)}
-  to{opacity:1;transform:translateY(0) scale(1)}
-}
-
-@keyframes carRowIn{
-  from{opacity:0;transform:translateX(8px)}
-  to{opacity:1;transform:translateX(0)}
-}
-
-@keyframes todayGlow{
-  0%,100%{box-shadow:inset 0 0 0 1px rgba(249,115,22,.45)}
-  50%{box-shadow:inset 0 0 0 2px rgba(249,115,22,.8)}
-}
-
-main.content .card{
-  animation:cardRise .42s cubic-bezier(.22,1,.36,1) both;
-}
-
-@media(min-width:761px){
-  .wrap{max-width:1360px}
-  main.content{max-width:none;width:100%}
-}
-
-.car-bar{
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-}
-
-.car-bar-top{
-  display:flex;
-  gap:8px;
-  align-items:center;
-  flex-wrap:wrap;
-}
-
-.car-bar-top input[type="month"]{
-  flex:1;
-  min-width:160px;
-  text-align:center;
-  font-weight:800;
-  color-scheme:light;
-}
-
-[data-theme="dark"] .car-bar-top input[type="month"]{
-  color-scheme:dark;
-}
-
-.car-meta-row{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  flex-wrap:wrap;
-}
-
-#mLabel{
-  font-weight:900;
-  font-size:16px;
-  color:var(--navy2);
-}
-
-[data-theme="dark"] #mLabel{
-  color:#facc15;
-}
-
-.car-stats{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:10px;
-}
-
-.car-wrap{
-  position:relative;
-  border-radius:14px;
-  border:1px solid var(--line);
-  background:var(--surface);
-  max-height:66vh;
-  overflow:auto;
-  -webkit-overflow-scrolling:touch;
-}
-
-table.car-tbl{
-  width:100%;
-  min-width:640px;
-  border-collapse:separate;
-  border-spacing:0;
-  font-size:13px;
-}
-
-table.car-tbl thead th{
-  position:sticky;
-  top:0;
-  z-index:20;
-  background:var(--navy2);
-  color:#fff;
-  padding:10px 6px;
-  font-weight:900;
-  font-size:12.5px;
-  border-bottom:2px solid rgba(255,255,255,.15);
-}
-
-table.car-tbl tbody tr{
-  animation:carRowIn .28s ease both;
-  animation-delay:calc(min(var(--r,0), 15) * 18ms);
-  transition:background .2s ease;
-}
-
-table.car-tbl tbody tr:hover td{
-  background:rgba(245,158,11,.06);
-}
-
-table.car-tbl tbody tr.has-in td{
-  background:rgba(22,163,74,.05);
-}
-
-table.car-tbl tbody tr.has-out td{
-  background:rgba(220,38,38,.05);
-}
-
-table.car-tbl tbody tr.today-row td{
-  background:rgba(249,115,22,.11);
-}
-
-table.car-tbl tbody tr.today-row td:first-child{
-  animation:todayGlow 2.2s ease-in-out infinite;
-}
-
-table.car-tbl td{
-  padding:6px;
-  border-top:1px solid var(--line);
-  vertical-align:middle;
-  text-align:center;
-}
-
-table.car-tbl tfoot td{
-  position:sticky;
-  bottom:0;
-  z-index:18;
-  background:var(--surface2);
-  border-top:2px solid var(--line);
-  padding:10px 6px;
-  font-weight:900;
-  font-size:13px;
-}
-
-.day-cell{
-  text-align:right !important;
-  padding-inline:8px !important;
-  white-space:nowrap;
-}
-
-.day-dm{
-  font-family:Consolas,'Courier New',monospace;
-  font-weight:900;
-  font-size:13px;
-  color:var(--ink);
-}
-
-.day-wd{
-  display:block;
-  font-size:11px;
-  font-weight:700;
-  color:var(--muted);
-}
-
-.today-star{
-  display:inline-block;
-  margin-inline-start:4px;
-  padding:1px 6px;
-  border-radius:999px;
-  background:#f97316;
-  color:#fff;
-  font-size:10px;
-  font-weight:900;
-}
-
-.c-inp{
-  padding:7px 6px;
-  border-radius:10px;
-  text-align:center;
-  font-family:Consolas,'Courier New',monospace;
-  font-size:13.5px;
-  font-weight:800;
-  transition:border-color .2s, background .2s, transform .15s, box-shadow .2s;
-}
-
-.c-inp:focus{
-  transform:scale(1.03);
-}
-
-.c-in.filled{
-  border-color:rgba(22,163,74,.5);
-  background:rgba(220,252,231,.55);
-  color:#15803d;
-}
-
-[data-theme="dark"] .c-in.filled{
-  background:rgba(20,83,45,.42);
-  color:#86efac;
-}
-
-.c-out.filled{
-  border-color:rgba(220,38,38,.5);
-  background:rgba(254,226,226,.62);
-  color:#b91c1c;
-}
-
-[data-theme="dark"] .c-out.filled{
-  background:rgba(153,27,27,.42);
-  color:#fca5a5;
-}
-
-.c-note{
-  padding:7px 9px;
-  border-radius:10px;
-  font-size:13px;
-  font-weight:700;
-  text-align:right;
-}
-
-.c-note.needs-note{
-  border-color:rgba(245,158,11,.75);
-  background:rgba(254,243,199,.5);
-}
-
-[data-theme="dark"] .c-note.needs-note{
-  background:rgba(120,53,15,.35);
-}
-
-.run-bal{
-  font-family:Consolas,'Courier New',monospace;
-  font-weight:900;
-  font-size:13px;
-  padding:4px 8px;
-  border-radius:999px;
-  display:inline-block;
-  min-width:54px;
-}
-
-.run-bal.pos{background:rgba(22,163,74,.14);color:#15803d}
-.run-bal.zero{background:rgba(100,116,139,.14);color:var(--muted)}
-.run-bal.neg{background:rgba(220,38,38,.14);color:#b91c1c}
-.run-bal.empty{color:var(--muted);font-weight:700}
-
-[data-theme="dark"] .run-bal.pos{color:#4ade80}
-[data-theme="dark"] .run-bal.neg{color:#fca5a5}
-
-.bot-totals{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:10px;
-}
-
-.bot-box{
-  padding:12px 14px;
-  border-radius:14px;
-  border:1px solid var(--line);
-  background:var(--surface2);
-  display:flex;
-  flex-direction:column;
-  gap:4px;
-  text-align:center;
-  transition:transform .2s ease;
-}
-
-.bot-box:hover{transform:translateY(-2px)}
-
-.bot-box span{
-  font-size:13px;
-  font-weight:800;
-  color:var(--muted);
-}
-
-.bot-box b{
-  font-size:21px;
-  font-weight:900;
-  font-family:Consolas,'Courier New',monospace;
-}
-
-.bot-box.in b{color:#15803d}
-.bot-box.out b{color:#b91c1c}
-.bot-box.net b{color:var(--navy2)}
-.bot-box.net.neg b{color:#b91c1c}
-
-[data-theme="dark"] .bot-box.in b{color:#4ade80}
-[data-theme="dark"] .bot-box.out b{color:#fca5a5}
-[data-theme="dark"] .bot-box.net b{color:#facc15}
-[data-theme="dark"] .bot-box.net.neg b{color:#fca5a5}
-
-@media(max-width:760px){
-  .card{padding:12px}
-  .car-bar-top{display:grid;grid-template-columns:auto 1fr auto;gap:6px}
-  .car-bar-top .navbtn{padding:10px 10px;font-size:12.5px}
-  .car-bar-top input[type="month"]{min-width:0;padding:9px 6px;font-size:13px}
-  .car-stats{grid-template-columns:1fr 1fr}
-  .car-stats .stat:last-child{grid-column:1 / -1}
-  .bot-totals{grid-template-columns:1fr}
-  .car-wrap{max-height:68vh}
-}
-</style>
 </head>
 <body>
 
@@ -335,169 +32,97 @@ table.car-tbl tfoot td{
     <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
     <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
+    <a class="nav-item" href="loans.html"><span class="ni">💳</span><span>سلف</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
     <a class="nav-item on" href="car.html"><span class="ni">🚗</span><span>car</span></a>
-    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
+    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span><span class="nav-badge" id="usersNavBadge" style="display:none">0</span></a>
   </aside>
 
   <main class="content">
-    <div class="card car-bar">
-      <div class="car-bar-top">
-        <button type="button" class="navbtn" onclick="shiftMonth(1)">‹ الشهر التالي</button>
-        <input type="month" id="carMonth" onchange="goMonth(this.value)">
-        <button type="button" class="navbtn" onclick="shiftMonth(-1)">الشهر السابق ›</button>
+    <div class="card">
+      <div class="stats">
+        <div class="stat s-cash">إجمالي الإيرادات (+)<b id="carIn">0</b></div>
+        <div class="stat s-voda">إجمالي المصاريف (-)<b id="carOut">0</b></div>
+        <div class="stat s-all">صافي حساب العربية<b id="carNet">0</b></div>
       </div>
-      <div id="savedMonthsWrap"></div>
-      <div class="car-meta-row">
+    </div>
+
+    <div class="card">
+      <h2 class="sec">إضافة حركة للعربية</h2>
+      <div class="grid">
         <div>
-          <div id="mLabel"></div>
-          <div id="mStatus" class="muted" style="font-size:12.5px">جاري التحميل...</div>
+          <label>نوع الحركة</label>
+          <select id="carType">
+            <option value="out">مصروف (بنزين / صيانة / زيت) (-)</option>
+            <option value="in">إيراد / دخل العربية (+)</option>
+          </select>
         </div>
-        <button type="button" class="btn" id="btnSaveTop" onclick="saveCarMonth()">💾 حفظ</button>
+        <div><label>المبلغ</label><input type="number" id="carAmt" min="1" step="any"></div>
+        <div><label>التاريخ</label><input type="date" id="carDate"></div>
+        <div><label>التفاصيل</label><input type="text" id="carNote" placeholder="مثال: تفويلة بنزين"></div>
       </div>
+      <button type="button" class="btn full" onclick="addCarItem()">+ تسجيل</button>
     </div>
 
     <div class="card">
-      <div class="car-stats">
-        <div class="stat s-cash">💵 إجمالي الداخل<b id="topIn">0</b></div>
-        <div class="stat s-voda">⛽ إجمالي الخارج<b id="topOut">0</b></div>
-        <div class="stat s-all">💰 الرصيد المتبقي<b id="topNet">0</b></div>
+      <h2 class="sec">سجل العربية</h2>
+      <div class="tbl-box">
+        <div class="tscroll">
+          <table>
+            <thead><tr><th>النوع</th><th>المبلغ</th><th>التاريخ</th><th>التفاصيل</th><th></th></tr></thead>
+            <tbody id="carBody"><tr><td colspan="5" class="muted">جاري التحميل...</td></tr></tbody>
+          </table>
+        </div>
       </div>
-    </div>
-
-    <div class="card" style="padding:10px">
-      <div class="car-wrap">
-        <table class="car-tbl" id="carTable"></table>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2 class="sec">إجمالي الشهر</h2>
-      <div class="bot-totals">
-        <div class="bot-box in"><span>إجمالي اللي داخل</span><b id="botIn">0</b></div>
-        <div class="bot-box out"><span>إجمالي اللي خارج</span><b id="botOut">0</b></div>
-        <div class="bot-box net" id="botNetBox"><span>المتبقي (الداخل - الخارج)</span><b id="botNet">0</b></div>
-      </div>
-    </div>
-
-    <div class="savebar">
-      <button type="button" id="btnSaveBottom" onclick="saveCarMonth()">💾 حفظ حساب الشهر</button>
     </div>
   </main>
 </div>
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
-const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-const AR_DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-
 const $ = id => document.getElementById(id);
-
-let curMonth = '';
-let monthData = {}; // { "01": { inAmt: "100", outAmt: "", note: "" }, ... }
-let savedMonthsList = [];
-let dirty = false;
-
-document.addEventListener('wheel', () => {
-  if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur();
-}, { passive: true });
+let carItems = [];
 
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
     const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
     const qs = new URLSearchParams({ ...params, action, callback: cbName });
     const script = document.createElement('script');
-    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال، جرب تاني')); }, 20000);
+    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال')); }, 20000);
     function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
-    window[cbName] = res => {
-      cleanup();
-      if (res && res.ok) resolve(res.data);
-      else reject(new Error((res && res.error) || 'حصل خطأ'));
-    };
-    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر، اتأكد من اللينك والنشر')); };
+    window[cbName] = res => { cleanup(); if (res && res.ok) resolve(res.data); else reject(new Error((res && res.error) || 'حصل خطأ')); };
+    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر')); };
     script.src = API_URL + '?' + qs.toString();
     document.body.appendChild(script);
   });
 }
 
 function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
-function pad2(n) { return String(n).padStart(2, '0'); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function todayISO() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-
-function sanitizeDecimal(v) {
-  let s = String(v == null ? '' : v)
-    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-    .replace(/٫/g, '.')
-    .replace(/[^0-9.]/g, '');
-  const dot = s.indexOf('.');
-  if (dot !== -1) s = s.slice(0, dot + 1) + s.slice(dot + 1).replace(/\./g, '');
-  return s;
-}
-
-function numVal(v) {
-  const n = parseFloat(sanitizeDecimal(v));
-  return isFinite(n) ? n : 0;
-}
-
-function currentMonthISO() {
-  const d = new Date();
-  return d.getFullYear() + '-' + pad2(d.getMonth() + 1);
-}
-
-function addMonths(ym, delta) {
-  const [y, m] = ym.split('-').map(Number);
-  const d = new Date(y, m - 1 + delta, 1);
-  return d.getFullYear() + '-' + pad2(d.getMonth() + 1);
-}
-
-function daysInMonth(ym) {
-  const [y, m] = ym.split('-').map(Number);
-  return new Date(y, m, 0).getDate();
-}
-
-function monthLabel(ym) {
-  const m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
-  if (!m) return ym;
-  const idx = Number(m[2]) - 1;
-  return (AR_MONTHS[idx] || m[2]) + ' ' + m[1];
-}
-
-function toast(text, ok) {
-  const t = document.createElement('div');
-  t.className = 'toast ' + (ok ? 'ok' : 'err');
-  t.textContent = text;
-  $('toasts').appendChild(t);
-  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3500);
-}
-
-function showSavedCenter(sub = '') {
-  document.querySelectorAll('.center-save-wrap').forEach(el => el.remove());
-  const wrap = document.createElement('div');
-  wrap.className = 'center-save-wrap';
-  wrap.innerHTML = `<div class="center-save-box">
-    <div class="center-save-ico">✓</div>
-    <div class="center-save-title">تم الحفظ</div>
-    ${sub ? `<div class="center-save-sub">${esc(sub)}</div>` : ''}
-  </div>`;
-  document.body.appendChild(wrap);
-  const box = wrap.firstElementChild;
-  setTimeout(() => {
-    box.classList.add('out');
-    setTimeout(() => wrap.remove(), 300);
-  }, 1500);
-}
-
+function dmy(iso) { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
+function toast(text, ok) { const t = document.createElement('div'); t.className = 'toast ' + (ok ? 'ok' : 'err'); t.textContent = text; $('toasts').appendChild(t); setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000); }
+function showSavedCenter(sub = '') { document.querySelectorAll('.center-save-wrap').forEach(el => el.remove()); const wrap = document.createElement('div'); wrap.className = 'center-save-wrap'; wrap.innerHTML = `<div class="center-save-box"><div class="center-save-ico">✓</div><div class="center-save-title">تم الحفظ</div>${sub ? `<div class="center-save-sub">${esc(sub)}</div>` : ''}</div>`; document.body.appendChild(wrap); const box = wrap.firstElementChild; setTimeout(() => { box.classList.add('out'); setTimeout(() => wrap.remove(), 300); }, 1500); }
 function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
-function toggleTheme(btn) {
-  const cur = document.documentElement.getAttribute('data-theme');
-  const next = cur === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  paintThemeBtn(next);
-  if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
-}
+function toggleTheme(btn) { const cur = document.documentElement.getAttribute('data-theme'); const next = cur === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); paintThemeBtn(next); if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); } }
 
-const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#f3f5f9"/><polygon points="0,0 108,0 0,68" fill="#0b1f5e"/><polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/><polygon points="200,200 92,200 200,132" fill="#0b1f5e"/><polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/><g transform="translate(0, 4)"><polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/><polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/><polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/><polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/><polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/><polygon points="147,50 167,44 167,62 147,68" fill="#081747"/><polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/><polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/><polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/><polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/><polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/><polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/><text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text><text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text><polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/></g></svg>`;
+function enforcePagePermissions(u) {
+  const isFull = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim' || u.allAccess === true;
+  if (isFull) {
+    call('getPendingCount').then(cnt => {
+      const b = $('usersNavBadge');
+      if (b && cnt > 0) { b.textContent = cnt; b.style.display = 'inline-flex'; }
+    }).catch(() => {});
+    return true;
+  }
+  const allowed = ['profit.html', 'capital.html', 'car.html'];
+  document.querySelectorAll('.side .nav-item').forEach(a => {
+    if (!allowed.includes(a.getAttribute('href'))) a.style.display = 'none';
+  });
+  return true;
+}
 
 function initAuth() {
   localStorage.removeItem('ektisah_user');
@@ -505,11 +130,12 @@ function initAuth() {
   if (raw) {
     try {
       const u = JSON.parse(raw);
-      const isAdmin = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      if (!enforcePagePermissions(u)) return false;
+      const isFull = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim' || u.allAccess === true;
       const box = $('hdrActions');
       const pill = document.createElement('div');
       pill.className = 'user-pill';
-      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdmin ? `<span class="admin-tag">Admin</span>` : '');
+      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isFull ? `<span class="admin-tag">Admin</span>` : '');
       const out = document.createElement('button');
       out.className = 'hbtn'; out.textContent = 'خروج';
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
@@ -517,370 +143,52 @@ function initAuth() {
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
-  let savedCreds = { username: '', password: '' };
-  try { const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}'); if (sc.username) savedCreds = sc; } catch (e) {}
-  const ov = document.createElement('div');
-  ov.id = 'authOverlay';
-  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form></div>`;
-  document.body.appendChild(ov);
-  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
-  $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fLogin').style.display = 'block'; };
-  $('fLogin').onsubmit = async e => {
-    e.preventDefault();
-    const username = $('lUser').value.trim(), password = $('lPass').value.trim();
-    const btn = $('bLogin'); btn.disabled = true; btn.textContent = 'جاري الدخول...';
-    try {
-      const user = await call('login', { username, password });
-      localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
-      sessionStorage.setItem('ektisah_user', JSON.stringify(user));
-      location.reload();
-    } catch (err) { toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
-  };
-  $('fReg').onsubmit = async e => {
-    e.preventDefault();
-    const phone = $('rPhone').value.trim(), password = $('rPass').value.trim();
-    if (!/^01\d{9}$/.test(phone)) return toast('رقم الهاتف لازم يبدأ بـ 01 ويكون 11 رقم', false);
-    const btn = $('bReg'); btn.disabled = true;
-    try {
-      await call('register', { name: $('rName').value.trim(), phone, password });
-      localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
-      toast('تم إنشاء الحساب! في انتظار تفعيل الأدمن', true);
-      $('fReg').reset(); $('toLogin').click(); $('lUser').value = phone; $('lPass').value = password;
-    } catch (err) { toast(err.message, false); } finally { btn.disabled = false; }
-  };
+  location.replace('index.html');
   return false;
 }
 
-// ---------- دروب داون الشهور المحفوظة ----------
-function renderSavedMonths() {
-  const opts = [{ v: '', l: '-- شهور محفوظة قبل كده --' }]
-    .concat(savedMonthsList.map(m => ({ v: m, l: monthLabel(m) })));
-  const cur = savedMonthsList.includes(curMonth) ? opts.find(o => o.v === curMonth) : null;
-  $('savedMonthsWrap').innerHTML = `<div class="dd${cur ? '' : ' empty'}" id="savedMonthsDD" data-value="${esc(cur ? cur.v : '')}">
-    <button type="button" class="dd-btn"><span class="dd-label">${esc(cur ? cur.l : '-- شهور محفوظة قبل كده --')}</span><span class="dd-chev">▾</span></button>
-    <div class="dd-menu">${opts.map((o, k) =>
-      `<div class="dd-item${cur && o.v === cur.v ? ' sel' : ''}${o.v === '' ? ' placeholder' : ''}" data-v="${esc(o.v)}" style="--k:${k}"><span class="dd-t">${esc(o.l)}</span></div>`
-    ).join('')}</div>
-  </div>`;
+function renderCar() {
+  let totIn = 0, totOut = 0;
+  carItems.forEach(x => { if (x.type === 'in') totIn += Number(x.amount) || 0; else totOut += Number(x.amount) || 0; });
+  $('carIn').textContent = fmt(totIn);
+  $('carOut').textContent = fmt(totOut);
+  $('carNet').textContent = fmt(totIn - totOut);
+
+  if (!carItems.length) { $('carBody').innerHTML = '<tr><td colspan="5" class="muted">مفيش حركات مسجلة</td></tr>'; return; }
+  $('carBody').innerHTML = carItems.map((x, i) => `<tr>
+    <td>${x.type === 'in' ? '<span class="pill pos">إيراد (+)</span>' : '<span class="pill neg">مصروف (-)</span>'}</td>
+    <td class="amt">${fmt(x.amount)}</td>
+    <td>${dmy(x.date)}</td>
+    <td class="name">${esc(x.note || '—')}</td>
+    <td><button type="button" class="del" onclick="delCarItem(${i})">✕</button></td>
+  </tr>`).join('');
 }
 
-document.addEventListener('click', e => {
-  const item = e.target.closest('#savedMonthsDD .dd-item');
-  if (item) {
-    const v = item.dataset.v;
-    $('savedMonthsDD').classList.remove('open');
-    if (v) goMonth(v);
-    return;
-  }
-  const btn = e.target.closest('#savedMonthsDD .dd-btn');
-  if (btn) {
-    $('savedMonthsDD').classList.toggle('open');
-    return;
-  }
-  const dd = $('savedMonthsDD');
-  if (dd) dd.classList.remove('open');
-});
-
-function dayObj(k) {
-  if (!monthData[k]) monthData[k] = { inAmt: '', outAmt: '', note: '' };
-  return monthData[k];
+async function addCarItem() {
+  const type = $('carType').value, amount = Number($('carAmt').value) || 0, date = $('carDate').value || todayISO(), note = $('carNote').value.trim();
+  if (amount <= 0) return toast('اكتب المبلغ', false);
+  carItems.unshift({ type, amount, date, note });
+  $('carAmt').value = ''; $('carNote').value = '';
+  renderCar();
+  try { await call('setKV', { key: 'car_items', value: JSON.stringify(carItems) }); showSavedCenter(); } catch (e) { toast(e.message, false); }
 }
 
-function renderTable() {
-  const [y, m] = curMonth.split('-').map(Number);
-  const count = daysInMonth(curMonth);
-  const now = new Date();
-  const isCurMonth = now.getFullYear() === y && (now.getMonth() + 1) === m;
-  const todayDay = now.getDate();
-
-  let running = 0;
-  let rowsHtml = '';
-
-  for (let d = 1; d <= count; d++) {
-    const k = pad2(d);
-    const entry = monthData[k] || { inAmt: '', outAmt: '', note: '' };
-    const inVal = numVal(entry.inAmt);
-    const outVal = numVal(entry.outAmt);
-    const hasActivity = inVal > 0 || outVal > 0 || String(entry.note || '').trim() !== '';
-    running += (inVal - outVal);
-
-    const dt = new Date(y, m - 1, d);
-    const wd = AR_DAYS[dt.getDay()];
-    const isToday = isCurMonth && d === todayDay;
-
-    const rowCls = [
-      isToday ? 'today-row' : '',
-      inVal > 0 && outVal === 0 ? 'has-in' : '',
-      outVal > 0 ? 'has-out' : ''
-    ].filter(Boolean).join(' ');
-
-    const runText = hasActivity ? fmt(running) : '—';
-    const runCls = !hasActivity ? 'empty' : (running > 0 ? 'pos' : (running < 0 ? 'neg' : 'zero'));
-
-    rowsHtml += `<tr class="${rowCls}" data-day="${k}" style="--r:${d - 1}">
-      <td class="day-cell">
-        <span class="day-dm">${k}/${pad2(m)}</span>${isToday ? '<span class="today-star">اليوم</span>' : ''}
-        <span class="day-wd">${wd}</span>
-      </td>
-      <td><input type="text" inputmode="decimal" class="c-inp c-in${inVal > 0 ? ' filled' : ''}" data-field="inAmt" data-d="${k}" value="${esc(entry.inAmt)}" placeholder="0"></td>
-      <td><input type="text" inputmode="decimal" class="c-inp c-out${outVal > 0 ? ' filled' : ''}" data-field="outAmt" data-d="${k}" value="${esc(entry.outAmt)}" placeholder="0"></td>
-      <td><span class="run-bal ${runCls}" data-run="${k}">${runText}</span></td>
-      <td><input type="text" class="c-note${outVal > 0 && !String(entry.note || '').trim() ? ' needs-note' : ''}" data-field="note" data-d="${k}" value="${esc(entry.note)}" placeholder="اتصرفت في إيه؟"></td>
-    </tr>`;
-  }
-
-  $('carTable').innerHTML = `
-    <colgroup>
-      <col style="width:94px">
-      <col style="width:105px">
-      <col style="width:105px">
-      <col style="width:92px">
-      <col style="min-width:190px">
-    </colgroup>
-    <thead>
-      <tr>
-        <th>اليوم</th>
-        <th>داخل (+)</th>
-        <th>خارج (-)</th>
-        <th>الرصيد</th>
-        <th>الخارج اتصرف في إيه</th>
-      </tr>
-    </thead>
-    <tbody>${rowsHtml}</tbody>
-    <tfoot>
-      <tr>
-        <td class="day-cell">الإجمالي</td>
-        <td><span id="ftIn" style="color:#16a34a">0</span></td>
-        <td><span id="ftOut" style="color:#dc2626">0</span></td>
-        <td><span id="ftNet">0</span></td>
-        <td><span id="ftInfo" class="muted" style="font-size:12px"></span></td>
-      </tr>
-    </tfoot>`;
-
-  updateTotalsAndRunning();
+async function delCarItem(i) {
+  carItems.splice(i, 1);
+  renderCar();
+  try { await call('setKV', { key: 'car_items', value: JSON.stringify(carItems) }); toast('تم الحذف', true); } catch (e) { toast(e.message, false); }
 }
-
-function updateTotalsAndRunning() {
-  const count = daysInMonth(curMonth);
-  let totIn = 0, totOut = 0, running = 0, activeDays = 0;
-
-  for (let d = 1; d <= count; d++) {
-    const k = pad2(d);
-    const entry = monthData[k] || { inAmt: '', outAmt: '', note: '' };
-    const inVal = numVal(entry.inAmt);
-    const outVal = numVal(entry.outAmt);
-    const hasNote = String(entry.note || '').trim() !== '';
-    const hasActivity = inVal > 0 || outVal > 0 || hasNote;
-
-    totIn += inVal;
-    totOut += outVal;
-    running += (inVal - outVal);
-    if (inVal > 0 || outVal > 0) activeDays++;
-
-    const tr = $('carTable').querySelector(`tr[data-day="${k}"]`);
-    if (tr) {
-      const isToday = tr.classList.contains('today-row');
-      tr.className = [
-        isToday ? 'today-row' : '',
-        inVal > 0 && outVal === 0 ? 'has-in' : '',
-        outVal > 0 ? 'has-out' : ''
-      ].filter(Boolean).join(' ');
-
-      const inInp = tr.querySelector('[data-field="inAmt"]');
-      const outInp = tr.querySelector('[data-field="outAmt"]');
-      const noteInp = tr.querySelector('[data-field="note"]');
-      const runEl = tr.querySelector(`[data-run="${k}"]`);
-
-      if (inInp) inInp.classList.toggle('filled', inVal > 0);
-      if (outInp) outInp.classList.toggle('filled', outVal > 0);
-      if (noteInp) noteInp.classList.toggle('needs-note', outVal > 0 && !hasNote);
-      if (runEl) {
-        runEl.textContent = hasActivity ? fmt(running) : '—';
-        runEl.className = 'run-bal ' + (!hasActivity ? 'empty' : (running > 0 ? 'pos' : (running < 0 ? 'neg' : 'zero')));
-      }
-    }
-  }
-
-  const net = totIn - totOut;
-  $('topIn').textContent = fmt(totIn);
-  $('topOut').textContent = fmt(totOut);
-  $('topNet').textContent = fmt(net);
-
-  $('botIn').textContent = fmt(totIn);
-  $('botOut').textContent = fmt(totOut);
-  $('botNet').textContent = fmt(net);
-  $('botNetBox').className = 'bot-box net' + (net < 0 ? ' neg' : '');
-
-  if ($('ftIn')) $('ftIn').textContent = fmt(totIn);
-  if ($('ftOut')) $('ftOut').textContent = fmt(totOut);
-  if ($('ftNet')) {
-    $('ftNet').textContent = fmt(net);
-    $('ftNet').style.color = net < 0 ? '#dc2626' : '#16a34a';
-  }
-  if ($('ftInfo')) $('ftInfo').textContent = activeDays ? `${activeDays} يوم مسجل` : 'لسه مفيش حركات';
-}
-
-$('carTable').addEventListener('input', e => {
-  const t = e.target;
-  const k = t.dataset.d;
-  const field = t.dataset.field;
-  if (!k || !field) return;
-
-  const entry = dayObj(k);
-  if (field === 'inAmt' || field === 'outAmt') {
-    const v = sanitizeDecimal(t.value);
-    if (v !== t.value) t.value = v;
-    entry[field] = v;
-  } else {
-    entry[field] = t.value;
-  }
-
-  dirty = true;
-  $('mStatus').textContent = 'فيه تعديلات مش متحفوظة';
-  updateTotalsAndRunning();
-});
-
-async function refreshMonthsList() {
-  try {
-    savedMonthsList = (await call('listCarMonths')) || [];
-    renderSavedMonths();
-  } catch (e) {}
-}
-
-async function loadMonth() {
-  const target = curMonth;
-  $('mLabel').textContent = 'حساب شهر ' + monthLabel(target);
-  $('mStatus').textContent = 'جاري التحميل...';
-  monthData = {};
-  try {
-    const d = await call('getCarMonth', { month: target });
-    if (target !== curMonth) return;
-    if (d && typeof d === 'object' && Object.keys(d).length) {
-      Object.keys(d).forEach(k => {
-        const it = d[k] || {};
-        monthData[k] = {
-          inAmt: it.inAmt != null && it.inAmt !== '' ? String(it.inAmt) : '',
-          outAmt: it.outAmt != null && it.outAmt !== '' ? String(it.outAmt) : '',
-          note: String(it.note || '')
-        };
-      });
-      $('mStatus').textContent = 'الشهر ده محفوظ، تقدر تعدل وتحفظ';
-    } else {
-      $('mStatus').textContent = 'مفيش بيانات محفوظة للشهر ده لسه';
-    }
-  } catch (e) {
-    if (target !== curMonth) return;
-    $('mStatus').textContent = '';
-    toast(e.message, false);
-  }
-  dirty = false;
-  renderTable();
-}
-
-function goMonth(ym) {
-  if (!/^\d{4}-\d{2}$/.test(String(ym || '').trim())) return;
-  if (dirty && !confirm('فيه تعديلات في الشهر ده مش متحفوظة، متأكد إنك عايز تغير الشهر؟')) {
-    $('carMonth').value = curMonth;
-    renderSavedMonths();
-    return;
-  }
-  curMonth = ym;
-  $('carMonth').value = ym;
-  renderSavedMonths();
-  loadMonth();
-}
-
-function shiftMonth(delta) {
-  goMonth(addMonths(curMonth || currentMonthISO(), delta));
-}
-
-async function saveCarMonth() {
-  if (!curMonth) return toast('اختار الشهر الأول', false);
-
-  const clean = {};
-  Object.keys(monthData).forEach(k => {
-    const it = monthData[k];
-    const inStr = sanitizeDecimal(it.inAmt);
-    const outStr = sanitizeDecimal(it.outAmt);
-    const noteStr = String(it.note || '').trim();
-    if (numVal(inStr) > 0 || numVal(outStr) > 0 || noteStr !== '') {
-      clean[k] = {
-        inAmt: inStr ? numVal(inStr) : '',
-        outAmt: outStr ? numVal(outStr) : '',
-        note: noteStr
-      };
-    }
-  });
-
-  const btns = [$('btnSaveTop'), $('btnSaveBottom')];
-  btns.forEach(b => { b.disabled = true; });
-  $('btnSaveBottom').textContent = 'جاري الحفظ...';
-
-  try {
-    // تقسيم الحفظ على دفعات لو البيانات طويلة عشان رابط GET
-    const keys = Object.keys(clean);
-    const chunks = [];
-    let curChunk = {};
-
-    keys.forEach(k => {
-      curChunk[k] = clean[k];
-      if (encodeURIComponent(JSON.stringify(curChunk)).length > 1600) {
-        delete curChunk[k];
-        if (Object.keys(curChunk).length) chunks.push(curChunk);
-        curChunk = { [k]: clean[k] };
-      }
-    });
-    chunks.push(curChunk);
-
-    for (let i = 0; i < chunks.length; i++) {
-      await call('saveCarMonth', {
-        month: curMonth,
-        mode: i === 0 ? 'replace' : 'merge',
-        data: JSON.stringify(chunks[i])
-      });
-    }
-
-    dirty = false;
-    $('mStatus').textContent = 'تم حفظ الشهر بنجاح';
-    showSavedCenter('حساب شهر ' + monthLabel(curMonth));
-    await refreshMonthsList();
-  } catch (e) {
-    toast(e.message, false);
-  } finally {
-    btns.forEach(b => { b.disabled = false; });
-    $('btnSaveBottom').textContent = '💾 حفظ حساب الشهر';
-  }
-}
-
-document.querySelectorAll('.side a.nav-item').forEach(a => {
-  a.addEventListener('click', e => {
-    if (dirty && !confirm('فيه تعديلات مش متحفوظة.\nتحب تخرج من غير ما تحفظ؟')) {
-      e.preventDefault();
-    } else {
-      dirty = false;
-    }
-  });
-});
-
-window.addEventListener('beforeunload', e => {
-  if (dirty) { e.preventDefault(); e.returnValue = ''; }
-});
 
 (async function init() {
   const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const theme = dark ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', theme);
-  paintThemeBtn(theme);
+  document.documentElement.setAttribute('data-theme', theme); paintThemeBtn(theme);
   if (!initAuth()) return;
-
-  curMonth = currentMonthISO();
-  $('carMonth').value = curMonth;
-  renderSavedMonths();
-  refreshMonthsList();
-  loadMonth();
+  $('carDate').value = todayISO();
+  try { const data = await call('getKV', { key: 'car_items' }); if (Array.isArray(data)) carItems = data; } catch (e) {}
+  renderCar();
 })();
 </script>
-
 <script>
 (function setupMobileNav(){
   const hdr = document.querySelector('header'), side = document.querySelector('.side');
