@@ -12,495 +12,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
-<style>
-.cap-hero{
-  position:relative;
-  text-align:center;
-  padding-top:26px;
-  padding-bottom:20px;
-  animation:cardPopIn .45s cubic-bezier(.22,1,.36,1) both;
-}
-
-@keyframes cardPopIn{
-  from{opacity:0;transform:translateY(14px) scale(.985)}
-  to{opacity:1;transform:translateY(0) scale(1)}
-}
-
-@keyframes numBump{
-  0%{transform:scale(.94)}
-  60%{transform:scale(1.04)}
-  100%{transform:scale(1)}
-}
-
-@keyframes editGlow{
-  0%,100%{box-shadow:0 0 0 3px rgba(245,158,11,.14), var(--shadow)}
-  50%{box-shadow:0 0 0 5px rgba(245,158,11,.28), var(--shadow)}
-}
-
-.cap-hero.editing{
-  border-color:#f59e0b;
-  animation:editGlow 2.2s ease-in-out infinite;
-}
-
-/* علامة التعديل فوق خالص على الشمال */
-.cap-top-left{
-  position:absolute;
-  top:14px;
-  left:14px;
-  display:flex;
-  align-items:center;
-  gap:6px;
-  z-index:5;
-}
-
-.cap-edit-btn{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  height:36px;
-  padding:0 12px;
-  border-radius:11px;
-  border:1.5px solid rgba(245,158,11,.45);
-  background:var(--surface2);
-  color:var(--ink);
-  font-family:inherit;
-  font-size:13px;
-  font-weight:800;
-  cursor:pointer;
-  transition:transform .18s, background .2s, border-color .2s, color .2s;
-}
-
-.cap-edit-btn:hover{
-  transform:translateY(-1px);
-  border-color:#f59e0b;
-  background:rgba(245,158,11,.14);
-}
-
-.cap-edit-btn.save{
-  background:linear-gradient(135deg,#2e7d5b,#1f5e43);
-  border-color:transparent;
-  color:#fff;
-}
-
-.cap-edit-btn.save:hover{
-  filter:brightness(1.08);
-  background:linear-gradient(135deg,#2e7d5b,#1f5e43);
-}
-
-.cap-edit-btn.cancel{
-  background:rgba(184,106,106,.14);
-  border-color:rgba(184,106,106,.35);
-  color:#b91c1c;
-}
-
-[data-theme="dark"] .cap-edit-btn.cancel{
-  color:#fca5a5;
-}
-
-.cap-edit-btn.cancel:hover{
-  background:var(--bad);
-  color:#fff;
-}
-
-.cap-kicker{
-  font-size:13.5px;
-  font-weight:800;
-  color:var(--muted);
-  margin-bottom:4px;
-}
-
-/* الرقم في نص الصفحة فوق */
-.cap-big-num{
-  font-family:Consolas,'Courier New',monospace;
-  font-size:clamp(34px,6vw,48px);
-  font-weight:900;
-  line-height:1.15;
-  color:var(--navy2);
-  margin:4px auto 12px;
-  letter-spacing:-.5px;
-  transition:color .25s;
-}
-
-[data-theme="dark"] .cap-big-num{
-  color:#facc15;
-}
-
-.cap-big-num.neg{
-  color:#dc2626;
-}
-
-[data-theme="dark"] .cap-big-num.neg{
-  color:#f87171;
-}
-
-.cap-big-num.zero{
-  color:var(--muted);
-}
-
-.cap-big-num.bump{
-  animation:numBump .28s cubic-bezier(.22,1,.36,1);
-}
-
-.cap-base-wrap{
-  max-width:340px;
-  margin:0 auto 14px;
-}
-
-.cap-base-wrap label{
-  text-align:center;
-  margin-bottom:6px;
-}
-
-.cap-base-row{
-  display:flex;
-  gap:8px;
-  align-items:center;
-  justify-content:center;
-}
-
-.cap-base-row input{
-  text-align:center;
-  font-family:Consolas,'Courier New',monospace;
-  font-size:17px;
-  font-weight:800;
-}
-
-.cap-base-row input.locked{
-  background:var(--surface2);
-  border-style:dashed;
-  opacity:.88;
-  cursor:default;
-  color:var(--ink);
-  -webkit-text-fill-color:var(--ink);
-}
-
-.cap-base-row .btn{
-  flex-shrink:0;
-  padding:11px 16px;
-}
-
-.cap-summary-pills{
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  gap:10px;
-  flex-wrap:wrap;
-}
-
-.cap-chip{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  padding:6px 12px;
-  border-radius:999px;
-  background:var(--surface2);
-  border:1px solid var(--line);
-  font-size:12.5px;
-  font-weight:800;
-  color:var(--muted);
-}
-
-.cap-chip b{
-  font-family:Consolas,'Courier New',monospace;
-  color:var(--ink);
-  font-size:13.5px;
-}
-
-.cap-chip.spent b{
-  color:#b91c1c;
-}
-
-[data-theme="dark"] .cap-chip.spent b{
-  color:#fca5a5;
-}
-
-.edit-banner{
-  display:none;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  margin-bottom:14px;
-  padding:11px 14px;
-  border-radius:14px;
-  background:rgba(245,158,11,.14);
-  border:1.5px solid rgba(245,158,11,.55);
-  font-size:13.5px;
-  font-weight:800;
-  color:var(--ink);
-}
-
-.edit-banner.show{
-  display:flex;
-}
-
-.exp-form-row{
-  display:grid;
-  grid-template-columns:150px 1fr auto;
-  gap:10px;
-  align-items:end;
-}
-
-.exp-form-row input#expAmt{
-  font-family:Consolas,'Courier New',monospace;
-  font-weight:800;
-  text-align:center;
-}
-
-.exp-form-row .btn{
-  padding:11px 20px;
-  min-width:104px;
-}
-
-.exp-preview{
-  margin-top:9px;
-  font-size:13px;
-  font-weight:800;
-  color:var(--navy2);
-  min-height:18px;
-}
-
-[data-theme="dark"] .exp-preview{
-  color:#facc15;
-}
-
-.exp-preview.neg{
-  color:#dc2626;
-}
-
-[data-theme="dark"] .exp-preview.neg{
-  color:#f87171;
-}
-
-.add-card.disabled-in-edit{
-  opacity:.55;
-  pointer-events:none;
-}
-
-/* سجل المصروفات */
-.log-head-row{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  margin-bottom:12px;
-}
-
-.log-head-row .sec{
-  margin:0;
-}
-
-.log-list{
-  display:flex;
-  flex-direction:column;
-  gap:8px;
-}
-
-.log-cols-hdr{
-  display:grid;
-  grid-template-columns:110px 1fr 78px 88px;
-  gap:10px;
-  padding:8px 12px;
-  border-radius:11px;
-  background:var(--surface2);
-  font-size:12.5px;
-  font-weight:800;
-  color:var(--muted);
-  text-align:center;
-}
-
-.log-cols-hdr .col-note{
-  text-align:right;
-}
-
-.log-cols-hdr.editing{
-  grid-template-columns:105px 1fr 76px 90px 40px;
-}
-
-.log-item{
-  display:grid;
-  grid-template-columns:110px 1fr 78px 88px;
-  gap:10px;
-  align-items:center;
-  padding:11px 12px;
-  border-radius:13px;
-  background:var(--surface2);
-  border:1px solid var(--line);
-  animation:rowIn .32s cubic-bezier(.22,1,.36,1) both;
-  animation-delay:calc(var(--i, 0) * 28ms);
-  transition:transform .2s ease, border-color .2s ease, box-shadow .2s ease;
-}
-
-.log-item:hover{
-  transform:translateY(-1px);
-  border-color:rgba(245,158,11,.35);
-  box-shadow:0 6px 14px rgba(11,23,54,.07);
-}
-
-.log-item.editing{
-  grid-template-columns:105px 1fr 76px 90px 40px;
-  background:var(--surface);
-  border-color:rgba(245,158,11,.45);
-}
-
-.log-amt{
-  font-family:Consolas,'Courier New',monospace;
-  font-weight:900;
-  font-size:15px;
-  color:#b91c1c;
-  background:rgba(220,38,38,.1);
-  border-radius:9px;
-  padding:5px 8px;
-  text-align:center;
-}
-
-[data-theme="dark"] .log-amt{
-  color:#fca5a5;
-  background:rgba(220,38,38,.2);
-}
-
-.log-note{
-  font-size:14.5px;
-  font-weight:700;
-  color:var(--ink);
-  word-break:break-word;
-}
-
-.log-dt{
-  font-family:Consolas,'Courier New',monospace;
-  font-size:13px;
-  font-weight:800;
-  color:var(--navy2);
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:9px;
-  padding:4px 6px;
-  text-align:center;
-  white-space:nowrap;
-}
-
-[data-theme="dark"] .log-dt{
-  color:#fde047;
-}
-
-.log-tm{
-  font-size:12.5px;
-  font-weight:800;
-  color:var(--muted);
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:9px;
-  padding:4px 6px;
-  text-align:center;
-  white-space:nowrap;
-  direction:rtl;
-}
-
-.log-item.editing input{
-  padding:7px 8px;
-  font-size:13.5px;
-  border-radius:10px;
-}
-
-.log-item.editing input.e-amt{
-  font-family:Consolas,'Courier New',monospace;
-  font-weight:800;
-  text-align:center;
-}
-
-.log-item.editing input.e-dm,
-.log-item.editing input.e-tm{
-  text-align:center;
-  font-size:12.5px;
-  font-weight:800;
-  padding:7px 4px;
-}
-
-.log-empty{
-  text-align:center;
-  padding:22px 12px;
-  color:var(--muted);
-  font-weight:700;
-  font-size:14px;
-  border:1px dashed var(--line);
-  border-radius:13px;
-}
-
-.mob-field-lbl{
-  display:none;
-  font-size:11px;
-  font-weight:700;
-  color:var(--muted);
-  margin-bottom:3px;
-}
-
-@media(max-width:760px){
-  .cap-hero{
-    padding-top:52px;
-  }
-
-  .cap-top-left{
-    top:10px;
-    left:10px;
-  }
-
-  .cap-edit-btn{
-    height:34px;
-    padding:0 10px;
-    font-size:12px;
-  }
-
-  .exp-form-row{
-    grid-template-columns:1fr;
-  }
-
-  .exp-form-row .btn{
-    width:100%;
-  }
-
-  .log-cols-hdr{
-    display:none;
-  }
-
-  .log-item{
-    grid-template-columns:auto 1fr auto auto;
-    grid-template-areas:
-      "amt spacer dt tm"
-      "note note note note";
-    gap:8px 6px;
-    padding:10px 11px;
-  }
-
-  .log-amt{grid-area:amt;font-size:14px;padding:4px 9px}
-  .log-dt{grid-area:dt;font-size:12px;padding:4px 7px}
-  .log-tm{grid-area:tm;font-size:12px;padding:4px 7px}
-  .log-note{grid-area:note;font-size:14px;padding-top:4px;border-top:1px dashed var(--line)}
-
-  .log-item.editing{
-    grid-template-columns:1fr 1fr;
-    grid-template-areas:none;
-    gap:8px;
-  }
-
-  .mob-field-lbl{
-    display:block;
-  }
-
-  .log-item.editing .e-note-wrap{
-    grid-column:1 / -1;
-  }
-
-  .log-item.editing .e-del-wrap{
-    grid-column:1 / -1;
-    display:flex;
-    justify-content:flex-end;
-  }
-
-  .log-item.editing .e-del-wrap .del{
-    width:100%;
-    height:36px;
-  }
-}
-</style>
 </head>
 <body>
 
@@ -521,181 +32,97 @@
     <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
     <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
+    <a class="nav-item" href="loans.html"><span class="ni">💳</span><span>سلف</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item on" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
     <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
-    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
+    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span><span class="nav-badge" id="usersNavBadge" style="display:none">0</span></a>
   </aside>
 
   <main class="content">
-    <div id="editBanner" class="edit-banner">
-      <span>✏️ وضع التعديل مفتوح — تقدر تعدل رأس المال وكل العمليات</span>
-      <span class="muted" style="font-size:12px">اضغط حفظ لتأكيد التغييرات</span>
-    </div>
-
-    <div class="card cap-hero" id="capHeroCard">
-      <div class="cap-top-left" id="topEditControls">
-        <button type="button" class="cap-edit-btn" id="btnEnterEdit" onclick="enterEditMode()" title="فتح تعديل الصفحة كلها">✏️ <span>تعديل</span></button>
-      </div>
-
-      <div class="cap-kicker">إجمالي رأس المال المتبقي</div>
-      <div class="cap-big-num zero" id="bigRemaining">0</div>
-
-      <div class="cap-base-wrap">
-        <label for="baseCapInp" id="baseCapLabel">مبلغ رأس المال</label>
-        <div class="cap-base-row">
-          <input type="text" inputmode="decimal" id="baseCapInp" placeholder="اكتب مبلغ رأس المال">
-          <button type="button" class="btn" id="btnSaveBase" onclick="saveBaseOnly()">💾 حفظ</button>
-        </div>
-      </div>
-
-      <div class="cap-summary-pills">
-        <div class="cap-chip">الأساسي: <b id="chipBase">0</b></div>
-        <div class="cap-chip spent">المصروف: <b id="chipSpent">0</b></div>
-        <div class="cap-chip">العمليات: <b id="chipCount">0</b></div>
+    <div class="card">
+      <div class="stats">
+        <div class="stat s-cash">إجمالي الإيداعات<b id="capIn">0</b></div>
+        <div class="stat s-voda">إجمالي السحوبات / المصروفات<b id="capOut">0</b></div>
+        <div class="stat s-all">صافي رأس المال الحالي<b id="capNet">0</b></div>
       </div>
     </div>
 
-    <div class="card add-card" id="addExpCard">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">
-        <h2 class="sec" style="margin:0">خصم مصروف من رأس المال</h2>
-        <span class="muted" id="addDisabledHint" style="display:none;font-size:12px">(مقفول أثناء وضع التعديل)</span>
-      </div>
-      <div class="exp-form-row">
+    <div class="card">
+      <h2 class="sec">إضافة حركة رأس مال</h2>
+      <div class="grid">
         <div>
-          <label for="expAmt">المبلغ</label>
-          <input type="text" inputmode="decimal" id="expAmt" placeholder="0">
+          <label>النوع</label>
+          <select id="capType">
+            <option value="in">إيداع / زيادة رأس مال (+)</option>
+            <option value="out">سحب / مصروف من رأس المال (-)</option>
+          </select>
         </div>
-        <div>
-          <label for="expNote">الملاحظات (الفلوس دي اتصرفت في إيه)</label>
-          <input type="text" id="expNote" placeholder="اكتب اتصرفت في إيه...">
-        </div>
-        <button type="button" class="btn" id="btnAddExp" onclick="addExpense()">💾 حفظ</button>
+        <div><label>المبلغ</label><input type="number" id="capAmt" min="1" step="any"></div>
+        <div><label>التاريخ</label><input type="date" id="capDate"></div>
+        <div><label>البيان / السبب</label><input type="text" id="capNote" placeholder="مثال: رأس مال افتتاحي"></div>
       </div>
-      <div class="exp-preview" id="expPreview"></div>
+      <button type="button" class="btn full" onclick="addCapItem()">+ تسجيل الحركة</button>
     </div>
 
-    <div class="card" id="logCard">
-      <div class="log-head-row">
-        <h2 class="sec">سجل المصروفات</h2>
-        <span class="pill" id="logCountPill">0</span>
+    <div class="card">
+      <h2 class="sec">سجل حركات رأس المال</h2>
+      <div class="tbl-box">
+        <div class="tscroll">
+          <table>
+            <thead><tr><th>النوع</th><th>المبلغ</th><th>التاريخ</th><th>البيان</th><th></th></tr></thead>
+            <tbody id="capBody"><tr><td colspan="5" class="muted">جاري التحميل...</td></tr></tbody>
+          </table>
+        </div>
       </div>
-      <div id="logContainer">
-        <div class="log-empty">جاري التحميل...</div>
-      </div>
-    </div>
-
-    <div class="savebar" id="editSaveBar" style="display:none">
-      <button type="button" id="btnSaveAllBottom" onclick="saveAllEdits()">💾 حفظ التعديلات</button>
     </div>
   </main>
 </div>
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
-
 const $ = id => document.getElementById(id);
-
-let capState = {
-  baseCapital: 0,
-  hasCapital: false,
-  items: []
-};
-
-let editMode = false;
-let draftBase = '';
-let draftItems = [];
-let deletedIds = [];
-
-document.addEventListener('wheel', () => {
-  if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur();
-}, { passive: true });
+let capItems = [];
 
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
     const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
     const qs = new URLSearchParams({ ...params, action, callback: cbName });
     const script = document.createElement('script');
-    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال، جرب تاني')); }, 20000);
+    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال')); }, 20000);
     function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
-    window[cbName] = res => {
-      cleanup();
-      if (res && res.ok) resolve(res.data);
-      else reject(new Error((res && res.error) || 'حصل خطأ'));
-    };
-    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر، اتأكد من اللينك والنشر')); };
+    window[cbName] = res => { cleanup(); if (res && res.ok) resolve(res.data); else reject(new Error((res && res.error) || 'حصل خطأ')); };
+    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر')); };
     script.src = API_URL + '?' + qs.toString();
     document.body.appendChild(script);
   });
 }
 
 function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
-function pad2(n) { return String(n).padStart(2, '0'); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function todayISO() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-
-function sanitizeDecimal(v) {
-  let s = String(v == null ? '' : v)
-    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-    .replace(/٫/g, '.')
-    .replace(/[^0-9.]/g, '');
-  const dot = s.indexOf('.');
-  if (dot !== -1) s = s.slice(0, dot + 1) + s.slice(dot + 1).replace(/\./g, '');
-  return s;
-}
-
-function numVal(v) {
-  const n = parseFloat(sanitizeDecimal(v));
-  return isFinite(n) ? n : 0;
-}
-
-function formatDayMonth(d) {
-  return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1);
-}
-
-function formatTime12(d) {
-  let h = d.getHours();
-  const m = pad2(d.getMinutes());
-  const ampm = h >= 12 ? 'م' : 'ص';
-  h = h % 12;
-  if (h === 0) h = 12;
-  return pad2(h) + ':' + m + ' ' + ampm;
-}
-
-function toast(text, ok) {
-  const t = document.createElement('div');
-  t.className = 'toast ' + (ok ? 'ok' : 'err');
-  t.textContent = text;
-  $('toasts').appendChild(t);
-  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3500);
-}
-
-function showSavedCenter(sub = '') {
-  document.querySelectorAll('.center-save-wrap').forEach(el => el.remove());
-  const wrap = document.createElement('div');
-  wrap.className = 'center-save-wrap';
-  wrap.innerHTML = `<div class="center-save-box">
-    <div class="center-save-ico">✓</div>
-    <div class="center-save-title">تم الحفظ</div>
-    ${sub ? `<div class="center-save-sub">${esc(sub)}</div>` : ''}
-  </div>`;
-  document.body.appendChild(wrap);
-  const box = wrap.firstElementChild;
-  setTimeout(() => {
-    box.classList.add('out');
-    setTimeout(() => wrap.remove(), 300);
-  }, 1500);
-}
-
+function dmy(iso) { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
+function toast(text, ok) { const t = document.createElement('div'); t.className = 'toast ' + (ok ? 'ok' : 'err'); t.textContent = text; $('toasts').appendChild(t); setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000); }
+function showSavedCenter(sub = '') { document.querySelectorAll('.center-save-wrap').forEach(el => el.remove()); const wrap = document.createElement('div'); wrap.className = 'center-save-wrap'; wrap.innerHTML = `<div class="center-save-box"><div class="center-save-ico">✓</div><div class="center-save-title">تم الحفظ</div>${sub ? `<div class="center-save-sub">${esc(sub)}</div>` : ''}</div>`; document.body.appendChild(wrap); const box = wrap.firstElementChild; setTimeout(() => { box.classList.add('out'); setTimeout(() => wrap.remove(), 300); }, 1500); }
 function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
-function toggleTheme(btn) {
-  const cur = document.documentElement.getAttribute('data-theme');
-  const next = cur === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  paintThemeBtn(next);
-  if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
-}
+function toggleTheme(btn) { const cur = document.documentElement.getAttribute('data-theme'); const next = cur === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); paintThemeBtn(next); if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); } }
 
-const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#f3f5f9"/><polygon points="0,0 108,0 0,68" fill="#0b1f5e"/><polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/><polygon points="200,200 92,200 200,132" fill="#0b1f5e"/><polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/><g transform="translate(0, 4)"><polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/><polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/><polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/><polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/><polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/><polygon points="147,50 167,44 167,62 147,68" fill="#081747"/><polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/><polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/><polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/><polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/><polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/><polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/><text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text><text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text><polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/></g></svg>`;
+function enforcePagePermissions(u) {
+  const isFull = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim' || u.allAccess === true;
+  if (isFull) {
+    call('getPendingCount').then(cnt => {
+      const b = $('usersNavBadge');
+      if (b && cnt > 0) { b.textContent = cnt; b.style.display = 'inline-flex'; }
+    }).catch(() => {});
+    return true;
+  }
+  const allowed = ['profit.html', 'capital.html', 'car.html'];
+  document.querySelectorAll('.side .nav-item').forEach(a => {
+    if (!allowed.includes(a.getAttribute('href'))) a.style.display = 'none';
+  });
+  return true;
+}
 
 function initAuth() {
   localStorage.removeItem('ektisah_user');
@@ -703,11 +130,12 @@ function initAuth() {
   if (raw) {
     try {
       const u = JSON.parse(raw);
-      const isAdmin = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      if (!enforcePagePermissions(u)) return false;
+      const isFull = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim' || u.allAccess === true;
       const box = $('hdrActions');
       const pill = document.createElement('div');
       pill.className = 'user-pill';
-      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdmin ? `<span class="admin-tag">Admin</span>` : '');
+      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isFull ? `<span class="admin-tag">Admin</span>` : '');
       const out = document.createElement('button');
       out.className = 'hbtn'; out.textContent = 'خروج';
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
@@ -715,540 +143,52 @@ function initAuth() {
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
-  let savedCreds = { username: '', password: '' };
-  try { const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}'); if (sc.username) savedCreds = sc; } catch (e) {}
-  const ov = document.createElement('div');
-  ov.id = 'authOverlay';
-  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form></div>`;
-  document.body.appendChild(ov);
-  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
-  $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fLogin').style.display = 'block'; };
-  $('fLogin').onsubmit = async e => {
-    e.preventDefault();
-    const username = $('lUser').value.trim(), password = $('lPass').value.trim();
-    const btn = $('bLogin'); btn.disabled = true; btn.textContent = 'جاري الدخول...';
-    try {
-      const user = await call('login', { username, password });
-      localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
-      sessionStorage.setItem('ektisah_user', JSON.stringify(user));
-      location.reload();
-    } catch (err) { toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
-  };
-  $('fReg').onsubmit = async e => {
-    e.preventDefault();
-    const phone = $('rPhone').value.trim(), password = $('rPass').value.trim();
-    if (!/^01\d{9}$/.test(phone)) return toast('رقم الهاتف لازم يبدأ بـ 01 ويكون 11 رقم', false);
-    const btn = $('bReg'); btn.disabled = true;
-    try {
-      await call('register', { name: $('rName').value.trim(), phone, password });
-      localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
-      toast('تم إنشاء الحساب! في انتظار تفعيل الأدمن', true);
-      $('fReg').reset(); $('toLogin').click(); $('lUser').value = phone; $('lPass').value = password;
-    } catch (err) { toast(err.message, false); } finally { btn.disabled = false; }
-  };
+  location.replace('index.html');
   return false;
 }
 
-function getActiveBase() {
-  if (editMode) return numVal(draftBase);
-  if (!capState.hasCapital) return numVal($('baseCapInp').value);
-  return Number(capState.baseCapital) || 0;
+function renderCap() {
+  let totIn = 0, totOut = 0;
+  capItems.forEach(x => { if (x.type === 'in') totIn += Number(x.amount) || 0; else totOut += Number(x.amount) || 0; });
+  $('capIn').textContent = fmt(totIn);
+  $('capOut').textContent = fmt(totOut);
+  $('capNet').textContent = fmt(totIn - totOut);
+
+  if (!capItems.length) { $('capBody').innerHTML = '<tr><td colspan="5" class="muted">مفيش حركات مسجلة</td></tr>'; return; }
+  $('capBody').innerHTML = capItems.map((x, i) => `<tr>
+    <td>${x.type === 'in' ? '<span class="pill pos">إيداع (+)</span>' : '<span class="pill neg">سحب (-)</span>'}</td>
+    <td class="amt">${fmt(x.amount)}</td>
+    <td>${dmy(x.date)}</td>
+    <td class="name">${esc(x.note || '—')}</td>
+    <td><button type="button" class="del" onclick="delCapItem(${i})">✕</button></td>
+  </tr>`).join('');
 }
 
-function getActiveItems() {
-  return editMode ? draftItems : capState.items;
+async function addCapItem() {
+  const type = $('capType').value, amount = Number($('capAmt').value) || 0, date = $('capDate').value || todayISO(), note = $('capNote').value.trim();
+  if (amount <= 0) return toast('اكتب المبلغ', false);
+  capItems.unshift({ type, amount, date, note });
+  $('capAmt').value = ''; $('capNote').value = '';
+  renderCap();
+  try { await call('setKV', { key: 'capital_items', value: JSON.stringify(capItems) }); showSavedCenter(); } catch (e) { toast(e.message, false); }
 }
 
-function updateSummaryNumbers() {
-  const base = getActiveBase();
-  const items = getActiveItems();
-  const spent = items.reduce((sum, it) => sum + (editMode ? numVal(it.amount) : (Number(it.amount) || 0)), 0);
-  const rem = base - spent;
-
-  const bigEl = $('bigRemaining');
-  const prevTxt = bigEl.textContent;
-  const nextTxt = fmt(rem);
-  bigEl.textContent = nextTxt;
-  bigEl.className = 'cap-big-num' + (rem < 0 ? ' neg' : (rem === 0 && base === 0 && spent === 0 ? ' zero' : ''));
-  if (prevTxt !== nextTxt) {
-    void bigEl.offsetWidth;
-    bigEl.classList.add('bump');
-  }
-
-  $('chipBase').textContent = fmt(base);
-  $('chipSpent').textContent = fmt(spent);
-  $('chipCount').textContent = items.length;
-  $('logCountPill').textContent = items.length;
-
-  updateExpPreview(rem);
+async function delCapItem(i) {
+  capItems.splice(i, 1);
+  renderCap();
+  try { await call('setKV', { key: 'capital_items', value: JSON.stringify(capItems) }); toast('تم الحذف', true); } catch (e) { toast(e.message, false); }
 }
-
-function updateExpPreview(currentRem) {
-  const preview = $('expPreview');
-  if (editMode) {
-    preview.textContent = '';
-    preview.className = 'exp-preview';
-    return;
-  }
-  const amt = numVal($('expAmt').value);
-  if (amt > 0) {
-    const after = currentRem - amt;
-    preview.textContent = `سيتم خصم ${fmt(amt)} — المتبقي بعد الحفظ: ${fmt(after)}`;
-    preview.className = 'exp-preview' + (after < 0 ? ' neg' : '');
-  } else {
-    preview.textContent = '';
-    preview.className = 'exp-preview';
-  }
-}
-
-function renderTopControls() {
-  const topBox = $('topEditControls');
-  const baseInp = $('baseCapInp');
-  const saveBaseBtn = $('btnSaveBase');
-  const hero = $('capHeroCard');
-  const banner = $('editBanner');
-  const addCard = $('addExpCard');
-  const saveBar = $('editSaveBar');
-
-  if (editMode) {
-    topBox.innerHTML = `
-      <button type="button" class="cap-edit-btn save" id="btnSaveAllTop" onclick="saveAllEdits()">💾 <span>حفظ</span></button>
-      <button type="button" class="cap-edit-btn cancel" onclick="cancelEditMode()">✖️ <span>إلغاء</span></button>`;
-    hero.classList.add('editing');
-    banner.classList.add('show');
-    addCard.classList.add('disabled-in-edit');
-    $('addDisabledHint').style.display = 'inline';
-    $('expAmt').disabled = true;
-    $('expNote').disabled = true;
-    $('btnAddExp').disabled = true;
-    saveBar.style.display = 'block';
-
-    baseInp.disabled = false;
-    baseInp.readOnly = false;
-    baseInp.classList.remove('locked');
-    baseInp.value = draftBase;
-    saveBaseBtn.style.display = 'none';
-    $('baseCapLabel').textContent = 'تعديل مبلغ رأس المال';
-  } else {
-    topBox.innerHTML = `<button type="button" class="cap-edit-btn" id="btnEnterEdit" onclick="enterEditMode()" title="فتح تعديل الصفحة كلها">✏️ <span>تعديل</span></button>`;
-    hero.classList.remove('editing');
-    banner.classList.remove('show');
-    addCard.classList.remove('disabled-in-edit');
-    $('addDisabledHint').style.display = 'none';
-    $('expAmt').disabled = false;
-    $('expNote').disabled = false;
-    $('btnAddExp').disabled = false;
-    saveBar.style.display = 'none';
-
-    if (capState.hasCapital) {
-      baseInp.value = String(capState.baseCapital);
-      baseInp.disabled = true;
-      baseInp.readOnly = true;
-      baseInp.classList.add('locked');
-      saveBaseBtn.style.display = 'none';
-      $('baseCapLabel').textContent = '🔒 مبلغ رأس المال المحفوظ';
-    } else {
-      baseInp.disabled = false;
-      baseInp.readOnly = false;
-      baseInp.classList.remove('locked');
-      saveBaseBtn.style.display = 'inline-flex';
-      $('baseCapLabel').textContent = 'مبلغ رأس المال';
-    }
-  }
-}
-
-function renderLog() {
-  const box = $('logContainer');
-  const items = getActiveItems();
-
-  if (!items.length) {
-    box.innerHTML = `<div class="log-empty">${editMode ? 'مفيش عمليات في السجل' : 'لسه مفيش مصروفات متسجلة'}</div>`;
-    return;
-  }
-
-  const hdr = `<div class="log-cols-hdr${editMode ? ' editing' : ''}">
-    <div>المبلغ</div>
-    <div class="col-note">الملاحظات</div>
-    <div>التاريخ</div>
-    <div>الساعة</div>
-    ${editMode ? '<div>حذف</div>' : ''}
-  </div>`;
-
-  const rowsHtml = items.map((it, idx) => {
-    if (editMode) {
-      return `<div class="log-item editing" data-e-row="${idx}" style="--i:${idx}">
-        <div>
-          <span class="mob-field-lbl">المبلغ</span>
-          <input type="text" inputmode="decimal" class="e-amt" data-edit-amt="${idx}" value="${esc(it.amount)}" placeholder="0">
-        </div>
-        <div class="e-note-wrap">
-          <span class="mob-field-lbl">الملاحظات</span>
-          <input type="text" class="e-note" data-edit-note="${idx}" value="${esc(it.note)}" placeholder="اتصرفت في إيه؟">
-        </div>
-        <div>
-          <span class="mob-field-lbl">التاريخ (يوم/شهر)</span>
-          <input type="text" class="e-dm" data-edit-dm="${idx}" value="${esc(it.dayMonth)}" placeholder="01/12">
-        </div>
-        <div>
-          <span class="mob-field-lbl">الساعة</span>
-          <input type="text" class="e-tm" data-edit-tm="${idx}" value="${esc(it.time)}" placeholder="06:15 م">
-        </div>
-        <div class="e-del-wrap">
-          <button type="button" class="del" data-edit-del="${idx}" title="حذف">🗑️</button>
-        </div>
-      </div>`;
-    }
-    return `<div class="log-item" style="--i:${idx}">
-      <div class="log-amt">- ${fmt(it.amount)}</div>
-      <div class="log-note">${esc(it.note)}</div>
-      <div class="log-dt">${esc(it.dayMonth)}</div>
-      <div class="log-tm">${esc(it.time)}</div>
-    </div>`;
-  }).join('');
-
-  box.innerHTML = `<div class="log-list">${hdr}${rowsHtml}</div>`;
-}
-
-function renderAll() {
-  renderTopControls();
-  renderLog();
-  updateSummaryNumbers();
-}
-
-function hasEditChanges() {
-  if (!editMode) return false;
-  if (deletedIds.length > 0) return true;
-  if (numVal(draftBase) !== Number(capState.baseCapital || 0)) return true;
-  if (!capState.hasCapital && String(draftBase).trim() !== '') return true;
-  const origMap = {};
-  capState.items.forEach(it => { origMap[it.id] = it; });
-  return draftItems.some(it => {
-    const o = origMap[it.id];
-    if (!o) return true;
-    return numVal(it.amount) !== Number(o.amount || 0) ||
-      String(it.note).trim() !== String(o.note || '').trim() ||
-      String(it.dayMonth).trim() !== String(o.dayMonth || '').trim() ||
-      String(it.time).trim() !== String(o.time || '').trim();
-  });
-}
-
-function enterEditMode() {
-  editMode = true;
-  draftBase = capState.hasCapital ? String(capState.baseCapital) : sanitizeDecimal($('baseCapInp').value);
-  draftItems = capState.items.map(it => ({
-    id: it.id,
-    amount: String(it.amount),
-    note: String(it.note || ''),
-    dayMonth: String(it.dayMonth || ''),
-    time: String(it.time || ''),
-    createdAt: it.createdAt || ''
-  }));
-  deletedIds = [];
-  renderAll();
-  $('baseCapInp').focus();
-}
-
-function cancelEditMode() {
-  if (hasEditChanges() && !confirm('فيه تعديلات مش متحفوظة، متأكد إنك عايز تلغيها؟')) return;
-  editMode = false;
-  draftItems = [];
-  deletedIds = [];
-  renderAll();
-}
-
-async function saveBaseOnly() {
-  const raw = sanitizeDecimal($('baseCapInp').value);
-  if (raw === '') return toast('اكتب مبلغ رأس المال الأول', false);
-  const amount = numVal(raw);
-  const btn = $('btnSaveBase');
-  btn.disabled = true;
-  btn.textContent = 'جاري الحفظ...';
-  try {
-    const res = await call('setCapitalBase', { amount });
-    capState.baseCapital = Number(res.baseCapital) || 0;
-    capState.hasCapital = true;
-    showSavedCenter('مبلغ رأس المال: ' + fmt(capState.baseCapital));
-    renderAll();
-  } catch (e) {
-    toast(e.message, false);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '💾 حفظ';
-  }
-}
-
-async function addExpense() {
-  if (editMode) return;
-  const amtRaw = sanitizeDecimal($('expAmt').value);
-  const amount = numVal(amtRaw);
-  const note = $('expNote').value.trim();
-
-  if (!(amount > 0)) {
-    $('expAmt').focus();
-    return toast('اكتب المبلغ المصروف (أكبر من صفر)', false);
-  }
-  if (!note) {
-    $('expNote').focus();
-    return toast('اكتب الملاحظات (الفلوس دي اتصرفت في إيه)', false);
-  }
-
-  const now = new Date();
-  const dayMonth = formatDayMonth(now);
-  const time = formatTime12(now);
-  const createdAt = now.toISOString();
-
-  const params = { amount, note, dayMonth, time, createdAt };
-  const typedBase = sanitizeDecimal($('baseCapInp').value);
-  if (!capState.hasCapital && typedBase !== '') {
-    params.baseCapital = numVal(typedBase);
-  }
-
-  const btn = $('btnAddExp');
-  btn.disabled = true;
-  btn.textContent = 'جاري الحفظ...';
-  try {
-    const item = await call('addCapitalItem', params);
-    if (!capState.hasCapital && typedBase !== '') {
-      capState.baseCapital = numVal(typedBase);
-      capState.hasCapital = true;
-    }
-    capState.items.unshift(item);
-    $('expAmt').value = '';
-    $('expNote').value = '';
-    showSavedCenter('تم خصم ' + fmt(amount));
-    renderAll();
-  } catch (e) {
-    toast(e.message, false);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '💾 حفظ';
-  }
-}
-
-async function saveAllEdits() {
-  const baseRaw = sanitizeDecimal($('baseCapInp').value);
-  if (baseRaw === '') {
-    $('baseCapInp').focus();
-    return toast('اكتب مبلغ رأس المال', false);
-  }
-  const baseCapital = numVal(baseRaw);
-
-  for (let i = 0; i < draftItems.length; i++) {
-    const it = draftItems[i];
-    if (!(numVal(it.amount) > 0)) {
-      const inp = $('logContainer').querySelector(`[data-edit-amt="${i}"]`);
-      if (inp) inp.focus();
-      return toast('كل مبالغ المصروفات لازم تكون أكبر من صفر', false);
-    }
-    if (!String(it.note || '').trim()) {
-      const inp = $('logContainer').querySelector(`[data-edit-note="${i}"]`);
-      if (inp) inp.focus();
-      return toast('الملاحظات مينفعش تكون فاضية', false);
-    }
-  }
-
-  const origMap = {};
-  capState.items.forEach(it => { origMap[it.id] = it; });
-
-  const updates = [];
-  draftItems.forEach(it => {
-    const o = origMap[it.id];
-    const amt = numVal(it.amount);
-    const note = String(it.note || '').trim();
-    const dm = String(it.dayMonth || '').trim() || (o ? o.dayMonth : '');
-    const tm = String(it.time || '').trim() || (o ? o.time : '');
-    if (!o || amt !== Number(o.amount || 0) || note !== String(o.note || '').trim() ||
-        dm !== String(o.dayMonth || '').trim() || tm !== String(o.time || '').trim()) {
-      updates.push({ id: it.id, amount: amt, note, dayMonth: dm, time: tm });
-    }
-  });
-
-  const baseChanged = !capState.hasCapital || baseCapital !== Number(capState.baseCapital || 0);
-  if (!baseChanged && !updates.length && !deletedIds.length) {
-    editMode = false;
-    renderAll();
-    return toast('مفيش تعديلات جديدة', true);
-  }
-
-  const btns = [$('btnSaveAllTop'), $('btnSaveAllBottom')].filter(Boolean);
-  btns.forEach(b => { b.disabled = true; });
-  if ($('btnSaveAllBottom')) $('btnSaveAllBottom').textContent = 'جاري حفظ التعديلات...';
-
-  try {
-    // تقسيم التعديلات لو عددها كبير عشان رابط GET ميتخطاش الحد المسموح
-    const chunks = [];
-    let curUpd = [];
-    let curDel = [];
-    const flushChunk = includeBase => {
-      const obj = {};
-      if (includeBase) obj.baseCapital = baseCapital;
-      if (curUpd.length) obj.updates = curUpd;
-      if (curDel.length) obj.deletes = curDel;
-      chunks.push(obj);
-      curUpd = [];
-      curDel = [];
-    };
-
-    updates.forEach(u => {
-      curUpd.push(u);
-      if (encodeURIComponent(JSON.stringify({ updates: curUpd, deletes: curDel })).length > 1600) {
-        curUpd.pop();
-        if (curUpd.length) flushChunk(false);
-        curUpd.push(u);
-      }
-    });
-    deletedIds.forEach(id => {
-      curDel.push(id);
-      if (encodeURIComponent(JSON.stringify({ updates: curUpd, deletes: curDel })).length > 1600) {
-        curDel.pop();
-        if (curUpd.length || curDel.length) flushChunk(false);
-        curDel.push(id);
-      }
-    });
-    flushChunk(true);
-
-    let fresh = null;
-    for (let c = 0; c < chunks.length; c++) {
-      fresh = await call('saveCapitalEdit', { data: JSON.stringify(chunks[c]) });
-    }
-
-    if (fresh) {
-      capState = {
-        baseCapital: Number(fresh.baseCapital) || 0,
-        hasCapital: Boolean(fresh.hasCapital),
-        items: Array.isArray(fresh.items) ? fresh.items : []
-      };
-    }
-    editMode = false;
-    draftItems = [];
-    deletedIds = [];
-    showSavedCenter('تم حفظ التعديلات');
-    renderAll();
-  } catch (e) {
-    toast(e.message, false);
-    try {
-      const reload = await call('getCapital');
-      if (reload) {
-        capState = {
-          baseCapital: Number(reload.baseCapital) || 0,
-          hasCapital: Boolean(reload.hasCapital),
-          items: Array.isArray(reload.items) ? reload.items : []
-        };
-      }
-    } catch (_) {}
-  } finally {
-    btns.forEach(b => { b.disabled = false; });
-    if ($('btnSaveAllBottom')) $('btnSaveAllBottom').textContent = '💾 حفظ التعديلات';
-  }
-}
-
-$('baseCapInp').addEventListener('input', e => {
-  const v = sanitizeDecimal(e.target.value);
-  if (v !== e.target.value) e.target.value = v;
-  if (editMode) draftBase = v;
-  updateSummaryNumbers();
-});
-
-$('baseCapInp').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !editMode && !capState.hasCapital) {
-    e.preventDefault();
-    saveBaseOnly();
-  }
-});
-
-$('expAmt').addEventListener('input', e => {
-  const v = sanitizeDecimal(e.target.value);
-  if (v !== e.target.value) e.target.value = v;
-  updateSummaryNumbers();
-});
-
-[$('expAmt'), $('expNote')].forEach(inp => {
-  inp.addEventListener('keydown', e => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addExpense();
-    }
-  });
-});
-
-$('logContainer').addEventListener('input', e => {
-  if (!editMode) return;
-  const t = e.target;
-  if (t.dataset.editAmt !== undefined) {
-    const idx = Number(t.dataset.editAmt);
-    const v = sanitizeDecimal(t.value);
-    if (v !== t.value) t.value = v;
-    if (draftItems[idx]) draftItems[idx].amount = v;
-    updateSummaryNumbers();
-    return;
-  }
-  if (t.dataset.editNote !== undefined) {
-    const idx = Number(t.dataset.editNote);
-    if (draftItems[idx]) draftItems[idx].note = t.value;
-    return;
-  }
-  if (t.dataset.editDm !== undefined) {
-    const idx = Number(t.dataset.editDm);
-    if (draftItems[idx]) draftItems[idx].dayMonth = t.value;
-    return;
-  }
-  if (t.dataset.editTm !== undefined) {
-    const idx = Number(t.dataset.editTm);
-    if (draftItems[idx]) draftItems[idx].time = t.value;
-  }
-});
-
-$('logContainer').addEventListener('click', e => {
-  if (!editMode) return;
-  const del = e.target.closest('[data-edit-del]');
-  if (!del) return;
-  const idx = Number(del.dataset.editDel);
-  const item = draftItems[idx];
-  if (!item) return;
-  if (!confirm(`متأكد إنك عايز تمسح العملية "${item.note || fmt(item.amount)}"؟`)) return;
-  if (item.id && !deletedIds.includes(item.id)) deletedIds.push(item.id);
-  draftItems.splice(idx, 1);
-  renderLog();
-  updateSummaryNumbers();
-});
-
-document.querySelectorAll('.side a.nav-item').forEach(a => {
-  a.addEventListener('click', e => {
-    if (hasEditChanges() && !confirm('فيه تعديلات مش متحفوظة.\nتحب تخرج من غير ما تحفظ؟')) {
-      e.preventDefault();
-    }
-  });
-});
-
-window.addEventListener('beforeunload', e => {
-  if (hasEditChanges()) {
-    e.preventDefault();
-    e.returnValue = '';
-  }
-});
 
 (async function init() {
   const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const theme = dark ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', theme);
-  paintThemeBtn(theme);
+  document.documentElement.setAttribute('data-theme', theme); paintThemeBtn(theme);
   if (!initAuth()) return;
-
-  try {
-    const d = await call('getCapital');
-    capState = {
-      baseCapital: Number(d && d.baseCapital) || 0,
-      hasCapital: Boolean(d && d.hasCapital),
-      items: Array.isArray(d && d.items) ? d.items : []
-    };
-  } catch (e) {
-    toast('تعذر تحميل بيانات رأس المال: ' + e.message, false);
-    capState = { baseCapital: 0, hasCapital: false, items: [] };
-  }
-  renderAll();
+  $('capDate').value = todayISO();
+  try { const data = await call('getKV', { key: 'capital_items' }); if (Array.isArray(data)) capItems = data; } catch (e) {}
+  renderCap();
 })();
 </script>
-
 <script>
 (function setupMobileNav(){
   const hdr = document.querySelector('header'), side = document.querySelector('.side');
