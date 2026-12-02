@@ -12,22 +12,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
-<style>
-  .w-stats {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .w-net-bar {
-    margin-top: 12px;
-  }
-  @media (max-width: 900px) {
-    .w-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (max-width: 520px) {
-    .w-stats { grid-template-columns: 1fr; }
-  }
-</style>
 </head>
 <body>
 
@@ -52,7 +36,7 @@
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
     <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
-    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
+    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span><span class="nav-badge" id="usersNavBadge" style="display:none">0</span></a>
   </aside>
 
   <main class="content">
@@ -68,27 +52,24 @@
     </div>
 
     <div class="card">
-      <div class="w-stats">
+      <div class="stats">
         <div class="stat s-cash">عدد الشحنات<b id="sCount">0</b></div>
         <div class="stat s-insta">عدد الأيام<b id="sDays">0</b></div>
         <div class="stat s-all">إجمالي العمولة<b id="sComm">0</b></div>
-        <div class="stat s-voda">السلف المخصومة<b id="sLoans">0</b></div>
+        <div class="stat s-voda">إجمالي السلف المخصومة<b id="sLoans">0</b></div>
       </div>
-      <div class="big w-net-bar">
-        <span>صافي المستحق للمندوب (بعد خصم السلف)</span>
-        <b id="sNet">0</b>
+      <div class="big" style="margin-top:12px">
+        <span>صافي العمولة المستحق للمندوب (بعد خصم السلف)</span>
+        <b id="sNetComm">0</b>
       </div>
     </div>
 
-    <div class="card" id="loansCard" style="display:none">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-        <h2 class="sec" style="margin:0">💳 السلف المخصومة في الفترة دي</h2>
-        <button type="button" class="btn" id="btnSettleLoans" style="padding:8px 14px;font-size:13px" onclick="settleCurrentLoans()">✓ تصفية السلف (تم الخصم)</button>
-      </div>
+    <div class="card" id="loansDeductionCard" style="display:none">
+      <h2 class="sec">💳 السلف المخصومة في الفترة دي</h2>
       <div class="tbl-box">
         <div class="tscroll">
           <table>
-            <thead><tr><th>التاريخ</th><th>الوقت</th><th>المبلغ</th><th>ملاحظة</th></tr></thead>
+            <thead><tr><th>التاريخ</th><th>الوقت</th><th>المبلغ المخصوم</th><th>ملاحظة</th></tr></thead>
             <tbody id="loansDeductBody"></tbody>
           </table>
         </div>
@@ -115,7 +96,6 @@ document.addEventListener('wheel', () => { if (document.activeElement && documen
 
 const $ = id => document.getElementById(id);
 let selectedRep = '';
-let currentRepLoans = [];
 
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
@@ -136,24 +116,26 @@ function pad(n) { return String(n).padStart(2, '0'); }
 function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function dmy(iso) { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
-
-function toast(text, ok) {
-  const t = document.createElement('div');
-  t.className = 'toast ' + (ok ? 'ok' : 'err');
-  t.textContent = text;
-  $('toasts').appendChild(t);
-  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000);
-}
+function toast(text, ok) { const t = document.createElement('div'); t.className = 'toast ' + (ok ? 'ok' : 'err'); t.textContent = text; $('toasts').appendChild(t); setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000); }
 function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
-function toggleTheme(btn) {
-  const cur = document.documentElement.getAttribute('data-theme');
-  const next = cur === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  paintThemeBtn(next);
-  if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
-}
+function toggleTheme(btn) { const cur = document.documentElement.getAttribute('data-theme'); const next = cur === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); paintThemeBtn(next); if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); } }
 
-const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#f3f5f9"/><polygon points="0,0 108,0 0,68" fill="#0b1f5e"/><polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/><polygon points="200,200 92,200 200,132" fill="#0b1f5e"/><polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/><g transform="translate(0, 4)"><polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/><polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/><polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/><polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/><polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/><polygon points="147,50 167,44 167,62 147,68" fill="#081747"/><polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/><polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/><polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/><polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/><polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/><polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/><text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text><text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text><polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/></g></svg>`;
+function enforcePagePermissions(u) {
+  const isFull = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim' || u.allAccess === true;
+  if (isFull) {
+    call('getPendingCount').then(cnt => {
+      const b = $('usersNavBadge');
+      if (b && cnt > 0) { b.textContent = cnt; b.style.display = 'inline-flex'; }
+    }).catch(() => {});
+    return true;
+  }
+  const allowed = ['profit.html', 'capital.html', 'car.html'];
+  document.querySelectorAll('.side .nav-item').forEach(a => {
+    if (!allowed.includes(a.getAttribute('href'))) a.style.display = 'none';
+  });
+  location.replace('profit.html');
+  return false;
+}
 
 function initAuth() {
   localStorage.removeItem('ektisah_user');
@@ -161,11 +143,12 @@ function initAuth() {
   if (raw) {
     try {
       const u = JSON.parse(raw);
-      const isAdmin = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      if (!enforcePagePermissions(u)) return false;
+      const isFull = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim' || u.allAccess === true;
       const box = $('hdrActions');
       const pill = document.createElement('div');
       pill.className = 'user-pill';
-      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdmin ? `<span class="admin-tag">Admin</span>` : '');
+      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isFull ? `<span class="admin-tag">Admin</span>` : '');
       const out = document.createElement('button');
       out.className = 'hbtn'; out.textContent = 'خروج';
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
@@ -173,53 +156,16 @@ function initAuth() {
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
-  let savedCreds = { username: '', password: '' };
-  try { const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}'); if (sc.username) savedCreds = sc; } catch (e) {}
-  const ov = document.createElement('div');
-  ov.id = 'authOverlay';
-  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form></div>`;
-  document.body.appendChild(ov);
-  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
-  $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fLogin').style.display = 'block'; };
-  $('fLogin').onsubmit = async e => {
-    e.preventDefault();
-    const username = $('lUser').value.trim(), password = $('lPass').value.trim();
-    const btn = $('bLogin'); btn.disabled = true; btn.textContent = 'جاري الدخول...';
-    try {
-      const user = await call('login', { username, password });
-      localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
-      sessionStorage.setItem('ektisah_user', JSON.stringify(user));
-      location.reload();
-    } catch (err) { toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
-  };
-  $('fReg').onsubmit = async e => {
-    e.preventDefault();
-    const phone = $('rPhone').value.trim(), password = $('rPass').value.trim();
-    if (!/^01\d{9}$/.test(phone)) return toast('رقم الهاتف لازم يبدأ بـ 01 ويكون 11 رقم', false);
-    const btn = $('bReg'); btn.disabled = true; btn.textContent = 'جاري التسجيل...';
-    try {
-      await call('register', { name: $('rName').value.trim(), phone, password });
-      localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
-      toast('تم إنشاء الحساب! في انتظار تفعيل الأدمن', true);
-      $('fReg').reset(); $('toLogin').click(); $('lUser').value = phone; $('lPass').value = password;
-    } catch (err) { toast(err.message, false); } finally { btn.disabled = false; btn.textContent = 'إنشاء الحساب'; }
-  };
+  location.replace('index.html');
   return false;
 }
 
 function closeAllDD(except) {
   document.querySelectorAll('.dd.open').forEach(d => {
-    if (d !== except) {
-      d.classList.remove('open');
-      const c = d.closest('.card');
-      if (c) c.classList.remove('open');
-    }
+    if (d !== except) { d.classList.remove('open'); const c = d.closest('.card'); if (c) c.classList.remove('open'); }
   });
 }
-
-document.addEventListener('click', e => {
-  if (!e.target.closest('.dd')) closeAllDD(null);
-});
+document.addEventListener('click', e => { if (!e.target.closest('.dd')) closeAllDD(null); });
 
 function renderRepDropdown(reps) {
   const names = (reps || []).map(r => r.name).filter(Boolean);
@@ -238,10 +184,7 @@ function renderRepDropdown(reps) {
     </div>
   </div>`;
 
-  const dd = $('wRepDD');
-  const btn = $('wRepBtn');
-  const card = dd.closest('.card');
-
+  const dd = $('wRepDD'), btn = $('wRepBtn'), card = dd.closest('.card');
   btn.addEventListener('click', ev => {
     ev.stopPropagation();
     const willOpen = !dd.classList.contains('open');
@@ -273,12 +216,20 @@ function defaultWeek() {
 async function loadReps() {
   try {
     const reps = (await call('getReps')) || [];
-    const sorted = reps.slice().sort((a, b) => (b.payType === 'weekly' ? 1 : 0) - (a.payType === 'weekly' ? 1 : 0));
-    renderRepDropdown(sorted);
+    renderRepDropdown(reps);
   } catch (e) {
     renderRepDropdown([]);
     toast(e.message, false);
   }
+}
+
+function formatTime12(t24) {
+  if (!t24 || !t24.includes(':')) return t24 || '—';
+  const [hStr, mStr] = t24.split(':');
+  let h = parseInt(hStr, 10);
+  const ampm = h >= 12 ? 'م' : 'ص';
+  h = h % 12 || 12;
+  return `${pad(h)}:${mStr} ${ampm}`;
 }
 
 async function loadWeek() {
@@ -310,33 +261,35 @@ async function loadWeek() {
       lines.push({ d, c, m });
     });
 
-    currentRepLoans = (allLoans || []).filter(l =>
-      !l.settled &&
-      String(l.name || '').trim() === rep &&
-      (!l.dateIso || (l.dateIso >= from && l.dateIso <= to))
-    );
-    const loansTotal = currentRepLoans.reduce((sum, l) => sum + (Number(l.amount) || 0), 0);
-    const netAmount = comm - loansTotal;
+    // حساب السلف الخاصة بالمندوب في نفس الفترة
+    const repLoans = (allLoans || []).filter(l => {
+      if (String(l.rep || '').trim() !== rep.trim()) return false;
+      const dPart = String(l.date || '').split(' ')[0];
+      return dPart >= from && dPart <= to;
+    });
+    const loansTotal = repLoans.reduce((s, l) => s + (Number(l.amount) || 0), 0);
+    const netComm = comm - loansTotal;
 
     $('sCount').textContent = fmt(cnt);
-    $('sComm').textContent = fmt(comm);
     $('sDays').textContent = fmt(nDays);
+    $('sComm').textContent = fmt(comm);
     $('sLoans').textContent = fmt(loansTotal);
-    $('sNet').textContent = fmt(netAmount);
+    $('sNetComm').textContent = fmt(netComm);
     $('weekLabel').textContent = 'المندوب: ' + rep + ' — من ' + dmy(from) + ' لحد ' + dmy(to);
 
-    if (currentRepLoans.length) {
-      $('loansCard').style.display = 'block';
-      $('loansDeductBody').innerHTML = currentRepLoans.map(l => `
-        <tr>
-          <td>${esc(l.dayMonth || dmy(l.dateIso))}</td>
-          <td>${esc(l.time || '—')}</td>
-          <td><span class="amt">${fmt(l.amount)}</span></td>
-          <td>${l.note ? esc(l.note) : '<span class="muted">—</span>'}</td>
-        </tr>
-      `).join('') + `<tr class="tot"><td colspan="2" class="name">إجمالي السلف المخصومة</td><td><span class="amt">${fmt(loansTotal)}</span></td><td></td></tr>`;
+    if (repLoans.length) {
+      $('loansDeductionCard').style.display = 'block';
+      $('loansDeductBody').innerHTML = repLoans.map(l => {
+        const [dPart, tPart] = String(l.date || '').split(' ');
+        return `<tr>
+          <td>${dmy(dPart)}</td>
+          <td>${esc(formatTime12(tPart))}</td>
+          <td class="amt" style="color:#dc2626">-${fmt(l.amount)}</td>
+          <td>${esc(l.note || '—')}</td>
+        </tr>`;
+      }).join('') + `<tr class="tot"><td colspan="2" class="name">إجمالي السلف المخصومة</td><td class="amt" style="color:#dc2626">-${fmt(loansTotal)}</td><td></td></tr>`;
     } else {
-      $('loansCard').style.display = 'none';
+      $('loansDeductionCard').style.display = 'none';
     }
 
     if (!lines.length) {
@@ -351,23 +304,6 @@ async function loadWeek() {
   } catch (e) {
     $('dBody').innerHTML = '<tr><td colspan="3" class="muted">خطأ: ' + esc(e.message) + '</td></tr>';
     toast(e.message, false);
-  }
-}
-
-async function settleCurrentLoans() {
-  if (!currentRepLoans.length || !selectedRep) return;
-  const from = $('wFrom').value, to = $('wTo').value;
-  if (!confirm(`تأكيد تصفية سلف "${selectedRep}" في الفترة دي وتعليمها كمسددة؟`)) return;
-  const btn = $('btnSettleLoans');
-  btn.disabled = true;
-  try {
-    await call('settleRepLoans', { rep: selectedRep, fromDate: from, toDate: to });
-    toast('تم تصفية السلف وتعليمها كمسددة بنجاح', true);
-    await loadWeek();
-  } catch (e) {
-    toast(e.message, false);
-  } finally {
-    btn.disabled = false;
   }
 }
 
