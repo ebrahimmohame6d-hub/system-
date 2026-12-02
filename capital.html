@@ -239,6 +239,7 @@
   gap:10px;
   align-items:end;
 }
+.exp-form-row > *,.cap-base-row > *,.log-item > *{min-width:0}
 
 .exp-form-row input#expAmt{
   font-family:Consolas,'Courier New',monospace;
@@ -523,15 +524,11 @@
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item on" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
-    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
+    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>مصاريف&amp;car</span></a>
     <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
   <main class="content">
-    <div id="viewerBanner" class="viewer-banner" style="display:none">
-      <span>👁️</span><span>وضع العرض فقط — تقدر تتابع رأس المال والمصروفات بدون تعديل</span>
-    </div>
-
     <div id="editBanner" class="edit-banner">
       <span>✏️ وضع التعديل مفتوح — تقدر تعدل رأس المال وكل العمليات</span>
       <span class="muted" style="font-size:12px">اضغط حفظ لتأكيد التغييرات</span>
@@ -748,9 +745,7 @@ function initAuth() {
       const box = $('hdrActions');
       const pill = document.createElement('div');
       pill.className = 'user-pill';
-      const tag = isAdminUser
-        ? `<span class="admin-tag">Admin</span>`
-        : (isViewerOnly ? `<span class="viewer-tag">👁️ عرض فقط</span>` : '');
+      const tag = isAdminUser ? `<span class="admin-tag">Admin</span>` : '';
       pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + tag;
       const out = document.createElement('button');
       out.className = 'hbtn'; out.textContent = 'خروج';
@@ -869,7 +864,6 @@ function renderTopControls() {
 
   if (isViewerOnly) {
     editMode = false;
-    $('viewerBanner').style.display = 'flex';
     topBox.style.display = 'none';
     hero.classList.remove('editing');
     banner.classList.remove('show');
@@ -880,7 +874,7 @@ function renderTopControls() {
     baseInp.readOnly = true;
     baseInp.classList.add('locked');
     saveBaseBtn.style.display = 'none';
-    $('baseCapLabel').textContent = '🔒 مبلغ رأس المال';
+    $('baseCapLabel').textContent = 'مبلغ رأس المال';
     return;
   }
 
