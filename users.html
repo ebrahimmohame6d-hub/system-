@@ -13,16 +13,85 @@
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
 <style>
-  .status-sel, .access-sel {
-    padding: 5px 8px; border-radius: 9px; font-size: 12px; font-weight: 800;
-    cursor: pointer; width: auto; min-width: 100px;
+  /* شبكة إضافة يوزر جديد متجاوبة بدون قص */
+  .u-add-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-items: end;
   }
-  .status-sel.active { background: var(--ok); color: #fff; border-color: transparent; }
-  .status-sel.inactive { background: rgba(184,106,106,.18); color: var(--bad); border-color: var(--bad); }
-  .access-sel.all { background: linear-gradient(135deg,#142347,#223a70); color: #facc15; border-color: rgba(250,204,21,.45); }
-  .access-sel.limited { background: rgba(59,130,246,.16); color: var(--navy2); border-color: rgba(59,130,246,.45); }
-  [data-theme="dark"] .access-sel.limited { color: #93c5fd; }
+  .u-add-grid > * { min-width: 0; }
+  .u-add-grid .u-add-act { grid-column: 1 / -1; }
+  .u-add-grid .u-add-act .btn { width: 100%; }
+  @media(min-width: 980px) {
+    .u-add-grid {
+      grid-template-columns: 1.05fr 1.05fr .85fr 1.55fr auto;
+    }
+    .u-add-grid .u-add-act { grid-column: auto; }
+    .u-add-grid .u-add-act .btn { width: auto; min-width: 96px; }
+  }
 
+  /* دروب داون مصغّر جوه الجدول بنظام الموقع */
+  .dd.dd-compact {
+    width: 100%;
+    min-width: 118px;
+  }
+  .dd.dd-compact .dd-btn {
+    padding: 6px 9px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+    gap: 6px;
+  }
+  .dd.dd-compact .dd-chev {
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+    border-radius: 7px;
+  }
+
+  .dd.status-active .dd-btn {
+    background: linear-gradient(135deg, #2e7d5b, #1f5e43);
+    color: #fff;
+    border-color: transparent;
+  }
+  .dd.status-active .dd-chev {
+    background: rgba(255, 255, 255, .22);
+    color: #fff;
+  }
+  .dd.status-inactive .dd-btn {
+    background: rgba(184, 106, 106, .16);
+    color: var(--bad);
+    border-color: var(--bad);
+  }
+  .dd.status-inactive .dd-chev {
+    background: var(--bad);
+    color: #fff;
+  }
+
+  .dd.access-all .dd-btn {
+    background: linear-gradient(135deg, #142347, #223a70);
+    color: #facc15;
+    border-color: rgba(250, 204, 21, .45);
+  }
+  .dd.access-all .dd-chev {
+    background: rgba(250, 204, 21, .2);
+    color: #facc15;
+  }
+  .dd.access-lim .dd-btn {
+    background: rgba(59, 130, 246, .14);
+    color: var(--navy2);
+    border-color: rgba(59, 130, 246, .42);
+  }
+  [data-theme="dark"] .dd.access-lim .dd-btn {
+    color: #93c5fd;
+  }
+  .dd.access-lim .dd-chev {
+    background: #2563eb;
+    color: #fff;
+  }
+
+  /* طلبات الموافقة */
   .pending-card {
     border-color: rgba(245,158,11,.55);
     animation: fadeUp .4s ease both;
@@ -130,17 +199,94 @@
   .btn-reject:hover { background: #dc2626 !important; color: #fff !important; }
   [data-theme="dark"] .btn-reject { color: #fca5a5 !important; }
 
+  /* صندوق تعديل يوزر */
   .u-edit-box {
     margin-top: 12px; padding: 12px; border-radius: 12px;
     background: var(--surface2); border: 1.5px solid var(--line);
-    display: grid; grid-template-columns: 1fr 1fr 1fr 1.2fr auto; gap: 10px; align-items: end;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end;
     animation: slideDown .25s ease;
   }
+  .u-edit-box > * { min-width: 0; }
+  .u-edit-box .ed-u-acts { grid-column: 1 / -1; display: flex; gap: 8px; }
+  .u-edit-box .ed-u-acts button { flex: 1; }
+  @media(min-width: 980px) {
+    .u-edit-box { grid-template-columns: 1fr 1fr .9fr 1.35fr auto; }
+    .u-edit-box .ed-u-acts { grid-column: auto; }
+    .u-edit-box .ed-u-acts button { flex: none; }
+  }
+
+  /* تحويل جدول اليوزرات لكروت منظمة في الموبايل */
+  .mob-td-lbl {
+    display: none;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
   @media(max-width: 760px) {
+    .u-add-grid { grid-template-columns: 1fr; }
     .u-edit-box { grid-template-columns: 1fr; }
     .pend-controls { flex-direction: column; align-items: stretch; }
-    .acc-toggle { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+    .acc-toggle { width: 100%; display: grid; grid-template-columns: 1fr; gap: 4px; }
     .pend-btns { width: 100%; margin-inline-start: 0; display: grid; grid-template-columns: 1fr 1fr; }
+
+    .u-tbl-box { border: 0; background: transparent; border-radius: 0; overflow: visible; }
+    .u-tbl-box .tscroll { overflow: visible; }
+    table.u-tbl { min-width: 0; width: 100%; display: block; }
+    table.u-tbl thead { display: none; }
+    table.u-tbl tbody { display: flex; flex-direction: column; gap: 10px; }
+    table.u-tbl tbody tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--surface2);
+      border: 1px solid var(--line);
+      animation: rowIn .32s ease both;
+    }
+    table.u-tbl tbody tr.empty-row {
+      display: block;
+      text-align: center;
+    }
+    table.u-tbl tbody tr:hover td { background: transparent; }
+    table.u-tbl td {
+      display: block;
+      padding: 0;
+      border: 0;
+      text-align: right;
+      min-width: 0;
+      animation: none;
+    }
+    .mob-td-lbl { display: block; }
+    table.u-tbl td.u-c-name {
+      grid-column: 1 / 2;
+      align-self: center;
+      font-size: 15px;
+      font-weight: 900;
+      word-break: break-word;
+    }
+    table.u-tbl td.u-c-name .mob-td-lbl { display: none; }
+    table.u-tbl td.u-c-acts {
+      grid-column: 2 / 3;
+      justify-self: end;
+      align-self: center;
+    }
+    table.u-tbl td.u-c-acts .mob-td-lbl { display: none; }
+    table.u-tbl td.u-c-phone,
+    table.u-tbl td.u-c-pass {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 13px;
+    }
+    table.u-tbl td.u-c-acc,
+    table.u-tbl td.u-c-stat {
+      min-width: 0;
+    }
+    .dd.dd-compact { min-width: 0; }
+    .dd.dd-compact .dd-btn { padding: 8px 9px; font-size: 12px; }
   }
 </style>
 </head>
@@ -165,7 +311,7 @@
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
-    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
+    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>مصاريف&amp;car</span></a>
     <a class="nav-item on" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
@@ -186,7 +332,7 @@
 
       <div class="card">
         <h2 class="sec">إضافة يوزر جديد</h2>
-        <div class="formrow" style="grid-template-columns:1.2fr 1.2fr 1fr 1.4fr auto">
+        <div class="u-add-grid">
           <div>
             <label>الاسم</label>
             <input type="text" id="newUName" placeholder="اسم الشخص">
@@ -201,12 +347,11 @@
           </div>
           <div>
             <label>الصلاحية</label>
-            <select id="newUAccess">
-              <option value="all">All Access (يظهر كله ويعدل)</option>
-              <option value="limited" selected>عرض فقط (أرباح + رأس المال + car)</option>
-            </select>
+            <div id="newUAccessMount"></div>
           </div>
-          <button class="btn" id="btnAddU" onclick="addNewUser()">+ إضافة</button>
+          <div class="u-add-act">
+            <button type="button" class="btn" id="btnAddU" onclick="addNewUser()">+ إضافة</button>
+          </div>
         </div>
       </div>
 
@@ -215,9 +360,9 @@
           <h2 class="sec" style="margin:0">قايمة اليوزرات المسجلين</h2>
           <button type="button" class="btn ghost" style="padding:7px 11px;font-size:12px" onclick="loadUsers()">🔄 تحديث</button>
         </div>
-        <div class="tbl-box">
+        <div class="tbl-box u-tbl-box">
           <div class="tscroll">
-            <table>
+            <table class="u-tbl">
               <thead>
                 <tr>
                   <th>الاسم</th>
@@ -229,7 +374,7 @@
                 </tr>
               </thead>
               <tbody id="usersBody">
-                <tr><td colspan="6" class="muted">جاري التحميل...</td></tr>
+                <tr class="empty-row"><td colspan="6" class="muted">جاري التحميل...</td></tr>
               </tbody>
             </table>
           </div>
@@ -240,11 +385,30 @@
   </main>
 </div>
 
+<div id="ddBackdrop" class="dd-backdrop"></div>
+<div id="ddPortal" class="dd-portal" role="listbox"></div>
+
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
-const LIMITED_PAGES = ['profit.html', 'capital.html', 'car.html'];
+
+const ACCESS_FORM_OPTS = [
+  { v: 'all', l: 'All Access (يظهر كله ويعدل)' },
+  { v: 'limited', l: 'محدود (أرباح + رأس المال + مصاريف&car)' }
+];
+const ACCESS_TBL_OPTS = [
+  { v: 'all', l: 'All Access' },
+  { v: 'limited', l: 'محدود (3 صفحات)' }
+];
+const STATUS_OPTS = [
+  { v: 'active', l: 'مفعل' },
+  { v: 'inactive', l: 'غير مفعل' }
+];
+
 let usersList = [];
 let pendingChoice = {};
+let newAccessVal = 'limited';
+let edAccessVal = 'limited';
+let activePortalCtx = null;
 let isAdminUser = false;
 let isViewerOnly = false;
 const $ = id => document.getElementById(id);
@@ -345,6 +509,154 @@ function toggleTheme(btn) {
   paintThemeBtn(next);
   if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
 }
+
+/* ====== نظام الدروب داون الموحد بالبورتال والأنيميشن ====== */
+function ddBtnHtml(id, opts, val, extraCls, title) {
+  const cur = opts.find(o => o.v === val) || opts[0];
+  return `<div class="dd ${extraCls || ''}" ${id ? `id="${esc(id)}"` : ''} data-pdd="1" data-value="${esc(cur.v)}" data-title="${esc(title || '')}">
+    <button type="button" class="dd-btn"><span class="dd-label">${esc(cur.l)}</span><span class="dd-chev">▾</span></button>
+  </div>`;
+}
+
+function closeDdPortal() {
+  document.querySelectorAll('.dd[data-pdd].open').forEach(el => el.classList.remove('open'));
+  $('ddPortal').classList.remove('show');
+  $('ddBackdrop').classList.remove('show');
+  activePortalCtx = null;
+}
+
+function openDdPortal(root, title, opts, currentVal, onPick) {
+  const wasSame = activePortalCtx && activePortalCtx.root === root && $('ddPortal').classList.contains('show');
+  closeDdPortal();
+  if (wasSame) return;
+
+  activePortalCtx = { root, onPick };
+  root.classList.add('open');
+
+  const portal = $('ddPortal');
+  const backdrop = $('ddBackdrop');
+  portal.innerHTML = `<div class="dd-portal-title">${esc(title)}</div>` +
+    opts.map((o, k) =>
+      `<div class="dd-item${o.v === currentVal ? ' sel' : ''}" data-pv="${esc(o.v)}" style="--k:${k}"><span class="dd-t">${esc(o.l)}</span></div>`
+    ).join('');
+
+  portal.style.left = '';
+  portal.style.right = '';
+  portal.style.top = '';
+  portal.style.bottom = '';
+  portal.style.width = '';
+
+  if (window.innerWidth <= 760) {
+    backdrop.classList.add('show');
+    portal.classList.add('show');
+  } else {
+    portal.classList.add('show');
+    const rect = root.querySelector('.dd-btn').getBoundingClientRect();
+    const pw = Math.min(Math.max(rect.width, 180), window.innerWidth - 16);
+    portal.style.width = pw + 'px';
+    const ph = portal.offsetHeight || 120;
+
+    let left = rect.right - pw;
+    if (left < 8) left = rect.left;
+    if (left + pw > window.innerWidth - 8) left = window.innerWidth - pw - 8;
+    if (left < 8) left = 8;
+
+    let top = rect.bottom + 6;
+    if (top + ph > window.innerHeight - 8 && rect.top - ph - 6 >= 8) {
+      top = rect.top - ph - 6;
+    }
+    portal.style.left = left + 'px';
+    portal.style.top = top + 'px';
+    portal.style.right = 'auto';
+  }
+}
+
+$('ddPortal').addEventListener('click', e => {
+  const item = e.target.closest('.dd-item');
+  if (!item || !activePortalCtx) return;
+  const val = item.dataset.pv;
+  const fn = activePortalCtx.onPick;
+  closeDdPortal();
+  if (typeof fn === 'function') fn(val);
+});
+
+$('ddBackdrop').addEventListener('click', closeDdPortal);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && activePortalCtx) closeDdPortal();
+});
+window.addEventListener('resize', () => {
+  if (activePortalCtx) closeDdPortal();
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.dd[data-pdd]') && !e.target.closest('#ddPortal')) {
+    closeDdPortal();
+  }
+});
+
+function renderNewAccessDD() {
+  $('newUAccessMount').innerHTML = ddBtnHtml(
+    'newUAccessDD',
+    ACCESS_FORM_OPTS,
+    newAccessVal,
+    newAccessVal === 'all' ? 'access-all' : 'access-lim',
+    'اختر الصلاحية'
+  );
+}
+
+function renderEdAccessDD() {
+  const mount = $('edUAccessMount');
+  if (!mount) return;
+  mount.innerHTML = ddBtnHtml(
+    'edUAccessDD',
+    ACCESS_FORM_OPTS,
+    edAccessVal,
+    edAccessVal === 'all' ? 'access-all' : 'access-lim',
+    'اختر الصلاحية'
+  );
+}
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.dd[data-pdd] .dd-btn');
+  if (!btn) return;
+  e.stopPropagation();
+  const root = btn.closest('.dd');
+
+  if (root.id === 'newUAccessDD') {
+    openDdPortal(root, 'اختر الصلاحية', ACCESS_FORM_OPTS, newAccessVal, val => {
+      newAccessVal = val === 'all' ? 'all' : 'limited';
+      renderNewAccessDD();
+    });
+    return;
+  }
+
+  if (root.id === 'edUAccessDD') {
+    openDdPortal(root, 'تعديل الصلاحية', ACCESS_FORM_OPTS, edAccessVal, val => {
+      edAccessVal = val === 'all' ? 'all' : 'limited';
+      renderEdAccessDD();
+    });
+    return;
+  }
+
+  const kind = root.dataset.uDd;
+  if (kind === 'access') {
+    const idx = Number(root.dataset.idx);
+    const u = usersList[idx];
+    const curVal = root.dataset.value === 'all' ? 'all' : 'limited';
+    openDdPortal(root, `صلاحية ${u ? u.name : ''}`, ACCESS_FORM_OPTS, curVal, val => {
+      changeUserAccess(idx, val);
+    });
+    return;
+  }
+
+  if (kind === 'status') {
+    const idx = Number(root.dataset.idx);
+    const u = usersList[idx];
+    const curVal = root.dataset.value === 'active' ? 'active' : 'inactive';
+    openDdPortal(root, `حالة ${u ? u.name : ''}`, STATUS_OPTS, curVal, val => {
+      changeUserStatus(idx, val);
+    });
+  }
+});
 
 const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
   <rect width="200" height="200" fill="#f3f5f9"/>
@@ -515,7 +827,7 @@ async function addNewUser() {
   const name = $('newUName').value.trim();
   const phone = $('newUPhone').value.trim();
   const password = $('newUPass').value.trim();
-  const access = $('newUAccess').value === 'all' ? 'all' : 'limited';
+  const access = newAccessVal === 'all' ? 'all' : 'limited';
   if (!name) return toast('اكتب الاسم', false);
   if (!/^01\d{9}$/.test(phone)) return toast('رقم التليفون لازم يبدأ بـ 01 ويكون 11 رقم', false);
   if (!password) return toast('اكتب الباسورد', false);
@@ -537,20 +849,22 @@ async function addNewUser() {
 }
 
 async function loadUsers() {
+  closeDdPortal();
   $('pendingList').innerHTML = '<div class="muted">جاري التحميل...</div>';
-  $('usersBody').innerHTML = '<tr><td colspan="6" class="muted">جاري التحميل...</td></tr>';
+  $('usersBody').innerHTML = '<tr class="empty-row"><td colspan="6" class="muted">جاري التحميل...</td></tr>';
   $('editArea').innerHTML = '';
   try {
     usersList = (await call('getUsers')) || [];
     renderAll();
   } catch (e) {
     $('pendingList').innerHTML = '';
-    $('usersBody').innerHTML = `<tr><td colspan="6" class="muted" style="color:var(--bad)">⚠️ ${esc(e.message)}</td></tr>`;
+    $('usersBody').innerHTML = `<tr class="empty-row"><td colspan="6" class="muted" style="color:var(--bad)">⚠️ ${esc(e.message)}</td></tr>`;
     toast(e.message, false);
   }
 }
 
 function renderAll() {
+  closeDdPortal();
   const pending = usersList.filter(u => u.status === 'pending');
   const others = usersList.filter(u => u.status !== 'pending');
 
@@ -575,7 +889,7 @@ function renderAll() {
         <div class="pend-controls">
           <div class="acc-toggle">
             <button type="button" class="acc-opt${acc === 'all' ? ' on-all' : ''}" onclick="setPendAccess('${esc(u.username)}','all')">🔓 All Access (كل حاجة)</button>
-            <button type="button" class="acc-opt${acc === 'limited' ? ' on-lim' : ''}" onclick="setPendAccess('${esc(u.username)}','limited')">👁️ لا (أرباح + رأس المال + car فقط)</button>
+            <button type="button" class="acc-opt${acc === 'limited' ? ' on-lim' : ''}" onclick="setPendAccess('${esc(u.username)}','limited')">📋 3 صفحات (أرباح + رأس المال + مصاريف&amp;car)</button>
           </div>
           <div class="pend-btns">
             <button type="button" class="btn btn-approve" onclick="approvePending('${esc(u.username)}')">✅ موافقة</button>
@@ -587,31 +901,35 @@ function renderAll() {
   }
 
   if (!others.length) {
-    $('usersBody').innerHTML = '<tr><td colspan="6" class="muted">مفيش يوزرات مسجلين حالياً</td></tr>';
+    $('usersBody').innerHTML = '<tr class="empty-row"><td colspan="6" class="muted">مفيش يوزرات مسجلين حالياً</td></tr>';
     return;
   }
 
   $('usersBody').innerHTML = others.map(u => {
     const idx = usersList.indexOf(u);
     const acc = u.access === 'all' ? 'all' : 'limited';
+    const isAct = u.status === 'active';
+    const accCur = ACCESS_TBL_OPTS.find(o => o.v === acc) || ACCESS_TBL_OPTS[1];
+    const stCur = STATUS_OPTS.find(o => o.v === (isAct ? 'active' : 'inactive')) || STATUS_OPTS[1];
+
     return `<tr>
-      <td class="name">${esc(u.name)}</td>
-      <td class="amt">${esc(u.username)}</td>
-      <td class="amt">${esc(u.password)}</td>
-      <td>
-        <select class="access-sel ${acc}" onchange="changeUserAccess(${idx}, this.value)">
-          <option value="all" ${acc === 'all' ? 'selected' : ''}>All Access</option>
-          <option value="limited" ${acc !== 'all' ? 'selected' : ''}>عرض فقط (3 صفحات)</option>
-        </select>
+      <td class="name u-c-name"><span class="mob-td-lbl">الاسم</span>👤 ${esc(u.name)}</td>
+      <td class="amt u-c-phone"><span class="mob-td-lbl">التليفون</span>${esc(u.username)}</td>
+      <td class="amt u-c-pass"><span class="mob-td-lbl">الباسورد</span>${esc(u.password)}</td>
+      <td class="u-c-acc">
+        <span class="mob-td-lbl">الصلاحية</span>
+        <div class="dd dd-compact ${acc === 'all' ? 'access-all' : 'access-lim'}" data-pdd="1" data-u-dd="access" data-idx="${idx}" data-value="${acc}">
+          <button type="button" class="dd-btn"><span class="dd-label">${esc(accCur.l)}</span><span class="dd-chev">▾</span></button>
+        </div>
       </td>
-      <td>
-        <select class="status-sel ${u.status === 'active' ? 'active' : 'inactive'}" onchange="changeUserStatus(${idx}, this.value)">
-          <option value="active" ${u.status === 'active' ? 'selected' : ''}>مفعل</option>
-          <option value="inactive" ${u.status !== 'active' ? 'selected' : ''}>غير مفعل</option>
-        </select>
+      <td class="u-c-stat">
+        <span class="mob-td-lbl">الحالة</span>
+        <div class="dd dd-compact ${isAct ? 'status-active' : 'status-inactive'}" data-pdd="1" data-u-dd="status" data-idx="${idx}" data-value="${esc(u.status)}">
+          <button type="button" class="dd-btn"><span class="dd-label">${esc(stCur.l)}</span><span class="dd-chev">▾</span></button>
+        </div>
       </td>
-      <td>
-        <div style="display:flex;gap:4px;justify-content:center">
+      <td class="u-c-acts">
+        <div style="display:flex;gap:5px;justify-content:center">
           <button type="button" class="editbtn" title="تعديل" onclick="openUserEdit(${idx})">✏️</button>
           <button type="button" class="del" title="حذف" onclick="removeUser(${idx})">🗑️</button>
         </div>
@@ -658,7 +976,7 @@ async function changeUserAccess(idx, newAccess) {
     await call('updateUser', { oldUsername: u.username, name: u.name, phone: u.username, password: u.password, status: u.status, access: acc });
     u.access = acc;
     renderAll();
-    showSavedCenter(`${u.name}: ${acc === 'all' ? 'All Access' : 'عرض فقط'}`);
+    showSavedCenter(`${u.name}: ${acc === 'all' ? 'All Access' : 'محدود (3 صفحات)'}`);
   } catch (e) {
     toast(e.message, false);
     renderAll();
@@ -682,7 +1000,7 @@ async function changeUserStatus(idx, newStatus) {
 function openUserEdit(idx) {
   const u = usersList[idx];
   if (!u) return;
-  const acc = u.access === 'all' ? 'all' : 'limited';
+  edAccessVal = u.access === 'all' ? 'all' : 'limited';
   $('editArea').innerHTML = `
     <div class="u-edit-box">
       <div><label>الاسم</label><input type="text" id="edUName" value="${esc(u.name)}"></div>
@@ -690,16 +1008,14 @@ function openUserEdit(idx) {
       <div><label>الباسورد</label><input type="text" id="edUPass" inputmode="numeric" value="${esc(u.password)}"></div>
       <div>
         <label>الصلاحية</label>
-        <select id="edUAccess">
-          <option value="all" ${acc === 'all' ? 'selected' : ''}>All Access</option>
-          <option value="limited" ${acc !== 'all' ? 'selected' : ''}>عرض فقط (3 صفحات)</option>
-        </select>
+        <div id="edUAccessMount"></div>
       </div>
-      <div style="display:flex;gap:6px">
+      <div class="ed-u-acts">
         <button type="button" class="btn" style="padding:10px 14px" onclick="saveUserEdit(${idx})">حفظ</button>
         <button type="button" class="btn ghost" style="padding:10px 12px" onclick="closeUserEdit()">إلغاء</button>
       </div>
     </div>`;
+  renderEdAccessDD();
 }
 
 function closeUserEdit() {
@@ -711,7 +1027,7 @@ async function saveUserEdit(idx) {
   const name = $('edUName').value.trim();
   const phone = $('edUPhone').value.trim();
   const password = $('edUPass').value.trim();
-  const access = $('edUAccess').value === 'all' ? 'all' : 'limited';
+  const access = edAccessVal === 'all' ? 'all' : 'limited';
   if (!name) return toast('اكتب الاسم', false);
   if (!/^01\d{9}$/.test(phone)) return toast('رقم التليفون لازم يبدأ بـ 01 ويكون 11 رقم', false);
   if (!password) return toast('اكتب الباسورد', false);
@@ -742,6 +1058,7 @@ async function removeUser(idx) {
   const theme = dark ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', theme);
   paintThemeBtn(theme);
+  renderNewAccessDD();
   if (!initAuth()) return;
   if (isAdminUser) {
     $('adminContent').style.display = 'block';
