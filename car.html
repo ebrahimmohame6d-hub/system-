@@ -407,10 +407,10 @@ main.content .card{
     </div>
 
     <div class="card prof-link-card" id="carProfitCard">
-      <h2 class="sec">📈 أرباح الشركة بعد المصاريف</h2>
+      <h2 class="sec" id="carProfTitle">📈 أرباح الشركة للشهر بعد المصاريف</h2>
       <div class="sum-stack">
         <div class="sum-bar" style="animation-delay:.03s">
-          <span>📈 أرباح الشركة لحد الآن</span>
+          <span id="carProfBeforeLbl">📈 أرباح الشهر لحد الآن</span>
           <b id="carProfBefore">...</b>
         </div>
         <div class="sum-bar warn" style="animation-delay:.08s">
@@ -454,7 +454,6 @@ let activePortalCtx = null;
 
 let financeState = {
   loaded: false,
-  totalProfit: 0,
   months: {}
 };
 
@@ -802,29 +801,22 @@ function bumpEl(el, txt) {
   }
 }
 
-function getOtherMonthsOverflow() {
-  if (!financeState.loaded || !financeState.months) return 0;
-  let sum = 0;
-  Object.keys(financeState.months).forEach(m => {
-    if (m !== curMonth) {
-      sum += Number(financeState.months[m] && financeState.months[m].overflow) || 0;
-    }
-  });
-  return sum;
-}
-
 function updateProfitSection() {
   const { totIn, totOut, monthOverflow } = calcTotals();
+  const mLabel = monthLabel(curMonth);
+  $('carProfTitle').textContent = `📈 أرباح شهر ${mLabel} بعد المصاريف`;
+  $('carProfBeforeLbl').textContent = `📈 أرباح شهر ${mLabel} لحد الآن`;
+
   if (!financeState.loaded) {
     $('carProfBefore').textContent = '...';
     $('carProfAfter').textContent = '...';
-    $('carProfNote').textContent = 'جاري حساب أرباح الشركة...';
+    $('carProfNote').textContent = `جاري حساب أرباح شهر ${mLabel}...`;
     return;
   }
 
-  const profitBefore = Number(financeState.totalProfit) || 0;
-  const otherOverflow = getOtherMonthsOverflow();
-  const totalDeduct = monthOverflow + otherOverflow;
+  const mData = (financeState.months && financeState.months[curMonth]) || {};
+  const profitBefore = Number(mData.profit) || 0;
+  const totalDeduct = monthOverflow;
   const profitAfter = profitBefore - totalDeduct;
 
   bumpEl($('carProfBefore'), fmt(profitBefore));
@@ -834,12 +826,12 @@ function updateProfitSection() {
   const bar = $('carProfAfterBar');
   bar.className = 'sum-bar ' + (profitAfter < 0 ? 'red' : 'green');
 
-  if (otherOverflow > 0) {
-    $('carProfNote').textContent = `الباقي من الشهر ده: ${fmt(monthOverflow)} | باقي شهور أخرى: ${fmt(otherOverflow)} — الإجمالي المخصوم من الأرباح: ${fmt(totalDeduct)}`;
-  } else if (monthOverflow > 0) {
-    $('carProfNote').textContent = `المصاريف (${fmt(totOut)}) أكتر من فلوس العربية (${fmt(totIn)}) — اتخصم الفرق (${fmt(monthOverflow)}) من الأرباح`;
+  if (monthOverflow > 0) {
+    $('carProfNote').textContent = `مصاريف الشهر (${fmt(totOut)}) أكتر من فلوس العربية (${fmt(totIn)}) — اتخصم الفرق (${fmt(monthOverflow)}) من أرباح شهر ${mLabel}`;
+  } else if (totOut > 0) {
+    $('carProfNote').textContent = `فلوس العربية مغطية كل مصاريف شهر ${mLabel} (${fmt(totOut)}) — مفيش أي خصم من الأرباح`;
   } else {
-    $('carProfNote').textContent = 'فلوس العربية مغطية كل المصاريف — مفيش أي خصم من الأرباح';
+    $('carProfNote').textContent = `مفيش مصروفات مخصومة من أرباح شهر ${mLabel}`;
   }
 }
 
@@ -867,7 +859,13 @@ function updateTotalsUI() {
 
   if (financeState.loaded) {
     if (!financeState.months) financeState.months = {};
-    financeState.months[curMonth] = { totIn, totOut, overflow: monthOverflow };
+    const prev = financeState.months[curMonth] || {};
+    financeState.months[curMonth] = {
+      profit: Number(prev.profit) || 0,
+      totIn,
+      totOut,
+      overflow: monthOverflow
+    };
   }
 
   updateProfitSection();
@@ -1076,51 +1074,75 @@ async function loadFinanceSummaryFallback() {
     call('listCarMonths')
   ]);
   const rateMap = {};
-  (reps || []).forEach(r => { rateMap[r.name] = r.rate; });
+  (reps || []).forEach(r => { rateMap[String(r.name || '').trim()] = r.rate; });
   const CO = (cfg && cfg.keys) || [];
   const OUT = (cfg && cfg.outKeys) || [];
 
-  const dayRowsArr = await Promise.all((days || []).map(d => call('getDay', { date: d }).catch(() => [])));
-  let totalProfit = 0;
-  dayRowsArr.forEach(rows => {
+  const months = {};
+  const ensureM = ym => {
+    if (!months[ym]) months[ym] = { profit: 0, totIn: 0, totOut: 0, overflow: 0 };
+    return months[ym];
+  };
+
+  const uniqueDays = [];
+  const seen = {};
+  (days || []).forEach(d => {
+    const iso = String(d || '').slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso) && !seen[iso]) {
+      seen[iso] = true;
+      uniqueDays.push(iso);
+    }
+  });
+
+  const dayPairs = await Promise.all(
+    uniqueDays.map(d => call('getDay', { date: d }).then(rows => ({ d, rows })).catch(() => ({ d, rows: [] })))
+  );
+  dayPairs.forEach(({ d, rows }) => {
     if (!Array.isArray(rows)) return;
+    const ym = d.slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(ym)) return;
+    const b = ensureM(ym);
     rows.forEach(r => {
-      const rate = rateMap[r.rep] || 27;
+      if (!r) return;
+      const repName = String(r.rep || '').trim();
+      const rate = rateMap[repName] || 27;
       CO.forEach(k => {
         const zi = Number(r.zin && r.zin[k]) || 0;
         const zo = OUT.includes(k) ? (Number(r.zout && r.zout[k]) || 0) : 0;
-        totalProfit += zi * (((cfg.prices && cfg.prices.inZone[k]) || 0) - rate);
-        totalProfit += zo * (((cfg.prices && cfg.prices.outZone[k]) || 0) - rate);
+        b.profit += zi * (((cfg.prices && cfg.prices.inZone[k]) || 0) - rate);
+        b.profit += zo * (((cfg.prices && cfg.prices.outZone[k]) || 0) - rate);
       });
     });
   });
 
-  const months = {};
-  const mResults = await Promise.all((cMonths || []).map(m => call('getCarItems', { month: m }).then(items => ({ m, items })).catch(() => ({ m, items: [] }))));
+  const mResults = await Promise.all(
+    (cMonths || []).map(m => call('getCarItems', { month: m }).then(items => ({ m, items })).catch(() => ({ m, items: [] })))
+  );
   mResults.forEach(({ m, items }) => {
-    let mIn = 0, mOut = 0;
+    const ym = String(m || '').slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(ym)) return;
+    const b = ensureM(ym);
     (items || []).forEach(it => {
       const a = Number(it.amount) || 0;
-      if (it.type === 'out') mOut += a;
-      else mIn += a;
+      if (it.type === 'out') b.totOut += a;
+      else b.totIn += a;
     });
-    months[m] = { totIn: mIn, totOut: mOut, overflow: Math.max(0, mOut - mIn) };
+    b.overflow = Math.max(0, b.totOut - b.totIn);
   });
 
-  return { totalProfit, months };
+  return { monthlyMode: true, months };
 }
 
 async function loadFinanceSummary() {
   try {
-    let summary;
+    let summary = null;
     try {
-      summary = await call('getFinanceSummary');
-    } catch (_) {
-      summary = await loadFinanceSummaryFallback();
-    }
+      const res = await call('getFinanceSummary');
+      if (res && res.monthlyMode && res.months) summary = res;
+    } catch (_) {}
+    if (!summary) summary = await loadFinanceSummaryFallback();
     financeState = {
       loaded: true,
-      totalProfit: Number(summary && summary.totalProfit) || 0,
       months: (summary && summary.months) || {}
     };
     updateTotalsUI();
