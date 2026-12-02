@@ -169,23 +169,57 @@ const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
   </g>
 </svg>`;
 
+let isAdminUser = false;
+
+function updateUsersBadgeUI(count) {
+  const n = Number(count) || 0;
+  document.querySelectorAll('.side a.nav-item[href="users.html"]').forEach(a => {
+    let b = a.querySelector('.nav-badge');
+    if (n > 0) {
+      if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; a.appendChild(b); }
+      b.textContent = n;
+    } else if (b) { b.remove(); }
+  });
+  const mb = document.querySelector('.mob-menu-btn');
+  if (mb) {
+    let dot = mb.querySelector('.mob-badge-dot');
+    if (n > 0) {
+      if (!dot) { dot = document.createElement('span'); dot.className = 'mob-badge-dot'; mb.appendChild(dot); }
+      dot.textContent = n;
+    } else if (dot) { dot.remove(); }
+  }
+}
+
+async function refreshPendingBadge() {
+  if (!isAdminUser) return;
+  try {
+    const res = await call('getPendingUsersCount');
+    updateUsersBadgeUI(res && res.count);
+  } catch (e) {}
+}
+
 function initAuth() {
   localStorage.removeItem('ektisah_user');
   const raw = sessionStorage.getItem('ektisah_user');
   if (raw) {
     try {
       const u = JSON.parse(raw);
-      const isAdmin = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      if (!(isAdminUser || u.access === 'all')) {
+        location.replace('profit.html');
+        return false;
+      }
       const box = $('hdrActions');
       const pill = document.createElement('div');
       pill.className = 'user-pill';
-      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdmin ? `<span class="admin-tag">Admin</span>` : '');
+      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdminUser ? `<span class="admin-tag">Admin</span>` : '');
       const out = document.createElement('button');
       out.className = 'hbtn';
       out.textContent = 'خروج';
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
       box.prepend(pill);
       box.appendChild(out);
+      if (isAdminUser) setTimeout(refreshPendingBadge, 50);
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
@@ -209,6 +243,7 @@ function initAuth() {
         <h2 class="company-title">اكتساح اكسبريس</h2>
         <div class="company-sub">EKTISAH EXPRESS</div>
       </div>
+      <div id="loginStatusMsg" class="auth-status-msg"></div>
       <form id="fLogin">
         <div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div>
         <div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div>
@@ -226,11 +261,21 @@ function initAuth() {
         <button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button>
         <div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div>
       </form>
+      <div id="fPendingBox" class="auth-pending-box" style="display:none">
+        <div class="auth-pending-ico">⏳</div>
+        <h3>تم تعليق حسابك لحين موافقة الأدمن</h3>
+        <p>تم تسجيل طلب إنشاء الحساب بنجاح. أول ما الأدمن يوافق على حسابك هتقدر تسجل دخول على طول.</p>
+        <button type="button" class="btn full" id="bBackLogin">العودة لتسجيل الدخول</button>
+      </div>
     </div>`;
   document.body.appendChild(ov);
 
-  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
-  $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fLogin').style.display = 'block'; };
+  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fPendingBox').style.display = 'none'; $('loginStatusMsg').classList.remove('show'); $('fReg').style.display = 'block'; };
+  $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fPendingBox').style.display = 'none'; $('fLogin').style.display = 'block'; };
+  $('bBackLogin').onclick = () => {
+    $('fPendingBox').style.display = 'none'; $('fReg').style.display = 'none'; $('fLogin').style.display = 'block';
+    const msg = $('loginStatusMsg'); msg.textContent = '⏳ تم تعليق حسابك لحين موافقة الأدمن'; msg.classList.add('show');
+  };
 
   $('fLogin').onsubmit = async e => {
     e.preventDefault();
@@ -241,8 +286,16 @@ function initAuth() {
       const user = await call('login', { username, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
       sessionStorage.setItem('ektisah_user', JSON.stringify(user));
+      const isAdm = user.role === 'admin' || String(user.username).toLowerCase() === 'ibrahim';
+      if (!isAdm && user.access !== 'all') { location.replace('profit.html'); return; }
       location.reload();
-    } catch (err) { toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
+    } catch (err) {
+      const msg = $('loginStatusMsg');
+      if (String(err.message || '').includes('تعليق') || String(err.message || '').includes('موافقة')) {
+        msg.textContent = '⏳ ' + err.message; msg.classList.add('show');
+      } else msg.classList.remove('show');
+      toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول';
+    }
   };
 
   $('fReg').onsubmit = async e => {
@@ -254,9 +307,11 @@ function initAuth() {
     try {
       await call('register', { name: $('rName').value.trim(), phone, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
-      toast('تم إنشاء الحساب! في انتظار تفعيل الأدمن للدخول', true);
       $('fReg').reset();
-      $('toLogin').click();
+      $('fReg').style.display = 'none';
+      $('fLogin').style.display = 'none';
+      $('loginStatusMsg').classList.remove('show');
+      $('fPendingBox').style.display = 'block';
       $('lUser').value = phone;
       $('lPass').value = password;
     } catch (err) { toast(err.message, false); }
