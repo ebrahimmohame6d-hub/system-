@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>car</title>
+<title>مصاريف&amp;car</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
 <link rel="icon" type="image/png" href="icon.png">
@@ -24,9 +24,14 @@
 }
 
 @keyframes numPulse{
-  0%{transform:scale(.94)}
+  0%{transform:scale(.93)}
   60%{transform:scale(1.05)}
   100%{transform:scale(1)}
+}
+
+@keyframes deficitGlow{
+  0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.25)}
+  50%{box-shadow:0 0 0 5px rgba(220,38,38,0)}
 }
 
 main.content .card{
@@ -35,7 +40,7 @@ main.content .card{
 
 .car-bar{display:flex;flex-direction:column;gap:10px}
 .car-bar-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.car-bar-top input[type="month"]{flex:1;min-width:160px;text-align:center;font-weight:800;color-scheme:light}
+.car-bar-top input[type="month"]{flex:1;min-width:150px;text-align:center;font-weight:800;color-scheme:light}
 [data-theme="dark"] .car-bar-top input[type="month"]{color-scheme:dark}
 
 .car-meta-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -48,7 +53,23 @@ main.content .card{
   gap:10px;
 }
 
-.stat b.bump{animation:numPulse .28s ease}
+.stat b.bump,.bot-box b.bump,.sum-bar b.bump{animation:numPulse .3s ease}
+
+.deficit-alert{
+  display:none;
+  margin-top:10px;
+  padding:10px 14px;
+  border-radius:13px;
+  background:rgba(220,38,38,.12);
+  border:1.5px solid rgba(220,38,38,.45);
+  color:#b91c1c;
+  font-size:13px;
+  font-weight:800;
+  line-height:1.55;
+  animation:fadeUp .35s ease both, deficitGlow 2.2s ease-in-out infinite;
+}
+[data-theme="dark"] .deficit-alert{color:#fecaca;background:rgba(185,28,28,.26)}
+.deficit-alert.show{display:block}
 
 .type-switch{
   display:grid;
@@ -92,6 +113,7 @@ main.content .card{
   gap:10px;
   align-items:end;
 }
+.car-add-grid > *{min-width:0}
 
 .car-add-grid input#carAmt{
   font-family:Consolas,'Courier New',monospace;
@@ -196,11 +218,12 @@ main.content .card{
   padding-top:10px;
   border-top:1px dashed var(--line);
   display:grid;
-  grid-template-columns:110px 135px 110px 1fr auto;
+  grid-template-columns:130px 145px 110px 1fr auto;
   gap:8px;
   align-items:end;
   animation:slideDown .25s ease;
 }
+.car-edit-drawer > *{min-width:0}
 
 .car-empty{
   text-align:center;
@@ -213,7 +236,7 @@ main.content .card{
 
 .bot-totals{
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:10px;
 }
 .bot-box{
@@ -222,7 +245,7 @@ main.content .card{
   border:1px solid var(--line);
   background:var(--surface2);
   display:flex;flex-direction:column;gap:4px;text-align:center;
-  transition:transform .2s ease;
+  transition:transform .2s ease, border-color .2s ease;
 }
 .bot-box:hover{transform:translateY(-2px)}
 .bot-box span{font-size:13px;font-weight:800;color:var(--muted)}
@@ -230,11 +253,20 @@ main.content .card{
 .bot-box.in b{color:#15803d}
 .bot-box.out b{color:#b91c1c}
 .bot-box.net b{color:var(--navy2)}
-.bot-box.net.neg b{color:#b91c1c}
+.bot-box.deficit{background:rgba(220,38,38,.08);border-color:rgba(220,38,38,.35)}
+.bot-box.deficit b{color:#dc2626}
+.bot-box.deficit.zero{background:var(--surface2);border-color:var(--line)}
+.bot-box.deficit.zero b{color:#15803d}
 [data-theme="dark"] .bot-box.in b{color:#4ade80}
 [data-theme="dark"] .bot-box.out b{color:#fca5a5}
 [data-theme="dark"] .bot-box.net b{color:#facc15}
-[data-theme="dark"] .bot-box.net.neg b{color:#fca5a5}
+[data-theme="dark"] .bot-box.deficit{background:rgba(185,28,28,.22)}
+[data-theme="dark"] .bot-box.deficit b{color:#fca5a5}
+[data-theme="dark"] .bot-box.deficit.zero b{color:#4ade80}
+
+.prof-link-card{
+  border-color:rgba(245,158,11,.42);
+}
 
 @media(max-width:760px){
   .card{padding:12px}
@@ -253,7 +285,7 @@ main.content .card{
       "run run acts acts";
     gap:7px 6px;
   }
-  .car-badge{grid-area:badge}
+  .car-badge{grid-area:badge;font-size:13.5px;padding:4px 8px}
   .car-dt{grid-area:dt}
   .car-tm{grid-area:tm}
   .car-note-txt{grid-area:note;padding-top:4px;border-top:1px dashed var(--line)}
@@ -263,14 +295,22 @@ main.content .card{
   .car-edit-drawer .ed-note-wrap{grid-column:1 / -1}
   .car-edit-drawer .ed-btns{grid-column:1 / -1;display:flex;gap:8px}
   .car-edit-drawer .ed-btns button{flex:1}
+  .bot-totals{grid-template-columns:1fr 1fr}
+  .sum-bar span{font-size:13.5px}
+  .sum-bar b{font-size:18px}
+  .sum-bar.green span,.sum-bar.red span{font-size:14.5px}
+  .sum-bar.green b,.sum-bar.red b{font-size:21px}
+}
+@media(max-width:420px){
   .bot-totals{grid-template-columns:1fr}
+  .type-btn{font-size:13px;padding:10px 8px}
 }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>🚗 car</h1>
+  <h1>🚗 مصاريف&amp;car</h1>
   <div style="display:flex;align-items:center;gap:8px" id="hdrActions">
     <button class="hbtn theme" id="themeBtn" onclick="toggleTheme(this)" title="تبديل الوضع">🌙</button>
   </div>
@@ -288,15 +328,11 @@ main.content .card{
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
-    <a class="nav-item on" href="car.html"><span class="ni">🚗</span><span>car</span></a>
+    <a class="nav-item on" href="car.html"><span class="ni">🚗</span><span>مصاريف&amp;car</span></a>
     <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
   <main class="content">
-    <div id="viewerBanner" class="viewer-banner" style="display:none">
-      <span>👁️</span><span>وضع العرض فقط — تقدر تتابع حساب العربية والمصاريف بدون تعديل</span>
-    </div>
-
     <div class="card car-bar">
       <div class="car-bar-top">
         <button type="button" class="navbtn" onclick="shiftMonth(1)">‹ الشهر التالي</button>
@@ -309,22 +345,23 @@ main.content .card{
           <div id="mLabel"></div>
           <div id="mStatus" class="muted" style="font-size:12.5px">جاري التحميل...</div>
         </div>
-        <button type="button" class="btn ghost" style="padding:8px 12px;font-size:13px" onclick="loadMonth()">🔄 تحديث</button>
+        <button type="button" class="btn ghost" style="padding:8px 12px;font-size:13px" onclick="refreshAllData()">🔄 تحديث</button>
       </div>
     </div>
 
     <div class="card">
       <div class="car-stats">
-        <div class="stat s-cash">💵 إجمالي الداخل<b id="topIn">0</b></div>
-        <div class="stat s-voda">⛽ إجمالي الخارج (مصاريف)<b id="topOut">0</b></div>
+        <div class="stat s-cash">💵 إجمالي الداخل (فلوس العربية)<b id="topIn">0</b></div>
+        <div class="stat s-voda">⛽ إجمالي الخارج (المصاريف)<b id="topOut">0</b></div>
         <div class="stat s-all">💰 المتبقي مع العربية<b id="topNet">0</b></div>
       </div>
+      <div class="deficit-alert" id="topDeficitAlert"></div>
     </div>
 
     <div class="card" id="addCarCard">
-      <h2 class="sec">إضافة حركة جديدة للعربية</h2>
+      <h2 class="sec">إضافة حركة جديدة للعربية والمصاريف</h2>
       <div class="type-switch">
-        <button type="button" class="type-btn on-in" id="btnTypeIn" onclick="setEntryType('in')">💵 مبلغ داخل (+)</button>
+        <button type="button" class="type-btn on-in" id="btnTypeIn" onclick="setEntryType('in')">💵 مبلغ داخل للعربية (+)</button>
         <button type="button" class="type-btn" id="btnTypeOut" onclick="setEntryType('out')">⛽ مصروف خارج (-)</button>
       </div>
       <div class="car-add-grid">
@@ -362,18 +399,45 @@ main.content .card{
     <div class="card">
       <h2 class="sec">إجمالي الشهر</h2>
       <div class="bot-totals">
-        <div class="bot-box in"><span>إجمالي اللي داخل</span><b id="botIn">0</b></div>
+        <div class="bot-box in"><span>إجمالي اللي داخل (فلوس العربية)</span><b id="botIn">0</b></div>
         <div class="bot-box out"><span>إجمالي اللي خارج (المصاريف)</span><b id="botOut">0</b></div>
-        <div class="bot-box net" id="botNetBox"><span>المتبقي (الداخل - الخارج)</span><b id="botNet">0</b></div>
+        <div class="bot-box net" id="botNetBox"><span>المتبقي مع العربية</span><b id="botNet">0</b></div>
+        <div class="bot-box deficit zero" id="botDeficitBox"><span>الباقي المفروض يتخصم (من الأرباح)</span><b id="botDeficit">0</b></div>
+      </div>
+    </div>
+
+    <div class="card prof-link-card" id="carProfitCard">
+      <h2 class="sec">📈 أرباح الشركة بعد المصاريف</h2>
+      <div class="sum-stack">
+        <div class="sum-bar" style="animation-delay:.03s">
+          <span>📈 أرباح الشركة لحد الآن</span>
+          <b id="carProfBefore">...</b>
+        </div>
+        <div class="sum-bar warn" style="animation-delay:.08s">
+          <span>➖ الباقي المخصوم من الأرباح</span>
+          <b id="carProfDeduct">0</b>
+        </div>
+        <div class="sum-sub-note" id="carProfNote">جاري حساب أرباح الشركة...</div>
+        <div class="sum-bar green" id="carProfAfterBar" style="animation-delay:.13s">
+          <span>💰 الأرباح بعد المصاريف</span>
+          <b id="carProfAfter">...</b>
+        </div>
       </div>
     </div>
   </main>
 </div>
 
+<div id="ddBackdrop" class="dd-backdrop"></div>
+<div id="ddPortal" class="dd-portal" role="listbox"></div>
+
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
 const LIMITED_PAGES = ['profit.html', 'capital.html', 'car.html'];
 const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const TYPE_OPTS = [
+  { v: 'in', l: 'داخل (+)' },
+  { v: 'out', l: 'خارج (-)' }
+];
 
 const $ = id => document.getElementById(id);
 
@@ -385,6 +449,14 @@ let savedMonthsList = [];
 let entryType = 'in';
 let filterMode = 'all';
 let editingId = '';
+let edTypeVal = 'in';
+let activePortalCtx = null;
+
+let financeState = {
+  loaded: false,
+  totalProfit: 0,
+  months: {}
+};
 
 document.addEventListener('wheel', () => {
   if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur();
@@ -507,6 +579,75 @@ function toggleTheme(btn) {
   if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
 }
 
+/* ====== نظام الدروب داون الموحد بالبورتال والأنيميشن ====== */
+function closeDdPortal() {
+  document.querySelectorAll('.dd[data-pdd].open').forEach(el => el.classList.remove('open'));
+  $('ddPortal').classList.remove('show');
+  $('ddBackdrop').classList.remove('show');
+  activePortalCtx = null;
+}
+
+function openDdPortal(root, title, opts, currentVal, onPick) {
+  const wasSame = activePortalCtx && activePortalCtx.root === root && $('ddPortal').classList.contains('show');
+  closeDdPortal();
+  if (wasSame) return;
+
+  activePortalCtx = { root, onPick };
+  root.classList.add('open');
+
+  const portal = $('ddPortal');
+  const backdrop = $('ddBackdrop');
+  portal.innerHTML = `<div class="dd-portal-title">${esc(title)}</div>` +
+    opts.map((o, k) =>
+      `<div class="dd-item${o.v === currentVal ? ' sel' : ''}${o.v === '' ? ' placeholder' : ''}" data-pv="${esc(o.v)}" style="--k:${k}"><span class="dd-t">${esc(o.l)}</span></div>`
+    ).join('');
+
+  portal.style.left = '';
+  portal.style.right = '';
+  portal.style.top = '';
+  portal.style.bottom = '';
+  portal.style.width = '';
+
+  if (window.innerWidth <= 760) {
+    backdrop.classList.add('show');
+    portal.classList.add('show');
+  } else {
+    portal.classList.add('show');
+    const rect = root.querySelector('.dd-btn').getBoundingClientRect();
+    const pw = Math.min(Math.max(rect.width, 180), window.innerWidth - 16);
+    portal.style.width = pw + 'px';
+    const ph = portal.offsetHeight || 120;
+
+    let left = rect.right - pw;
+    if (left < 8) left = rect.left;
+    if (left + pw > window.innerWidth - 8) left = window.innerWidth - pw - 8;
+    if (left < 8) left = 8;
+
+    let top = rect.bottom + 6;
+    if (top + ph > window.innerHeight - 8 && rect.top - ph - 6 >= 8) {
+      top = rect.top - ph - 6;
+    }
+    portal.style.left = left + 'px';
+    portal.style.top = top + 'px';
+    portal.style.right = 'auto';
+  }
+}
+
+$('ddPortal').addEventListener('click', e => {
+  const item = e.target.closest('.dd-item');
+  if (!item || !activePortalCtx) return;
+  const val = item.dataset.pv;
+  const fn = activePortalCtx.onPick;
+  closeDdPortal();
+  if (typeof fn === 'function') fn(val);
+});
+$('ddBackdrop').addEventListener('click', closeDdPortal);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && activePortalCtx) closeDdPortal(); });
+window.addEventListener('resize', () => { if (activePortalCtx) closeDdPortal(); });
+document.addEventListener('click', e => {
+  if (!e.target.closest('.dd[data-pdd]') && !e.target.closest('#ddPortal')) closeDdPortal();
+});
+
 const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#f3f5f9"/><polygon points="0,0 108,0 0,68" fill="#0b1f5e"/><polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/><polygon points="200,200 92,200 200,132" fill="#0b1f5e"/><polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/><g transform="translate(0, 4)"><polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/><polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/><polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/><polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/><polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/><polygon points="147,50 167,44 167,62 147,68" fill="#081747"/><polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/><polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/><polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/><polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/><polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/><polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/><text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text><text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text><polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/></g></svg>`;
 
 function initAuth() {
@@ -526,9 +667,7 @@ function initAuth() {
       const box = $('hdrActions');
       const pill = document.createElement('div');
       pill.className = 'user-pill';
-      const tag = isAdminUser
-        ? `<span class="admin-tag">Admin</span>`
-        : (isViewerOnly ? `<span class="viewer-tag">👁️ عرض فقط</span>` : '');
+      const tag = isAdminUser ? `<span class="admin-tag">Admin</span>` : '';
       pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + tag;
       const out = document.createElement('button');
       out.className = 'hbtn'; out.textContent = 'خروج';
@@ -588,26 +727,35 @@ function renderSavedMonths() {
   const opts = [{ v: '', l: '-- شهور محفوظة قبل كده --' }]
     .concat(savedMonthsList.map(m => ({ v: m, l: monthLabel(m) })));
   const cur = savedMonthsList.includes(curMonth) ? opts.find(o => o.v === curMonth) : null;
-  $('savedMonthsWrap').innerHTML = `<div class="dd${cur ? '' : ' empty'}" id="savedMonthsDD" data-value="${esc(cur ? cur.v : '')}">
+  $('savedMonthsWrap').innerHTML = `<div class="dd${cur ? '' : ' empty'}" id="savedMonthsDD" data-pdd="1" data-value="${esc(cur ? cur.v : '')}">
     <button type="button" class="dd-btn"><span class="dd-label">${esc(cur ? cur.l : '-- شهور محفوظة قبل كده --')}</span><span class="dd-chev">▾</span></button>
-    <div class="dd-menu">${opts.map((o, k) =>
-      `<div class="dd-item${cur && o.v === cur.v ? ' sel' : ''}${o.v === '' ? ' placeholder' : ''}" data-v="${esc(o.v)}" style="--k:${k}"><span class="dd-t">${esc(o.l)}</span></div>`
-    ).join('')}</div>
   </div>`;
 }
 
 document.addEventListener('click', e => {
-  const item = e.target.closest('#savedMonthsDD .dd-item');
-  if (item) {
-    const v = item.dataset.v;
-    $('savedMonthsDD').classList.remove('open');
-    if (v) goMonth(v);
+  const btn = e.target.closest('.dd[data-pdd] .dd-btn');
+  if (!btn) return;
+  e.stopPropagation();
+  const root = btn.closest('.dd');
+
+  if (root.id === 'savedMonthsDD') {
+    const opts = [{ v: '', l: '-- شهور محفوظة قبل كده --' }]
+      .concat(savedMonthsList.map(m => ({ v: m, l: monthLabel(m) })));
+    const curVal = savedMonthsList.includes(curMonth) ? curMonth : '';
+    openDdPortal(root, 'اختر الشهر', opts, curVal, val => {
+      if (val) goMonth(val);
+    });
     return;
   }
-  const btn = e.target.closest('#savedMonthsDD .dd-btn');
-  if (btn) { $('savedMonthsDD').classList.toggle('open'); return; }
-  const dd = $('savedMonthsDD');
-  if (dd) dd.classList.remove('open');
+
+  if (root.id === 'edTypeDD') {
+    openDdPortal(root, 'نوع الحركة', TYPE_OPTS, edTypeVal, val => {
+      edTypeVal = val === 'out' ? 'out' : 'in';
+      const lbl = TYPE_OPTS.find(o => o.v === edTypeVal).l;
+      root.dataset.value = edTypeVal;
+      root.querySelector('.dd-label').textContent = lbl;
+    });
+  }
 });
 
 function setEntryType(t) {
@@ -639,10 +787,13 @@ function calcTotals() {
     if (it.type === 'out') totOut += amt;
     else totIn += amt;
   });
-  return { totIn, totOut, net: totIn - totOut };
+  const carRemaining = Math.max(0, totIn - totOut);
+  const monthOverflow = Math.max(0, totOut - totIn);
+  return { totIn, totOut, carRemaining, monthOverflow, net: totIn - totOut };
 }
 
 function bumpEl(el, txt) {
+  if (!el) return;
   if (el.textContent !== txt) {
     el.textContent = txt;
     el.classList.remove('bump');
@@ -651,15 +802,75 @@ function bumpEl(el, txt) {
   }
 }
 
+function getOtherMonthsOverflow() {
+  if (!financeState.loaded || !financeState.months) return 0;
+  let sum = 0;
+  Object.keys(financeState.months).forEach(m => {
+    if (m !== curMonth) {
+      sum += Number(financeState.months[m] && financeState.months[m].overflow) || 0;
+    }
+  });
+  return sum;
+}
+
+function updateProfitSection() {
+  const { totIn, totOut, monthOverflow } = calcTotals();
+  if (!financeState.loaded) {
+    $('carProfBefore').textContent = '...';
+    $('carProfAfter').textContent = '...';
+    $('carProfNote').textContent = 'جاري حساب أرباح الشركة...';
+    return;
+  }
+
+  const profitBefore = Number(financeState.totalProfit) || 0;
+  const otherOverflow = getOtherMonthsOverflow();
+  const totalDeduct = monthOverflow + otherOverflow;
+  const profitAfter = profitBefore - totalDeduct;
+
+  bumpEl($('carProfBefore'), fmt(profitBefore));
+  bumpEl($('carProfDeduct'), totalDeduct > 0 ? `- ${fmt(totalDeduct)}` : '0');
+  bumpEl($('carProfAfter'), fmt(profitAfter));
+
+  const bar = $('carProfAfterBar');
+  bar.className = 'sum-bar ' + (profitAfter < 0 ? 'red' : 'green');
+
+  if (otherOverflow > 0) {
+    $('carProfNote').textContent = `الباقي من الشهر ده: ${fmt(monthOverflow)} | باقي شهور أخرى: ${fmt(otherOverflow)} — الإجمالي المخصوم من الأرباح: ${fmt(totalDeduct)}`;
+  } else if (monthOverflow > 0) {
+    $('carProfNote').textContent = `المصاريف (${fmt(totOut)}) أكتر من فلوس العربية (${fmt(totIn)}) — اتخصم الفرق (${fmt(monthOverflow)}) من الأرباح`;
+  } else {
+    $('carProfNote').textContent = 'فلوس العربية مغطية كل المصاريف — مفيش أي خصم من الأرباح';
+  }
+}
+
 function updateTotalsUI() {
-  const { totIn, totOut, net } = calcTotals();
+  const { totIn, totOut, carRemaining, monthOverflow } = calcTotals();
+
   bumpEl($('topIn'), fmt(totIn));
   bumpEl($('topOut'), fmt(totOut));
-  bumpEl($('topNet'), fmt(net));
-  $('botIn').textContent = fmt(totIn);
-  $('botOut').textContent = fmt(totOut);
-  $('botNet').textContent = fmt(net);
-  $('botNetBox').className = 'bot-box net' + (net < 0 ? ' neg' : '');
+  bumpEl($('topNet'), fmt(carRemaining));
+
+  const alertEl = $('topDeficitAlert');
+  if (monthOverflow > 0) {
+    alertEl.innerHTML = `⚠️ المصاريف (<b>${fmt(totOut)}</b>) أكتر من فلوس العربية الموجودة (<b>${fmt(totIn)}</b>) — اتخصمت فلوس العربية كلها والباقي المفروض يتخصم من الأرباح: <b>${fmt(monthOverflow)}</b>`;
+    alertEl.classList.add('show');
+  } else {
+    alertEl.classList.remove('show');
+    alertEl.innerHTML = '';
+  }
+
+  bumpEl($('botIn'), fmt(totIn));
+  bumpEl($('botOut'), fmt(totOut));
+  bumpEl($('botNet'), fmt(carRemaining));
+  bumpEl($('botDeficit'), fmt(monthOverflow));
+  $('botDeficitBox').className = 'bot-box deficit' + (monthOverflow > 0 ? '' : ' zero');
+
+  if (financeState.loaded) {
+    if (!financeState.months) financeState.months = {};
+    financeState.months[curMonth] = { totIn, totOut, overflow: monthOverflow };
+  }
+
+  updateProfitSection();
   updatePreview();
 }
 
@@ -670,17 +881,27 @@ function updatePreview() {
   if (!(amt > 0)) { p.textContent = ''; p.className = 'car-preview'; return; }
   const { net } = calcTotals();
   const after = entryType === 'in' ? (net + amt) : (net - amt);
-  p.textContent = entryType === 'in'
-    ? `هيتضاف +${fmt(amt)} — الرصيد بعد الحفظ: ${fmt(after)}`
-    : `هيتخصم -${fmt(amt)} — المتبقي بعد الحفظ: ${fmt(after)}`;
-  p.className = 'car-preview' + (after < 0 ? ' neg' : '');
+  if (entryType === 'in') {
+    p.textContent = `هيتضاف +${fmt(amt)} للعربية — المتاح بعد الحفظ: ${fmt(Math.max(0, after))}`;
+    p.className = 'car-preview';
+  } else if (after < 0) {
+    const over = Math.abs(after);
+    const fromCar = Math.max(0, net);
+    p.textContent = fromCar > 0
+      ? `هيتخصم ${fmt(fromCar)} من العربية والباقي (${fmt(over)}) هيتخصم من أرباح الشركة`
+      : `مفيش رصيد كافي في العربية — ${fmt(over)} هيتخصم من أرباح الشركة`;
+    p.className = 'car-preview neg';
+  } else {
+    p.textContent = `هيتخصم -${fmt(amt)} من العربية — المتبقي مع العربية: ${fmt(after)}`;
+    p.className = 'car-preview';
+  }
 }
 
 function renderLog() {
+  closeDdPortal();
   updateTotalsUI();
   const box = $('carLogContainer');
 
-  // ترتيب زمني تصاعدي لحساب الرصيد التراكمي بدقة
   const chronological = carItems.slice().sort((a, b) => {
     const dCmp = String(a.date || '').localeCompare(String(b.date || ''));
     if (dCmp !== 0) return dCmp;
@@ -694,7 +915,6 @@ function renderLog() {
     return { ...it, runAfter: running };
   });
 
-  // عرض الأحدث فوق لسهولة المتابعة
   let list = withBalance.slice().reverse();
   if (filterMode === 'in') list = list.filter(x => x.type === 'in');
   else if (filterMode === 'out') list = list.filter(x => x.type === 'out');
@@ -716,13 +936,13 @@ function renderLog() {
       <button type="button" class="del" onclick="removeCarItem('${esc(it.id)}')" title="حذف">🗑️</button>
     </div>`;
 
+    const edLbl = edTypeVal === 'out' ? 'خارج (-)' : 'داخل (+)';
     const drawerHtml = isEditing ? `<div class="car-edit-drawer">
       <div>
         <label>النوع</label>
-        <select id="edType">
-          <option value="in" ${!isOut ? 'selected' : ''}>داخل (+)</option>
-          <option value="out" ${isOut ? 'selected' : ''}>خارج (-)</option>
-        </select>
+        <div class="dd" id="edTypeDD" data-pdd="1" data-value="${esc(edTypeVal)}">
+          <button type="button" class="dd-btn"><span class="dd-label">${esc(edLbl)}</span><span class="dd-chev">▾</span></button>
+        </div>
       </div>
       <div><label>التاريخ</label><input type="date" id="edDate" value="${esc(it.date)}"></div>
       <div><label>المبلغ</label><input type="text" inputmode="decimal" id="edAmt" value="${esc(it.amount)}" oninput="this.value=sanitizeDecimal(this.value)"></div>
@@ -748,7 +968,13 @@ function renderLog() {
 }
 
 function toggleEditItem(id) {
-  editingId = editingId === id ? '' : id;
+  if (editingId === id) {
+    editingId = '';
+  } else {
+    editingId = id;
+    const it = carItems.find(x => x.id === id);
+    edTypeVal = (it && it.type === 'out') ? 'out' : 'in';
+  }
   renderLog();
 }
 
@@ -787,6 +1013,7 @@ async function addCarEntry() {
       renderLog();
     }
     refreshMonthsList();
+    loadFinanceSummary();
   } catch (e) {
     toast(e.message, false);
   } finally {
@@ -796,7 +1023,7 @@ async function addCarEntry() {
 
 async function saveItemEdit(id) {
   if (isViewerOnly) return;
-  const type = $('edType').value === 'out' ? 'out' : 'in';
+  const type = edTypeVal === 'out' ? 'out' : 'in';
   const date = $('edDate').value || todayISO();
   const amount = numVal($('edAmt').value);
   const note = $('edNote').value.trim();
@@ -813,6 +1040,7 @@ async function saveItemEdit(id) {
     showSavedCenter('تم تعديل الحركة');
     await loadMonth();
     refreshMonthsList();
+    loadFinanceSummary();
   } catch (e) {
     toast(e.message, false);
   }
@@ -827,6 +1055,7 @@ async function removeCarItem(id) {
     toast('تم الحذف', true);
     await loadMonth();
     refreshMonthsList();
+    loadFinanceSummary();
   } catch (e) {
     toast(e.message, false);
   }
@@ -837,6 +1066,67 @@ async function refreshMonthsList() {
     savedMonthsList = (await call('listCarMonths')) || [];
     renderSavedMonths();
   } catch (e) {}
+}
+
+async function loadFinanceSummaryFallback() {
+  const [cfg, reps, days, cMonths] = await Promise.all([
+    call('getPrices'),
+    call('getReps'),
+    call('listDays'),
+    call('listCarMonths')
+  ]);
+  const rateMap = {};
+  (reps || []).forEach(r => { rateMap[r.name] = r.rate; });
+  const CO = (cfg && cfg.keys) || [];
+  const OUT = (cfg && cfg.outKeys) || [];
+
+  const dayRowsArr = await Promise.all((days || []).map(d => call('getDay', { date: d }).catch(() => [])));
+  let totalProfit = 0;
+  dayRowsArr.forEach(rows => {
+    if (!Array.isArray(rows)) return;
+    rows.forEach(r => {
+      const rate = rateMap[r.rep] || 27;
+      CO.forEach(k => {
+        const zi = Number(r.zin && r.zin[k]) || 0;
+        const zo = OUT.includes(k) ? (Number(r.zout && r.zout[k]) || 0) : 0;
+        totalProfit += zi * (((cfg.prices && cfg.prices.inZone[k]) || 0) - rate);
+        totalProfit += zo * (((cfg.prices && cfg.prices.outZone[k]) || 0) - rate);
+      });
+    });
+  });
+
+  const months = {};
+  const mResults = await Promise.all((cMonths || []).map(m => call('getCarItems', { month: m }).then(items => ({ m, items })).catch(() => ({ m, items: [] }))));
+  mResults.forEach(({ m, items }) => {
+    let mIn = 0, mOut = 0;
+    (items || []).forEach(it => {
+      const a = Number(it.amount) || 0;
+      if (it.type === 'out') mOut += a;
+      else mIn += a;
+    });
+    months[m] = { totIn: mIn, totOut: mOut, overflow: Math.max(0, mOut - mIn) };
+  });
+
+  return { totalProfit, months };
+}
+
+async function loadFinanceSummary() {
+  try {
+    let summary;
+    try {
+      summary = await call('getFinanceSummary');
+    } catch (_) {
+      summary = await loadFinanceSummaryFallback();
+    }
+    financeState = {
+      loaded: true,
+      totalProfit: Number(summary && summary.totalProfit) || 0,
+      months: (summary && summary.months) || {}
+    };
+    updateTotalsUI();
+  } catch (e) {
+    $('carProfNote').textContent = 'تعذر تحميل أرباح الشركة: ' + e.message;
+  }
 }
 
 function syncDefaultDateForMonth(ym) {
@@ -864,6 +1154,12 @@ async function loadMonth() {
     toast(e.message, false);
   }
   renderLog();
+}
+
+function refreshAllData() {
+  loadMonth();
+  refreshMonthsList();
+  loadFinanceSummary();
 }
 
 function goMonth(ym) {
@@ -899,7 +1195,6 @@ $('carAmt').addEventListener('input', e => {
   if (!initAuth()) return;
 
   if (isViewerOnly) {
-    $('viewerBanner').style.display = 'flex';
     $('addCarCard').style.display = 'none';
   }
 
@@ -909,6 +1204,7 @@ $('carAmt').addEventListener('input', e => {
   renderSavedMonths();
   refreshMonthsList();
   loadMonth();
+  loadFinanceSummary();
 })();
 </script>
 
