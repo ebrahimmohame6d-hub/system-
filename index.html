@@ -16,7 +16,7 @@
 <body>
 
 <header>
-  <h1>📊 حسابات المناديب</h1>
+  <h1>حسابات المناديب</h1>
   <div style="display:flex;align-items:center;gap:8px" id="hdrActions">
     <button class="hbtn theme" id="themeBtn" onclick="toggleTheme(this)" title="تبديل الوضع">🌙</button>
   </div>
@@ -27,107 +27,33 @@
 <div class="wrap">
   <aside class="side">
     <div class="side-title">القايمة</div>
-    <a class="nav-item on" href="index.html"><span class="ni">📊</span><span>حسابات المناديب</span></a>
-    <a class="nav-item" href="manage.html"><span class="ni">👥</span><span>المناديب</span></a>
-    <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
-    <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
-    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
-    <a class="nav-item" href="loans.html"><span class="ni">💳</span><span>سلف</span></a>
-    <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
-    <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
-    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
-    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span><span class="nav-badge" id="usersNavBadge" style="display:none">0</span></a>
+    <a class="nav-item on" href="index.html"><span class="ni">📊</span> حسابات المناديب</a>
+    <a class="nav-item" href="manage.html"><span class="ni">👥</span> المناديب</a>
+    <a class="nav-item" href="transfers.html"><span class="ni">💸</span> التحويلات</a>
+    <a class="nav-item" href="profit.html"><span class="ni">📈</span> أرباح الشركة</a>
+    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span> حساب الأسبوعي</a>
+    <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span> الجمعية</a>
+    <a class="nav-item" href="capital.html"><span class="ni">💰</span> رأس المال</a>
+    <a class="nav-item" href="car.html"><span class="ni">🚗</span> car</a>
+    <a class="nav-item" href="users.html"><span class="ni">🔐</span> اليوزرات</a>
   </aside>
 
   <main class="content">
-    <div class="card">
-      <div class="ctrl">
-        <button class="btn" onclick="shiftDay(1)">‹ اليوم التالي</button>
-        <input type="date" id="dayPick" onchange="loadDay(this.value)">
-        <button class="btn" onclick="shiftDay(-1)">اليوم السابق ›</button>
-        <span id="dayLabel" class="muted"></span>
-        <button type="button" class="btn ghost" style="padding:8px 12px;font-size:13px;margin-inline-start:auto" onclick="reloadDay()">🔄 تحديث</button>
+    <div class="card daybar">
+      <div class="row">
+        <button class="navbtn" onclick="shiftDay(1)">‹ التالي</button>
+        <input type="date" id="dDate" onchange="goDate(this.value)">
+        <button class="navbtn" onclick="shiftDay(-1)">السابق ›</button>
       </div>
+      <div id="savedDaysWrap"></div>
+      <div id="dLabel"></div>
+      <div id="dStatus"></div>
     </div>
 
-    <div class="card">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px">
-        <h2 class="sec" style="margin:0" id="formTitle">تسجيل شحنات المندوب</h2>
-        <button type="button" id="cancelEditBtn" class="btn ghost" style="display:none;padding:7px 12px;font-size:13px" onclick="cancelEdit()">✕ إلغاء التعديل</button>
-      </div>
+    <div id="list"></div>
 
-      <div class="grid">
-        <div><label>المندوب</label><div id="repMount"></div></div>
-        <div><label>سعر الشحنة</label><input type="number" id="fRate" readonly></div>
-        <div><label>عدد الشحنات</label><input type="number" id="fCount" readonly></div>
-        <div><label>عمولة المندوب</label><input type="number" id="fComm" readonly></div>
-      </div>
-
-      <div class="comp" style="margin-top:14px">
-        <div class="zone"><h3>داخل الزون</h3><div class="cgrid" id="inGrid"></div></div>
-        <div class="zone"><h3>خارج الزون</h3><div class="cgrid" id="outGrid"></div></div>
-      </div>
-
-      <div class="grid" style="margin-top:14px">
-        <div><label>إجمالي الفلوس المطلوبة</label><input type="number" id="fReq" min="0" step="any" oninput="recalc()"></div>
-        <div>
-          <label>دفع كاش</label>
-          <div class="pair">
-            <input type="number" id="fCash" min="0" step="any" oninput="recalc()">
-            <div id="cashRecMount"></div>
-          </div>
-        </div>
-        <div>
-          <label>انستا باي</label>
-          <div class="pair">
-            <input type="number" id="fInsta" min="0" step="any" oninput="recalc()">
-            <div id="instaRecMount"></div>
-          </div>
-        </div>
-        <div>
-          <label>فودافون كاش</label>
-          <div class="pair">
-            <input type="number" id="fVoda" min="0" step="any" oninput="recalc()">
-            <div id="vodaRecMount"></div>
-          </div>
-        </div>
-        <div><label>الباقي على المندوب</label><input type="number" id="fRem" readonly></div>
-        <div><label>الباقي على الشركة</label><input type="number" id="fCompOwe" readonly></div>
-      </div>
-
-      <button class="btn full" id="btnAdd" onclick="addEntry()">+ إضافة المندوب لليوم</button>
-    </div>
-
-    <div class="card">
-      <div class="stats">
-        <div class="stat s-cash">إجمالي الكاش<b id="tCash">0</b></div>
-        <div class="stat s-insta">انستا باي<b id="tInsta">0</b></div>
-        <div class="stat s-voda">فودافون كاش<b id="tVoda">0</b></div>
-        <div class="stat s-all">إجمالي المحصّل<b id="tPaid">0</b></div>
-      </div>
-      <div class="splits">
-        <div class="split"><h4>توزيع الكاش</h4><div id="spCash"><span class="muted">لا يوجد</span></div></div>
-        <div class="split"><h4>توزيع انستا باي</h4><div id="spInsta"><span class="muted">لا يوجد</span></div></div>
-        <div class="split"><h4>توزيع فودافون كاش</h4><div id="spVoda"><span class="muted">لا يوجد</span></div></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2 class="sec">جدول اليوم <span class="muted" id="rowCount"></span></h2>
-      <div class="tbl-box">
-        <div class="tscroll">
-          <table>
-            <thead>
-              <tr>
-                <th>المندوب</th><th>الشحنات</th><th>داخل الزون</th><th>خارج الزون</th>
-                <th>العمولة</th><th>المطلوب</th><th>كاش</th><th>انستا</th><th>فودافون</th>
-                <th>باقي على المندوب</th><th>باقي على الشركة</th><th></th>
-              </tr>
-            </thead>
-            <tbody id="tBody"><tr><td colspan="12" class="muted">جاري التحميل...</td></tr></tbody>
-          </table>
-        </div>
-      </div>
+    <div class="savebar">
+      <button id="btnSave" onclick="saveDay()">💾 حفظ اليوم</button>
     </div>
   </main>
 </div>
@@ -135,21 +61,28 @@
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
 
-document.addEventListener('wheel', () => { if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur(); }, { passive: true });
-document.addEventListener('keydown', e => { if (e.target && e.target.type === 'number' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault(); });
+document.addEventListener('wheel', () => {
+  if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur();
+}, { passive: true });
+document.addEventListener('keydown', e => {
+  if (e.target && e.target.type === 'number' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault();
+});
 
-const DEFAULTS = {
-  keys: ['oz','tl','mq','ox','sg'],
-  outKeys: ['oz','tl','mq','ox'],
-  names: { oz:'اوت زون', tl:'تلا', mq:'مصطفي Q', ox:'omex', sg:'سيزما' },
-  prices: { inZone:{oz:35,tl:35,mq:35,ox:40,sg:38}, outZone:{oz:45,tl:45,mq:45,ox:50,sg:0} }
-};
-const DEF_RECS = ['ابراهيم', 'أحمد'];
-
-let C = DEFAULTS, reps = [], recs = [...DEF_RECS], rows = [], curDate = '';
-let selectedRep = '', editingIdx = -1;
-const recSel = { fCashRec: 'ابراهيم', fInstaRec: 'ابراهيم', fVodaRec: 'ابراهيم' };
+let CO = [], OUT_CO = [], CN = {};
+let reps = [], recvList = [], state = {}, openSet = new Set();
+let currentDate = '', dirty = false, savedDaysList = [];
 const $ = id => document.getElementById(id);
+
+const BLANK = () => {
+  const b = { total:'', cash:'', insta:'', instaRecv:'', voda:'', vodaRecv:'' };
+  CO.forEach(k => { b['zi_' + k] = ''; });
+  OUT_CO.forEach(k => { b['zo_' + k] = ''; });
+  return b;
+};
+function repOf(n) { return reps.find(x => x.name === n) || { name: n, rate: 27, payType: 'daily' }; }
+function rateOf(n) { return repOf(n).rate; }
+function ensureState() { reps.forEach(r => { if (!state[r.name]) state[r.name] = BLANK(); }); }
+function resetState() { state = {}; ensureState(); }
 
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
@@ -158,7 +91,11 @@ function call(action, params = {}) {
     const script = document.createElement('script');
     const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال، جرب تاني')); }, 20000);
     function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
-    window[cbName] = res => { cleanup(); if (res && res.ok) resolve(res.data); else reject(new Error((res && res.error) || 'حصل خطأ')); };
+    window[cbName] = res => {
+      cleanup();
+      if (res && res.ok) resolve(res.data);
+      else reject(new Error((res && res.error) || 'حصل خطأ'));
+    };
     script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر، اتأكد من اللينك والنشر')); };
     script.src = API_URL + '?' + qs.toString();
     document.body.appendChild(script);
@@ -167,33 +104,70 @@ function call(action, params = {}) {
 
 function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
 function pad(n) { return String(n).padStart(2, '0'); }
-function todayISO() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-function addDays(iso, n) { const [y, m, d] = iso.split('-').map(Number); const x = new Date(y, m - 1, d + n); return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate()); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function todayISO() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+function addDays(iso, n) { const [y,m,d] = iso.split('-').map(Number); const x = new Date(y, m-1, d+n); return x.getFullYear() + '-' + pad(x.getMonth()+1) + '-' + pad(x.getDate()); }
 function dmy(iso) { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
-function toast(text, ok) { const t = document.createElement('div'); t.className = 'toast ' + (ok ? 'ok' : 'err'); t.textContent = text; $('toasts').appendChild(t); setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000); }
-function showSavedCenter(sub = '') { document.querySelectorAll('.center-save-wrap').forEach(el => el.remove()); const wrap = document.createElement('div'); wrap.className = 'center-save-wrap'; wrap.innerHTML = `<div class="center-save-box"><div class="center-save-ico">✓</div><div class="center-save-title">تم الحفظ</div>${sub ? `<div class="center-save-sub">${esc(sub)}</div>` : ''}</div>`; document.body.appendChild(wrap); const box = wrap.firstElementChild; setTimeout(() => { box.classList.add('out'); setTimeout(() => wrap.remove(), 300); }, 1500); }
-function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
-function toggleTheme(btn) { const cur = document.documentElement.getAttribute('data-theme'); const next = cur === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); paintThemeBtn(next); if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); } }
+function sv(v) { return v ? String(v) : ''; }
 
-const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#f3f5f9"/><polygon points="0,0 108,0 0,68" fill="#0b1f5e"/><polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/><polygon points="200,200 92,200 200,132" fill="#0b1f5e"/><polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/><g transform="translate(0, 4)"><polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/><polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/><polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/><polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/><polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/><polygon points="147,50 167,44 167,62 147,68" fill="#081747"/><polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/><polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/><polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/><polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/><polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/><polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/><text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text><text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text><polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/></g></svg>`;
-
-function enforcePagePermissions(u) {
-  const isFull = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim' || u.allAccess === true;
-  if (isFull) {
-    call('getPendingCount').then(cnt => {
-      const b = $('usersNavBadge');
-      if (b && cnt > 0) { b.textContent = cnt; b.style.display = 'inline-flex'; }
-    }).catch(() => {});
-    return true;
-  }
-  const allowed = ['profit.html', 'capital.html', 'car.html'];
-  document.querySelectorAll('.side .nav-item').forEach(a => {
-    if (!allowed.includes(a.getAttribute('href'))) a.style.display = 'none';
-  });
-  location.replace('profit.html');
-  return false;
+function toast(text, ok) {
+  const t = document.createElement('div');
+  t.className = 'toast ' + (ok ? 'ok' : 'err');
+  t.textContent = text;
+  $('toasts').appendChild(t);
+  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000);
 }
+
+function showSavedCenter(sub = '') {
+  document.querySelectorAll('.center-save-wrap').forEach(el => el.remove());
+  const wrap = document.createElement('div');
+  wrap.className = 'center-save-wrap';
+  wrap.innerHTML = `<div class="center-save-box">
+    <div class="center-save-ico">✓</div>
+    <div class="center-save-title">تم الحفظ</div>
+    ${sub ? `<div class="center-save-sub">${esc(sub)}</div>` : ''}
+  </div>`;
+  document.body.appendChild(wrap);
+  const box = wrap.firstElementChild;
+  setTimeout(() => {
+    box.classList.add('out');
+    setTimeout(() => wrap.remove(), 300);
+  }, 1500);
+}
+
+function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
+function toggleTheme(btn) {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  paintThemeBtn(next);
+  if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
+}
+
+const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#f3f5f9"/>
+  <polygon points="0,0 108,0 0,68" fill="#0b1f5e"/>
+  <polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/>
+  <polygon points="200,200 92,200 200,132" fill="#0b1f5e"/>
+  <polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/>
+  <g transform="translate(0, 4)">
+    <polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/>
+    <polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/>
+    <polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/>
+    <polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/>
+    <polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/>
+    <polygon points="147,50 167,44 167,62 147,68" fill="#081747"/>
+    <polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/>
+    <polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/>
+    <polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/>
+    <polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/>
+    <polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/>
+    <polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/>
+    <text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text>
+    <text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text>
+    <polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/>
+  </g>
+</svg>`;
 
 function initAuth() {
   localStorage.removeItem('ektisah_user');
@@ -201,196 +175,413 @@ function initAuth() {
   if (raw) {
     try {
       const u = JSON.parse(raw);
-      if (!enforcePagePermissions(u)) return false;
-      const isFull = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim' || u.allAccess === true;
+      const isAdmin = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
       const box = $('hdrActions');
       const pill = document.createElement('div');
       pill.className = 'user-pill';
-      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isFull ? `<span class="admin-tag">Admin</span>` : '');
+      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdmin ? `<span class="admin-tag">Admin</span>` : '');
       const out = document.createElement('button');
-      out.className = 'hbtn'; out.textContent = 'خروج';
+      out.className = 'hbtn';
+      out.textContent = 'خروج';
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
-      box.prepend(pill); box.appendChild(out);
+      box.prepend(pill);
+      box.appendChild(out);
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
+
   let savedCreds = { username: '', password: '' };
-  try { const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}'); if (sc.username) savedCreds = sc; } catch (e) {}
+  try {
+    const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}');
+    if (sc.username) savedCreds = sc;
+  } catch (e) {}
+
   const ov = document.createElement('div');
   ov.id = 'authOverlay';
-  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><div id="pendingBanner" class="auth-pending-msg" style="display:none">⏳ تم تعليق إنشاء اليوزر لحين موافقة الأدمن</div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required><div class="auth-hint">لازم يبدأ بـ 01 ويكون 11 رقم فقط</div></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form></div>`;
+  ov.innerHTML = `
+    <div class="auth-bg-fx">
+      <div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div>
+      <div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div>
+    </div>
+    <div class="auth-box">
+      <div class="brand-wrap">
+        <div class="logo-circle">${LOGO_SVG}</div>
+        <h2 class="company-title">اكتساح اكسبريس</h2>
+        <div class="company-sub">EKTISAH EXPRESS</div>
+      </div>
+      <form id="fLogin">
+        <div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div>
+        <div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div>
+        <button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button>
+        <div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div>
+      </form>
+      <form id="fReg" style="display:none">
+        <div class="auth-field"><label>الاسم (عربي أو إنجليزي)</label><input type="text" id="rName" required></div>
+        <div class="auth-field">
+          <label>رقم الهاتف (اليوزر)</label>
+          <input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required>
+          <div class="auth-hint">لازم يبدأ بـ 01 ويكون 11 رقم فقط</div>
+        </div>
+        <div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" inputmode="numeric" required></div>
+        <button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button>
+        <div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div>
+      </form>
+    </div>`;
   document.body.appendChild(ov);
-  $('toReg').onclick = () => { $('pendingBanner').style.display = 'none'; $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
+
+  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
   $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fLogin').style.display = 'block'; };
+
   $('fLogin').onsubmit = async e => {
     e.preventDefault();
-    const username = $('lUser').value.trim(), password = $('lPass').value.trim();
+    const username = $('lUser').value.trim();
+    const password = $('lPass').value.trim();
     const btn = $('bLogin'); btn.disabled = true; btn.textContent = 'جاري الدخول...';
     try {
       const user = await call('login', { username, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
       sessionStorage.setItem('ektisah_user', JSON.stringify(user));
       location.reload();
-    } catch (err) {
-      if (err.message.includes('تعليق')) $('pendingBanner').style.display = 'block';
-      toast(err.message, false);
-      btn.disabled = false; btn.textContent = 'تسجيل الدخول';
-    }
+    } catch (err) { toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
   };
+
   $('fReg').onsubmit = async e => {
     e.preventDefault();
-    const phone = $('rPhone').value.trim(), password = $('rPass').value.trim();
+    const phone = $('rPhone').value.trim();
+    const password = $('rPass').value.trim();
     if (!/^01\d{9}$/.test(phone)) return toast('رقم الهاتف لازم يبدأ بـ 01 ويكون 11 رقم بالظبط', false);
     const btn = $('bReg'); btn.disabled = true; btn.textContent = 'جاري التسجيل...';
     try {
       await call('register', { name: $('rName').value.trim(), phone, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
+      toast('تم إنشاء الحساب! في انتظار تفعيل الأدمن للدخول', true);
       $('fReg').reset();
       $('toLogin').click();
-      $('pendingBanner').style.display = 'block';
-      $('lUser').value = phone; $('lPass').value = password;
-      toast('تم تعليق إنشاء اليوزر لحين موافقة الأدمن', true);
-    } catch (err) { toast(err.message, false); } finally { btn.disabled = false; btn.textContent = 'إنشاء الحساب'; }
+      $('lUser').value = phone;
+      $('lPass').value = password;
+    } catch (err) { toast(err.message, false); }
+    finally { btn.disabled = false; btn.textContent = 'إنشاء الحساب'; }
   };
   return false;
 }
 
-function closeAllDD(except) { document.querySelectorAll('.dd.open').forEach(d => { if (d !== except) { d.classList.remove('open'); const c = d.closest('.card'); if (c) c.classList.remove('open'); } }); }
-document.addEventListener('click', e => { if (!e.target.closest('.dd')) closeAllDD(null); });
-
-function renderRepDropdown() {
-  const r = reps.find(x => x.name === selectedRep), hasSel = Boolean(r);
-  $('repMount').innerHTML = `<div class="dd${hasSel ? '' : ' empty'}" id="repDD"><button type="button" class="dd-btn" id="repBtn"><span class="dd-label">${hasSel ? esc(r.name) + (r.payType === 'weekly' ? ' · أسبوعي' : '') : 'اختار المندوب'}</span><span class="dd-chev">▾</span></button><div class="dd-menu" id="repMenu">${reps.length ? reps.map((x, k) => `<div class="dd-item${x.name === selectedRep ? ' sel' : ''}" data-rep="${esc(x.name)}" style="--k:${k}"><span class="dd-t">${esc(x.name)}</span><span class="dd-s">${fmt(x.rate)}${x.payType === 'weekly' ? ' · أسبوعي' : ''}</span></div>`).join('') : '<div class="dd-item placeholder"><span class="dd-t">ضيف مناديب من صفحة المناديب</span></div>'}</div></div>`;
-  const dd = $('repDD'), btn = $('repBtn'), card = dd.closest('.card');
-  btn.addEventListener('click', ev => { ev.stopPropagation(); const willOpen = !dd.classList.contains('open'); closeAllDD(dd); dd.classList.toggle('open', willOpen); if (card) card.classList.toggle('open', willOpen); });
-  $('repMenu').querySelectorAll('.dd-item[data-rep]').forEach(item => { item.addEventListener('click', ev => { ev.stopPropagation(); selectedRep = item.dataset.rep; dd.classList.remove('open'); if (card) card.classList.remove('open'); renderRepDropdown(); onRepChange(); }); });
+function ddHTML(opts, value, placeholder, extra = '') {
+  const cur = value !== '' ? opts.find(o => o.v === value) : null;
+  return `<div class="dd${cur ? '' : ' empty'}" data-value="${esc(cur ? value : '')}" ${extra}>
+    <button type="button" class="dd-btn"><span class="dd-label">${esc(cur ? cur.l : placeholder)}</span><span class="dd-chev">▾</span></button>
+    <div class="dd-menu">${opts.map((o, k) =>
+      `<div class="dd-item${cur && o.v === value ? ' sel' : ''}${o.v === '' ? ' placeholder' : ''}" data-v="${esc(o.v)}" style="--k:${k}"><span class="dd-t">${esc(o.l)}</span></div>`
+    ).join('')}</div></div>`;
 }
-
-function renderRecDropdowns() {
-  [['cashRecMount','fCashRec'],['instaRecMount','fInstaRec'],['vodaRecMount','fVodaRec']].forEach(([mountId, key]) => {
-    const val = recSel[key] || recs[0] || ''; recSel[key] = val;
-    $(mountId).innerHTML = `<div class="dd" id="dd_${key}"><button type="button" class="dd-btn" id="btn_${key}"><span class="dd-label">${esc(val || 'المستلم')}</span><span class="dd-chev">▾</span></button><div class="dd-menu" id="menu_${key}">${recs.map((n, k) => `<div class="dd-item${n === val ? ' sel' : ''}" data-v="${esc(n)}" style="--k:${k}"><span class="dd-t">${esc(n)}</span></div>`).join('')}</div></div>`;
-    const dd = $('dd_' + key), btn = $('btn_' + key), card = dd.closest('.card');
-    btn.addEventListener('click', ev => { ev.stopPropagation(); const willOpen = !dd.classList.contains('open'); closeAllDD(dd); dd.classList.toggle('open', willOpen); if (card) card.classList.toggle('open', willOpen); });
-    $('menu_' + key).querySelectorAll('.dd-item[data-v]').forEach(item => { item.addEventListener('click', ev => { ev.stopPropagation(); recSel[key] = item.dataset.v; dd.classList.remove('open'); if (card) card.classList.remove('open'); renderRecDropdowns(); }); });
-  });
+function recvDdHTML(i, key, value) {
+  const hasVal = value && recvList.includes(value);
+  const items = recvList.map((n, k) =>
+    `<div class="dd-item${n === value ? ' sel' : ''}" data-v="${esc(n)}" style="--k:${k + 1}"><span class="dd-t">${esc(n)}</span><span class="dd-x" title="امسح المستلم">✕</span></div>`
+  ).join('');
+  return `<div class="dd${hasVal ? '' : ' empty'}" data-i="${i}" data-key="${key}" data-value="${esc(hasVal ? value : '')}">
+    <button type="button" class="dd-btn"><span class="dd-label">${esc(hasVal ? value : '-- المستلم --')}</span><span class="dd-chev">▾</span></button>
+    <div class="dd-menu">
+      <div class="dd-item placeholder" data-v="" style="--k:0"><span class="dd-t">-- المستلم --</span></div>
+      ${items}
+      <div class="dd-add"><input type="text" class="dd-new" placeholder="اسم مستلم جديد"><button type="button" class="dd-addbtn" title="إضافة">+</button></div>
+    </div></div>`;
 }
-
-function buildCompanyInputs() {
-  $('inGrid').innerHTML = C.keys.map(k => `<div class="citem"><span>${esc(C.names[k])}</span><input type="number" id="in_${k}" min="0" step="1" oninput="recalc()"></div>`).join('');
-  $('outGrid').innerHTML = C.outKeys.map(k => `<div class="citem"><span>${esc(C.names[k])}</span><input type="number" id="out_${k}" min="0" step="1" oninput="recalc()"></div>`).join('');
+function setDdValue(id, v) {
+  const root = $(id);
+  if (!root) return;
+  const items = [...root.querySelectorAll('.dd-item')];
+  const item = v !== '' ? items.find(x => x.dataset.v === v) : null;
+  root.dataset.value = item ? v : '';
+  root.querySelector('.dd-label').textContent = item ? item.textContent : items[0].textContent;
+  root.classList.toggle('empty', !item);
+  items.forEach(x => x.classList.toggle('sel', x === item));
 }
-
-function onRepChange() { const r = reps.find(x => x.name === selectedRep); $('fRate').value = r ? r.rate : 0; recalc(); }
-
-function recalc() {
-  let count = 0;
-  C.keys.forEach(k => count += Number($('in_' + k).value) || 0);
-  C.outKeys.forEach(k => count += Number($('out_' + k).value) || 0);
-  $('fCount').value = count;
-  const r = reps.find(x => x.name === selectedRep), rate = Number($('fRate').value) || 0;
-  const comm = count * rate; $('fComm').value = comm;
-  const req = Number($('fReq').value) || 0, cash = Number($('fCash').value) || 0, insta = Number($('fInsta').value) || 0, voda = Number($('fVoda').value) || 0;
-  const paid = cash + insta + voda, isWeekly = r && r.payType === 'weekly';
-  const rem = isWeekly ? (req - paid) : (req - paid - comm);
-  $('fRem').value = rem > 0 ? rem : 0; $('fCompOwe').value = rem < 0 ? -rem : 0;
-}
-
-function addEntry() {
-  const repName = selectedRep, r = reps.find(x => x.name === repName);
-  if (!r) return toast('اختار مندوب الأول', false);
-  const inZone = {}, outZone = {};
-  C.keys.forEach(k => inZone[k] = Number($('in_' + k).value) || 0);
-  C.outKeys.forEach(k => outZone[k] = Number($('out_' + k).value) || 0);
-  const count = Number($('fCount').value) || 0, rate = Number($('fRate').value) || 0, commission = count * rate;
-  const required = Number($('fReq').value) || 0, cash = Number($('fCash').value) || 0, insta = Number($('fInsta').value) || 0, vodafone = Number($('fVoda').value) || 0;
-  const paid = cash + insta + vodafone, rem = r.payType === 'weekly' ? (required - paid) : (required - paid - commission);
-  const row = { rep: r.name, payType: r.payType, rate, inZone, outZone, count, commission, required, cash, cashRec: recSel.fCashRec || recs[0] || '', insta, instaRec: recSel.fInstaRec || recs[0] || '', vodafone, vodaRec: recSel.fVodaRec || recs[0] || '', remOnRep: rem > 0 ? rem : 0, remOnComp: rem < 0 ? -rem : 0 };
-  if (editingIdx >= 0 && editingIdx < rows.length) { rows[editingIdx] = row; toast('تم تعديل بيانات ' + r.name, true); exitEditMode(); }
-  else { rows.push(row); clearForm(); }
-  renderTable(); persistDay();
-}
-
-function editRow(i) {
-  const x = rows[i]; if (!x) return;
-  editingIdx = i; selectedRep = x.rep; renderRepDropdown();
-  $('fRate').value = x.rate || 0;
-  C.keys.forEach(k => { const v = (x.inZone && x.inZone[k]) || 0; $('in_' + k).value = v ? v : ''; });
-  C.outKeys.forEach(k => { const v = (x.outZone && x.outZone[k]) || 0; $('out_' + k).value = v ? v : ''; });
-  $('fReq').value = x.required || ''; $('fCash').value = x.cash || ''; $('fInsta').value = x.insta || ''; $('fVoda').value = x.vodafone || '';
-  if (x.cashRec) recSel.fCashRec = x.cashRec; if (x.instaRec) recSel.fInstaRec = x.instaRec; if (x.vodaRec) recSel.fVodaRec = x.vodaRec;
-  renderRecDropdowns(); recalc();
-  $('formTitle').textContent = 'تعديل بيانات: ' + x.rep;
-  $('cancelEditBtn').style.display = 'inline-block';
-  const btn = $('btnAdd'); btn.textContent = '✓ حفظ التعديلات'; btn.classList.add('editing');
-  renderTable();
-  $('formTitle').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-function exitEditMode() {
-  editingIdx = -1; clearForm();
-  $('formTitle').textContent = 'تسجيل شحنات المندوب';
-  $('cancelEditBtn').style.display = 'none';
-  const btn = $('btnAdd'); btn.textContent = '+ إضافة المندوب لليوم'; btn.classList.remove('editing');
-}
-function cancelEdit() { exitEditMode(); renderTable(); }
-function clearForm() { C.keys.forEach(k => $('in_' + k).value = ''); C.outKeys.forEach(k => $('out_' + k).value = ''); ['fReq','fCash','fInsta','fVoda'].forEach(id => $(id).value = ''); recalc(); }
-function delRow(i) { if (editingIdx === i) exitEditMode(); else if (editingIdx > i) editingIdx--; rows.splice(i, 1); renderTable(); persistDay(); }
-
-function renderTable() {
-  $('rowCount').textContent = '(' + rows.length + ' مندوب)';
-  let tCash = 0, tInsta = 0, tVoda = 0, tCount = 0, tComm = 0, tReq = 0, tRemR = 0, tRemC = 0;
-  const byCash = {}, byInsta = {}, byVoda = {};
-  if (!rows.length) { $('tBody').innerHTML = '<tr><td colspan="12" class="muted">مفيش شحنات متسجلة في اليوم ده</td></tr>'; }
-  else {
-    $('tBody').innerHTML = rows.map((x, i) => {
-      tCash += x.cash; tInsta += x.insta; tVoda += x.vodafone; tCount += x.count; tComm += x.commission; tReq += x.required; tRemR += x.remOnRep; tRemC += x.remOnComp;
-      if (x.cash > 0) byCash[x.cashRec || 'غير محدد'] = (byCash[x.cashRec || 'غير محدد'] || 0) + x.cash;
-      if (x.insta > 0) byInsta[x.instaRec || 'غير محدد'] = (byInsta[x.instaRec || 'غير محدد'] || 0) + x.insta;
-      if (x.vodafone > 0) byVoda[x.vodaRec || 'غير محدد'] = (byVoda[x.vodaRec || 'غير محدد'] || 0) + x.vodafone;
-      const inTxt = C.keys.filter(k => x.inZone[k] > 0).map(k => `${C.names[k]}:${x.inZone[k]}`).join(' · ') || '—';
-      const outTxt = C.outKeys.filter(k => x.outZone[k] > 0).map(k => `${C.names[k]}:${x.outZone[k]}`).join(' · ') || '—';
-      return `<tr class="${i === editingIdx ? 'editing-row' : ''}"><td class="name">${esc(x.rep)} ${x.payType === 'weekly' ? '<span class="wtag">أسبوعي</span>' : ''}</td><td><span class="pill">${x.count}</span></td><td>${esc(inTxt)}</td><td>${esc(outTxt)}</td><td>${fmt(x.commission)}</td><td>${fmt(x.required)}</td><td>${x.cash > 0 ? `${fmt(x.cash)} <span class="muted">(${esc(x.cashRec)})</span>` : '0'}</td><td>${x.insta > 0 ? `${fmt(x.insta)} <span class="muted">(${esc(x.instaRec)})</span>` : '0'}</td><td>${x.vodafone > 0 ? `${fmt(x.vodafone)} <span class="muted">(${esc(x.vodaRec)})</span>` : '0'}</td><td>${x.remOnRep > 0 ? `<span class="pill neg">${fmt(x.remOnRep)}</span>` : '0'}</td><td>${x.remOnComp > 0 ? `<span class="pill pos">${fmt(x.remOnComp)}</span>` : '0'}</td><td style="white-space:nowrap"><button class="editbtn" title="تعديل" onclick="editRow(${i})">✏️</button> <button class="del" title="حذف" onclick="delRow(${i})">✕</button></td></tr>`;
-    }).join('') + `<tr class="tot"><td class="name">الإجمالي</td><td>${tCount}</td><td></td><td></td><td>${fmt(tComm)}</td><td>${fmt(tReq)}</td><td>${fmt(tCash)}</td><td>${fmt(tInsta)}</td><td>${fmt(tVoda)}</td><td>${fmt(tRemR)}</td><td>${fmt(tRemC)}</td><td></td></tr>`;
+function pickDd(item) {
+  const root = item.closest('.dd');
+  const v = item.dataset.v;
+  root.dataset.value = v;
+  root.querySelector('.dd-label').textContent = (item.querySelector('.dd-t') || item).textContent;
+  root.classList.toggle('empty', v === '');
+  root.querySelectorAll('.dd-item').forEach(x => x.classList.toggle('sel', x === item && v !== ''));
+  root.classList.remove('open');
+  if (root.dataset.key) {
+    const i = Number(root.dataset.i);
+    state[reps[i].name][root.dataset.key] = v;
+    dirty = true;
+  } else if (root.id === 'savedDays') {
+    goDate(v);
   }
-  $('tCash').textContent = fmt(tCash); $('tInsta').textContent = fmt(tInsta); $('tVoda').textContent = fmt(tVoda); $('tPaid').textContent = fmt(tCash + tInsta + tVoda);
-  renderSplit('spCash', byCash); renderSplit('spInsta', byInsta); renderSplit('spVoda', byVoda);
+}
+document.addEventListener('click', e => {
+  const del = e.target.closest('.dd-x');
+  if (del) { e.stopPropagation(); delRecv(del.closest('.dd-item').dataset.v); return; }
+  const add = e.target.closest('.dd-addbtn');
+  if (add) { addRecv(add.parentElement.querySelector('.dd-new').value); return; }
+  const item = e.target.closest('.dd-item');
+  if (item) { pickDd(item); return; }
+  if (e.target.closest('.dd-menu')) return;
+  const btn = e.target.closest('.dd-btn');
+  const root = btn ? btn.closest('.dd') : null;
+  const wasOpen = root && root.classList.contains('open');
+  document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open'));
+  if (root && !wasOpen) root.classList.add('open');
+});
+document.addEventListener('keydown', e => {
+  if (e.target.classList && e.target.classList.contains('dd-new') && e.key === 'Enter') { e.preventDefault(); addRecv(e.target.value); }
+});
+
+function zoneSum(s) {
+  const inSum = CO.reduce((a, k) => a + (Number(s['zi_' + k]) || 0), 0);
+  const outSum = OUT_CO.reduce((a, k) => a + (Number(s['zo_' + k]) || 0), 0);
+  return inSum + outSum;
+}
+function calcOf(name) {
+  const rep = repOf(name);
+  const s = state[name];
+  const count = zoneSum(s);
+  const commission = count * rep.rate;
+  const isWeekly = rep.payType === 'weekly';
+  const totalVal = Number(s.total) || 0;
+  const net = isWeekly ? totalVal : (totalVal - commission);
+  const paid = (Number(s.cash) || 0) + (Number(s.insta) || 0) + (Number(s.voda) || 0);
+  return { count, commission, net, rem: net - paid, isWeekly };
+}
+function remCls(v) { return v < 0 ? ' neg' : v === 0 ? ' zero' : ''; }
+function zoneInputs(i, prefix) {
+  const s = state[reps[i].name];
+  const keys = prefix === 'zi' ? CO : OUT_CO;
+  return keys.map(k => `<div><label>${esc(CN[k])}</label>
+    <input type="number" inputmode="numeric" min="0" placeholder="0" data-i="${i}" data-key="${prefix}_${k}" value="${sv(s[prefix + '_' + k])}"></div>`).join('');
+}
+function netLabelText(c) {
+  return c.isWeekly ? 'الإجمالي قبل خصم العمولة' : 'الإجمالي بعد خصم العمولة';
 }
 
-function renderSplit(id, map) { const entries = Object.entries(map); $(id).innerHTML = entries.length ? entries.map(([k, v]) => `<div class="srow"><span>${esc(k)}</span><b>${fmt(v)}</b></div>`).join('') : '<span class="muted">لا يوجد</span>'; }
-async function loadDay(d) { curDate = d; $('dayLabel').textContent = d === todayISO() ? '(النهاردة)' : dmy(d); $('tBody').innerHTML = '<tr><td colspan="12" class="muted">جاري التحميل...</td></tr>'; try { rows = (await call('getDay', { date: d })) || []; renderTable(); } catch (e) { rows = []; renderTable(); toast(e.message, false); } }
-function reloadDay() { loadDay(curDate || todayISO()); }
-function shiftDay(n) { const d = addDays(curDate, n); $('dayPick').value = d; loadDay(d); }
-async function persistDay() { try { await call('saveDay', { date: curDate, data: JSON.stringify(rows) }); showSavedCenter('التاريخ: ' + dmy(curDate)); } catch (e) { toast('فشل الحفظ: ' + e.message, false); } }
+function render() {
+  $('list').innerHTML = reps.map((r, i) => {
+    const s = state[r.name];
+    const c = calcOf(r.name);
+    const wTag = c.isWeekly ? `<span class="badge" style="background:rgba(217,119,6,.16);color:#b45309">أسبوعي</span>` : '';
+    return `
+    <div class="card rep-card${openSet.has(i) ? ' open' : ''}">
+      <div class="head">
+        <button class="rep-head" data-toggle="${i}">
+          <span><span class="arrow">‹</span> <span class="rep-name">${esc(r.name)}</span>${wTag}</span>
+          <span class="rate">عمولة الشحنة: ${r.rate}</span>
+        </button>
+        <button class="del" data-clear="${i}" title="مسح بيانات المندوب">🗑️</button>
+      </div>
+      <div class="panel">
+        <div class="grid">
+          <div><label>الإجمالي</label><input type="number" inputmode="decimal" min="0" data-i="${i}" data-key="total" value="${sv(s.total)}"></div>
+          <div><label>عدد الشحنات</label><input type="text" id="cnt-${i}" readonly value="${c.count}"></div>
+          <div><label>${c.isWeekly ? 'العمولة (أسبوعي)' : 'العمولة'}</label><input type="text" id="comm-${i}" readonly value="${fmt(c.commission)}"></div>
+          <div><label>الباقي</label><div class="rembox${remCls(c.rem)}" id="rem-${i}">${fmt(c.rem)}</div></div>
+        </div>
+        <div class="zone"><div class="zt">📍 داخل الزون</div><div class="g3">${zoneInputs(i, 'zi')}</div></div>
+        <div class="zone out"><div class="zt">🚚 خارج الزون</div><div class="g3">${zoneInputs(i, 'zo')}</div></div>
+        <div class="grid" style="margin-top:12px">
+          <div class="full"><label>المتحصل كاش</label><input type="number" inputmode="decimal" min="0" data-i="${i}" data-key="cash" value="${sv(s.cash)}"></div>
+          <div class="full"><label>انستاباي</label><div class="pair">
+            <input type="number" inputmode="decimal" min="0" placeholder="المبلغ" data-i="${i}" data-key="insta" value="${sv(s.insta)}">
+            ${recvDdHTML(i, 'instaRecv', s.instaRecv)}</div></div>
+          <div class="full"><label>فودافون كاش</label><div class="pair">
+            <input type="number" inputmode="decimal" min="0" placeholder="المبلغ" data-i="${i}" data-key="voda" value="${sv(s.voda)}">
+            ${recvDdHTML(i, 'vodaRecv', s.vodaRecv)}</div></div>
+        </div>
+        <div class="result"><span id="netlbl-${i}">${netLabelText(c)}</span><b id="net-${i}">${fmt(c.net)}</b></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function updSummary(i) {
+  const c = calcOf(reps[i].name);
+  $('cnt-' + i).value = c.count;
+  $('comm-' + i).value = fmt(c.commission);
+  $('netlbl-' + i).textContent = netLabelText(c);
+  $('net-' + i).textContent = fmt(c.net);
+  const rb = $('rem-' + i);
+  rb.textContent = fmt(c.rem);
+  rb.className = 'rembox' + remCls(c.rem);
+}
+
+const listEl = $('list');
+listEl.addEventListener('click', e => {
+  const clr = e.target.closest('[data-clear]');
+  if (clr) { clearRep(Number(clr.dataset.clear)); return; }
+  const b = e.target.closest('[data-toggle]');
+  if (!b) return;
+  const i = Number(b.dataset.toggle);
+  if (openSet.has(i)) openSet.delete(i); else openSet.add(i);
+  b.closest('.card').classList.toggle('open');
+});
+listEl.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.i === undefined || !el.dataset.key) return;
+  const i = Number(el.dataset.i);
+  state[reps[i].name][el.dataset.key] = el.value;
+  dirty = true;
+  updSummary(i);
+});
+
+async function loadRecv() { recvList = (await call('getReceivers')) || []; }
+async function addRecv(name) {
+  name = String(name || '').trim();
+  if (!name) return toast('اكتب اسم المستلم', false);
+  try { await call('addReceiver', { name }); toast('تم إضافة ' + name, true); await loadRecv(); render(); }
+  catch (e) { toast(e.message, false); }
+}
+async function delRecv(name) {
+  if (!confirm('متأكد إنك عايز تمسح ' + name + ' من قايمة المستلمين؟')) return;
+  try {
+    await call('deleteReceiver', { name });
+    reps.forEach(r => {
+      const s = state[r.name];
+      if (!s) return;
+      if (s.instaRecv === name) { s.instaRecv = ''; dirty = true; }
+      if (s.vodaRecv === name) { s.vodaRecv = ''; dirty = true; }
+    });
+    toast('تم حذف ' + name, true);
+    await loadRecv(); render();
+  } catch (e) { toast(e.message, false); }
+}
+
+function renderSavedDays() {
+  const opts = [{ v: '', l: '-- أيام محفوظة قبل كده --' }].concat(savedDaysList.map(d => ({ v: d, l: dmy(d) })));
+  const value = savedDaysList.includes(currentDate) ? currentDate : '';
+  $('savedDaysWrap').innerHTML = ddHTML(opts, value, '-- أيام محفوظة قبل كده --', 'id="savedDays"');
+}
+function setDateUI(date) {
+  $('dDate').value = date;
+  $('dLabel').textContent = 'حسابات يوم ' + dmy(date);
+  setDdValue('savedDays', savedDaysList.includes(date) ? date : '');
+}
+function goDate(date) {
+  if (!date) return;
+  if (dirty && !confirm('فيه تعديلات مش متحفوظة، متأكد إنك عايز تغير اليوم؟')) { setDateUI(currentDate); return; }
+  currentDate = date;
+  setDateUI(date);
+  loadDay();
+}
+function shiftDay(n) { goDate(addDays(currentDate || todayISO(), n)); }
+
+async function loadReps() { reps = (await call('getReps')) || []; ensureState(); }
+
+async function loadDay() {
+  const date = currentDate;
+  const status = $('dStatus');
+  status.textContent = 'جاري التحميل...';
+  resetState();
+  try {
+    const rows = await call('getDay', { date });
+    if (date !== currentDate) return;
+    if (rows === null) {
+      status.textContent = 'مفيش بيانات محفوظة لليوم ده، ابدأ الإدخال';
+    } else {
+      status.textContent = 'اليوم ده محفوظ، تقدر تعدل وتحفظ تاني';
+      rows.forEach(r => {
+        if (!state[r.rep]) return;
+        const st = { total: sv(r.total), cash: sv(r.cash), insta: sv(r.insta), instaRecv: r.instaRecv || '', voda: sv(r.voda), vodaRecv: r.vodaRecv || '' };
+        CO.forEach(k => { st['zi_' + k] = sv(r.zin && r.zin[k]); });
+        OUT_CO.forEach(k => { st['zo_' + k] = sv(r.zout && r.zout[k]); });
+        state[r.rep] = st;
+      });
+    }
+  } catch (e) {
+    if (date !== currentDate) return;
+    status.textContent = '';
+    toast(e.message, false);
+  }
+  dirty = false;
+  render();
+}
+
+async function refreshDays() {
+  try { savedDaysList = (await call('listDays')) || []; renderSavedDays(); }
+  catch (e) { toast('تعذر تحميل قايمة الأيام: ' + e.message, false); }
+}
+
+async function persistDay() {
+  const items = reps.map(r => {
+    const s = state[r.name];
+    const c = calcOf(r.name);
+    const zin = {}, zout = {};
+    CO.forEach(k => { zin[k] = Number(s['zi_' + k]) || 0; });
+    OUT_CO.forEach(k => { zout[k] = Number(s['zo_' + k]) || 0; });
+    return {
+      rep: r.name, total: Number(s.total) || 0, count: c.count, commission: c.commission, rate: rateOf(r.name),
+      payType: r.payType,
+      cash: Number(s.cash) || 0, insta: Number(s.insta) || 0, instaRecv: s.instaRecv,
+      voda: Number(s.voda) || 0, vodaRecv: s.vodaRecv, zin, zout
+    };
+  });
+  await call('saveDay', { date: currentDate, data: JSON.stringify(items) });
+  dirty = false;
+  $('dStatus').textContent = 'اتحفظ اليوم ده بنجاح';
+  await refreshDays();
+}
+
+async function saveDay() {
+  if (!currentDate) return toast('اختار يوم الأول', false);
+  const btn = $('btnSave');
+  btn.disabled = true;
+  btn.textContent = 'جاري الحفظ...';
+  try { await persistDay(); showSavedCenter('يوم ' + dmy(currentDate)); }
+  catch (e) { toast(e.message, false); }
+  finally { btn.disabled = false; btn.textContent = '💾 حفظ اليوم'; }
+}
+
+async function clearRep(i) {
+  const name = reps[i].name;
+  if (!confirm('متأكد إنك عايز تمسح بيانات ' + name + ' لليوم ده؟\nهتتمسح من الشيت كمان.')) return;
+  state[name] = BLANK();
+  render();
+  if (!currentDate) return;
+  try { await persistDay(); toast('اتمسحت بيانات ' + name, true); }
+  catch (e) { dirty = true; toast(e.message, false); }
+}
 
 (async function init() {
   const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const theme = dark ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', theme); paintThemeBtn(theme);
+  document.documentElement.setAttribute('data-theme', theme);
+  paintThemeBtn(theme);
+
   if (!initAuth()) return;
-  curDate = todayISO(); $('dayPick').value = curDate;
-  buildCompanyInputs(); renderRepDropdown(); renderRecDropdowns();
-  const [prices, repsData, recsData] = await Promise.all([ call('getPrices').catch(() => null), call('getReps').catch(() => null), call('getReceivers').catch(() => null) ]);
-  if (prices && prices.keys) C = prices;
-  if (Array.isArray(repsData)) reps = repsData;
-  if (Array.isArray(recsData) && recsData.length) recs = recsData;
-  buildCompanyInputs(); renderRepDropdown(); renderRecDropdowns();
-  loadDay(curDate);
+
+  try {
+    const p = await call('getPrices');
+    CO = p.keys;
+    CN = p.names;
+    OUT_CO = p.outKeys || CO.filter(k => p.prices && p.prices.outZone && p.prices.outZone[k] != null);
+    await loadReps();
+    await loadRecv();
+  } catch (e) { toast('تعذر تحميل البيانات: ' + e.message, false); }
+  resetState();
+  render();
+  renderSavedDays();
+  refreshDays();
+  goDate(todayISO());
 })();
 </script>
+
 <script>
 (function setupMobileNav(){
-  const hdr = document.querySelector('header'), side = document.querySelector('.side');
+  const hdr = document.querySelector('header');
+  const side = document.querySelector('.side');
   if (!hdr || !side) return;
-  const h1 = hdr.querySelector('h1'), menuBtn = document.createElement('button');
+  const h1 = hdr.querySelector('h1');
+  const menuBtn = document.createElement('button');
   menuBtn.type = 'button'; menuBtn.className = 'mob-menu-btn'; menuBtn.textContent = '☰';
   if (h1) h1.prepend(menuBtn);
   const sideTitle = side.querySelector('.side-title');
   if (sideTitle && !sideTitle.querySelector('.side-close')) {
-    const closeBtn = document.createElement('button'); closeBtn.type = 'button'; closeBtn.className = 'side-close'; closeBtn.textContent = '✕';
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button'; closeBtn.className = 'side-close'; closeBtn.textContent = '✕';
     closeBtn.onclick = closeNav; sideTitle.appendChild(closeBtn);
   }
-  const backdrop = document.createElement('div'); backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
+  const backdrop = document.createElement('div');
+  backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
   function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
   function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
