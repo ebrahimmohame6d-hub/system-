@@ -13,6 +13,16 @@
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
 <style>
+@keyframes pCardIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes numPop{0%{transform:scale(.93)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+
+main.content .card{animation:pCardIn .42s cubic-bezier(.22,1,.36,1) both}
+main.content .card:nth-child(2){animation-delay:.04s}
+main.content .card:nth-child(3){animation-delay:.08s}
+main.content .card:nth-child(4){animation-delay:.12s}
+main.content .card:nth-child(5){animation-delay:.16s}
+main.content .card:nth-child(6){animation-delay:.20s}
+
 .stats{gap:8px}
 .stat{padding:8px 10px;font-size:12px;border-radius:12px}
 .stat b{font-size:16px;margin-top:2px}
@@ -24,6 +34,19 @@
 .big{padding:10px 14px;border-radius:12px}
 .big span{font-size:14px}
 .big b{font-size:20px}
+.p-bar-fill{display:block;height:100%;background:var(--navy2);border-radius:99px;animation:barGrow .55s cubic-bezier(.22,1,.36,1) both}
+.num-bump{animation:numPop .3s ease}
+
+.net-all-card{border-color:rgba(245,158,11,.42)}
+
+@media(max-width:760px){
+  .stats{grid-template-columns:1fr 1fr}
+  .co-cards{grid-template-columns:1fr 1fr}
+  .sum-bar span{font-size:13.5px}
+  .sum-bar b{font-size:18px}
+  .sum-bar.green span,.sum-bar.red span{font-size:14.5px}
+  .sum-bar.green b,.sum-bar.red b{font-size:21px}
+}
 </style>
 </head>
 <body>
@@ -47,14 +70,11 @@
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
-    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
+    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>مصاريف&amp;car</span></a>
     <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
   <main class="content">
-    <div id="viewerBanner" class="viewer-banner" style="display:none">
-      <span>👁️</span><span>وضع العرض فقط — تقدر تتابع أرباح الشركة بدون تعديل</span>
-    </div>
     <div class="card">
       <div class="ctrl">
         <div class="seg">
@@ -62,6 +82,7 @@
           <button id="modePeriod" onclick="setMode('period')">فترة</button>
           <button id="modeAll" onclick="setMode('all')">كل الأيام</button>
         </div>
+        <button type="button" class="btn ghost" style="padding:8px 12px;font-size:13px;margin-inline-start:auto" onclick="refreshAllView()">🔄 تحديث</button>
       </div>
 
       <div id="dayCtrl" class="ctrl" style="margin-top:12px">
@@ -71,8 +92,8 @@
       </div>
 
       <div id="periodCtrl" class="ctrl" style="margin-top:12px;display:none">
-        <div style="flex:1;min-width:150px"><label>من يوم</label><input type="date" id="fFrom" onchange="onPeriod()"></div>
-        <div style="flex:1;min-width:150px"><label>لحد يوم</label><input type="date" id="fTo" onchange="onPeriod()"></div>
+        <div style="flex:1;min-width:140px"><label>من يوم</label><input type="date" id="fFrom" onchange="onPeriod()"></div>
+        <div style="flex:1;min-width:140px"><label>لحد يوم</label><input type="date" id="fTo" onchange="onPeriod()"></div>
       </div>
 
       <div id="scopeLabel" class="muted" style="margin-top:10px"></div>
@@ -101,6 +122,25 @@
     <div class="card">
       <h2 class="sec">ربح الشركة من كل مندوب</h2>
       <div class="tbl-box"><div id="repTable" class="tscroll"><div class="muted" style="padding:14px">جاري التحميل...</div></div></div>
+    </div>
+
+    <div class="card net-all-card" id="profitExpensesCard">
+      <h2 class="sec">💰 صافي الأرباح والمصروفات لحد الآن</h2>
+      <div class="sum-stack">
+        <div class="sum-bar" style="animation-delay:.03s">
+          <span>📈 إجمالي الأرباح لحد الآن</span>
+          <b id="totProfitSoFar">...</b>
+        </div>
+        <div class="sum-bar warn" style="animation-delay:.08s">
+          <span>⛽ المصروفات</span>
+          <b id="totExpensesDeduct">0</b>
+        </div>
+        <div class="sum-sub-note" id="totExpSub">جاري الحساب...</div>
+        <div class="sum-bar green" id="totProfitAfterBar" style="animation-delay:.13s">
+          <span>✅ إجمالي الأرباح بعد المصاريف</span>
+          <b id="totProfitAfter">...</b>
+        </div>
+      </div>
     </div>
   </main>
 </div>
@@ -137,6 +177,15 @@ function todayISO() { const d = new Date(); return d.getFullYear() + '-' + pad(d
 function addDays(iso, n) { const [y,m,d] = iso.split('-').map(Number); const x = new Date(y, m-1, d+n); return x.getFullYear() + '-' + pad(x.getMonth()+1) + '-' + pad(x.getDate()); }
 function dmy(iso) { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
 function pillCls(v) { return v < 0 ? 'pill neg' : v > 0 ? 'pill pos' : 'pill'; }
+function bumpNum(el, txt) {
+  if (!el) return;
+  if (el.textContent !== txt) {
+    el.textContent = txt;
+    el.classList.remove('num-bump');
+    void el.offsetWidth;
+    el.classList.add('num-bump');
+  }
+}
 
 function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
 function toggleTheme(btn) {
@@ -201,14 +250,10 @@ function initAuth() {
         if (isViewerOnly && !LIMITED_PAGES.includes(href)) a.style.display = 'none';
       });
 
-      if (isViewerOnly && $('viewerBanner')) $('viewerBanner').style.display = 'flex';
-
       const box = $('hdrActions');
       const pill = document.createElement('div');
       pill.className = 'user-pill';
-      const tag = isAdminUser
-        ? `<span class="admin-tag">Admin</span>`
-        : (isViewerOnly ? `<span class="viewer-tag">👁️ عرض فقط</span>` : '');
+      const tag = isAdminUser ? `<span class="admin-tag">Admin</span>` : '';
       pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + tag;
       const out = document.createElement('button');
       out.className = 'hbtn'; out.textContent = 'خروج';
@@ -332,19 +377,19 @@ function render(rows, days) {
   const res = compute(rows);
   const CO = cfg.keys;
 
-  $('sIncome').textContent = fmt(res.income);
-  $('sWeekly').textContent = fmt(res.commWeekly);
-  $('sProfit').textContent = fmt(res.profit);
+  bumpNum($('sIncome'), fmt(res.income));
+  bumpNum($('sWeekly'), fmt(res.commWeekly));
+  bumpNum($('sProfit'), fmt(res.profit));
 
   const wNames = Object.keys(res.weeklyBy);
   $('weeklyDetail').textContent = wNames.length
     ? 'المناديب الأسبوعيين: ' + wNames.map(n => n + ' (' + fmt(res.weeklyBy[n]) + ')').join(' | ')
     : 'مفيش مناديب أسبوعيين في الفترة دي';
 
-  $('coCards').innerHTML = CO.map(k => {
+  $('coCards').innerHTML = CO.map((k, idx) => {
     const n = res.co[k].inN + res.co[k].outN;
     const p = res.co[k].inP + res.co[k].outP;
-    return `<div class="co co-${k}">
+    return `<div class="co co-${k}" style="animation-delay:${idx * 40}ms">
       <h3>${esc(cfg.names[k])}</h3>
       <div class="sub">داخل: ${res.co[k].inN} | خارج: ${res.co[k].outN}</div>
       <div class="pv">${fmt(p)}</div>
@@ -386,7 +431,7 @@ function render(rows, days) {
       <td><span class="pill">${r.n}</span></td>
       <td><span class="${pillCls(r.p)}">${fmt(r.p)}</span>
         <div style="height:7px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:6px;min-width:80px">
-          <i style="display:block;height:100%;width:${Math.round(Math.abs(r.p) / maxP * 100)}%;background:var(--navy2);border-radius:99px"></i>
+          <i class="p-bar-fill" style="width:${Math.round(Math.abs(r.p) / maxP * 100)}%"></i>
         </div></td></tr>`).join('');
     $('repTable').innerHTML = `<table>
       <thead><tr><th>المندوب</th><th>عدد الشحنات (داخل + خارج)</th><th>ربح الشركة</th></tr></thead>
@@ -402,6 +447,64 @@ function render(rows, days) {
   else $('scopeLabel').textContent = 'كل الأيام المحفوظة (' + days + ' يوم)';
 }
 
+async function loadFinanceFooterFallback() {
+  await loadMeta();
+  const [days, cMonths] = await Promise.all([
+    call('listDays'),
+    call('listCarMonths')
+  ]);
+  const dayRowsArr = await Promise.all((days || []).map(d => call('getDay', { date: d }).catch(() => [])));
+  const totalProfit = compute(dayRowsArr.flat()).profit;
+
+  let totalCarIn = 0, totalCarOut = 0, totalCarOverflow = 0;
+  const mResults = await Promise.all((cMonths || []).map(m => call('getCarItems', { month: m }).catch(() => [])));
+  mResults.forEach(items => {
+    let mIn = 0, mOut = 0;
+    (items || []).forEach(it => {
+      const a = Number(it.amount) || 0;
+      if (it.type === 'out') mOut += a;
+      else mIn += a;
+    });
+    totalCarIn += mIn;
+    totalCarOut += mOut;
+    totalCarOverflow += Math.max(0, mOut - mIn);
+  });
+
+  return { totalProfit, totalCarIn, totalCarOut, totalCarOverflow };
+}
+
+async function loadFinanceFooter() {
+  try {
+    let s;
+    try {
+      s = await call('getFinanceSummary');
+    } catch (_) {
+      s = await loadFinanceFooterFallback();
+    }
+
+    const totalProfit = Number(s && s.totalProfit) || 0;
+    const totalCarOut = Number(s && s.totalCarOut) || 0;
+    const deduct = Number(s && s.totalCarOverflow) || 0;
+    const coveredByCar = Math.max(0, totalCarOut - deduct);
+    const after = totalProfit - deduct;
+
+    bumpNum($('totProfitSoFar'), fmt(totalProfit));
+    bumpNum($('totExpensesDeduct'), deduct > 0 ? `- ${fmt(deduct)}` : '0');
+    bumpNum($('totProfitAfter'), fmt(after));
+    $('totProfitAfterBar').className = 'sum-bar ' + (after < 0 ? 'red' : 'green');
+
+    if (deduct > 0) {
+      $('totExpSub').textContent = `إجمالي مصاريف&car: ${fmt(totalCarOut)} — اتخصم من العربية: ${fmt(coveredByCar)} والباقي اتخصم من الأرباح: ${fmt(deduct)}`;
+    } else if (totalCarOut > 0) {
+      $('totExpSub').textContent = `إجمالي مصاريف&car: ${fmt(totalCarOut)} (اتغطت بالكامل من فلوس العربية — المخصوم من الأرباح: 0)`;
+    } else {
+      $('totExpSub').textContent = 'مفيش مصروفات مخصومة من الأرباح حالياً';
+    }
+  } catch (e) {
+    $('totExpSub').textContent = 'تعذر تحميل ملخص المصروفات: ' + e.message;
+  }
+}
+
 async function refresh() {
   $('coTable').innerHTML = '<div class="muted" style="padding:14px">جاري التحميل...</div>';
   $('repTable').innerHTML = '<div class="muted" style="padding:14px">جاري التحميل...</div>';
@@ -414,6 +517,11 @@ async function refresh() {
     $('repTable').innerHTML = '';
     toast(e.message, false);
   }
+}
+
+function refreshAllView() {
+  refresh();
+  loadFinanceFooter();
 }
 
 function setMode(m) {
@@ -453,7 +561,7 @@ function onPeriod() {
   fromDate = addDays(today, -6);
   $('fTo').value = toDate;
   $('fFrom').value = fromDate;
-  refresh();
+  refreshAllView();
 })();
 </script>
 <script>
