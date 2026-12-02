@@ -16,6 +16,16 @@
 .card:has(.dd.open){z-index:40}
 .wkbtn{border:0;border-radius:10px;padding:6px 10px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;color:var(--muted);background:var(--surface2);margin-right:8px}
 .wkbtn.on{color:#fff;background:#8a6d3b}
+.m-add-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.m-add-grid>*{min-width:0}
+.m-add-grid .btn{grid-column:1/-1;width:100%}
+@media(min-width:960px){
+  .m-add-grid{grid-template-columns:2fr 1fr 1.2fr auto}
+  .m-add-grid .btn{grid-column:auto;width:auto}
+}
+@media(max-width:760px){
+  .m-add-grid{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -39,14 +49,14 @@
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
-    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
+    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>مصاريف&amp;car</span></a>
     <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
   <main class="content">
     <div class="card">
       <h2 class="sec">إضافة مندوب جديد</h2>
-      <div class="formrow" style="grid-template-columns:2fr 1fr 1.2fr auto">
+      <div class="m-add-grid">
         <div>
           <label>اسم المندوب</label>
           <input type="text" id="newName" placeholder="اكتب الاسم" onkeydown="if(event.key==='Enter')addNewRep()">
