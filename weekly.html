@@ -12,6 +12,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
+<style>
+.week-grid>*{min-width:0}
+@media(max-width:640px){.week-grid{grid-template-columns:1fr!important}}
+</style>
 </head>
 <body>
 
@@ -34,14 +38,14 @@
     <a class="nav-item on" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
-    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
+    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>مصاريف&amp;car</span></a>
     <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
   <main class="content">
     <div class="card">
       <h2 class="sec">عمولات المندوب في الأسبوع</h2>
-      <div class="grid">
+      <div class="grid week-grid">
         <div><label>المندوب</label><div id="wRepMount"></div></div>
         <div><label>من تاريخ</label><input type="date" id="wFrom"></div>
         <div><label>إلى تاريخ</label><input type="date" id="wTo"></div>
