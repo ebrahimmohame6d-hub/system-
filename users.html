@@ -13,18 +13,135 @@
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
 <style>
-  .status-sel {
+  .status-sel, .access-sel {
     padding: 5px 8px; border-radius: 9px; font-size: 12px; font-weight: 800;
-    cursor: pointer; width: auto; min-width: 96px;
+    cursor: pointer; width: auto; min-width: 100px;
   }
   .status-sel.active { background: var(--ok); color: #fff; border-color: transparent; }
   .status-sel.inactive { background: rgba(184,106,106,.18); color: var(--bad); border-color: var(--bad); }
+  .access-sel.all { background: linear-gradient(135deg,#142347,#223a70); color: #facc15; border-color: rgba(250,204,21,.45); }
+  .access-sel.limited { background: rgba(59,130,246,.16); color: var(--navy2); border-color: rgba(59,130,246,.45); }
+  [data-theme="dark"] .access-sel.limited { color: #93c5fd; }
+
+  .pending-card {
+    border-color: rgba(245,158,11,.55);
+    animation: fadeUp .4s ease both;
+  }
+  .pending-card.has-items {
+    box-shadow: 0 0 0 3px rgba(245,158,11,.15), var(--shadow);
+  }
+  .pend-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 13px;
+    border-radius: 14px;
+    background: var(--surface2);
+    border: 1.5px solid rgba(245,158,11,.35);
+    margin-bottom: 10px;
+    animation: rowIn .35s ease both;
+    transition: transform .2s, border-color .2s;
+  }
+  .pend-row:last-child { margin-bottom: 0; }
+  .pend-row:hover { transform: translateY(-1px); border-color: #f59e0b; }
+
+  .pend-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pend-name { font-size: 16px; font-weight: 900; color: var(--ink); }
+  .pend-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+  .pend-meta span {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-family: Consolas, 'Courier New', monospace;
+  }
+  .pend-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .acc-toggle {
+    display: inline-flex;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 4px;
+    border-radius: 12px;
+    flex-wrap: wrap;
+  }
+  .acc-opt {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 7px 11px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background .2s, color .2s, transform .15s;
+  }
+  .acc-opt:hover { background: var(--surface2); }
+  .acc-opt.on-all {
+    background: linear-gradient(135deg,#142347,#223a70);
+    color: #facc15;
+    box-shadow: 0 4px 10px rgba(11,23,54,.22);
+  }
+  .acc-opt.on-lim {
+    background: linear-gradient(135deg,#2563eb,#1d4ed8);
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(37,99,235,.25);
+  }
+  .pend-btns {
+    display: flex;
+    gap: 8px;
+    margin-inline-start: auto;
+  }
+  .btn-approve {
+    background: linear-gradient(135deg,#16a34a,#15803d) !important;
+    border-color: transparent !important;
+    padding: 9px 15px;
+    font-size: 13px;
+  }
+  .btn-reject {
+    background: rgba(220,38,38,.14) !important;
+    color: #b91c1c !important;
+    border-color: rgba(220,38,38,.35) !important;
+    box-shadow: none !important;
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+  .btn-reject::after { display: none !important; }
+  .btn-reject:hover { background: #dc2626 !important; color: #fff !important; }
+  [data-theme="dark"] .btn-reject { color: #fca5a5 !important; }
+
   .u-edit-box {
     margin-top: 12px; padding: 12px; border-radius: 12px;
     background: var(--surface2); border: 1.5px solid var(--line);
-    display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end;
+    display: grid; grid-template-columns: 1fr 1fr 1fr 1.2fr auto; gap: 10px; align-items: end;
+    animation: slideDown .25s ease;
   }
-  @media(max-width: 760px) { .u-edit-box { grid-template-columns: 1fr; } }
+  @media(max-width: 760px) {
+    .u-edit-box { grid-template-columns: 1fr; }
+    .pend-controls { flex-direction: column; align-items: stretch; }
+    .acc-toggle { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+    .pend-btns { width: 100%; margin-inline-start: 0; display: grid; grid-template-columns: 1fr 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -59,9 +176,17 @@
     </div>
 
     <div id="adminContent" style="display:none">
+      <div class="card pending-card" id="pendingCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h2 class="sec" style="margin:0">⏳ طلبات الموافقة الجديدة</h2>
+          <span class="pill" id="pendCountPill">0</span>
+        </div>
+        <div id="pendingList"><div class="muted">جاري التحميل...</div></div>
+      </div>
+
       <div class="card">
         <h2 class="sec">إضافة يوزر جديد</h2>
-        <div class="formrow" style="grid-template-columns:1.5fr 1.5fr 1.2fr auto">
+        <div class="formrow" style="grid-template-columns:1.2fr 1.2fr 1fr 1.4fr auto">
           <div>
             <label>الاسم</label>
             <input type="text" id="newUName" placeholder="اسم الشخص">
@@ -73,6 +198,13 @@
           <div>
             <label>الباسورد</label>
             <input type="text" id="newUPass" inputmode="numeric" placeholder="أرقام">
+          </div>
+          <div>
+            <label>الصلاحية</label>
+            <select id="newUAccess">
+              <option value="all">All Access (يظهر كله ويعدل)</option>
+              <option value="limited" selected>عرض فقط (أرباح + رأس المال + car)</option>
+            </select>
           </div>
           <button class="btn" id="btnAddU" onclick="addNewUser()">+ إضافة</button>
         </div>
@@ -91,12 +223,13 @@
                   <th>الاسم</th>
                   <th>اليوزر (التليفون)</th>
                   <th>الباسورد</th>
+                  <th>الصلاحية</th>
                   <th>حالة الحساب</th>
                   <th>تعديل</th>
                 </tr>
               </thead>
               <tbody id="usersBody">
-                <tr><td colspan="5" class="muted">جاري التحميل...</td></tr>
+                <tr><td colspan="6" class="muted">جاري التحميل...</td></tr>
               </tbody>
             </table>
           </div>
@@ -109,8 +242,11 @@
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
+const LIMITED_PAGES = ['profit.html', 'capital.html', 'car.html'];
 let usersList = [];
+let pendingChoice = {};
 let isAdminUser = false;
+let isViewerOnly = false;
 const $ = id => document.getElementById(id);
 
 document.addEventListener('wheel', () => {
@@ -179,6 +315,25 @@ function showSavedCenter(sub = '') {
   }, 1500);
 }
 
+function updateUsersBadgeUI(count) {
+  const n = Number(count) || 0;
+  document.querySelectorAll('.side a.nav-item[href="users.html"]').forEach(a => {
+    let b = a.querySelector('.nav-badge');
+    if (n > 0) {
+      if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; a.appendChild(b); }
+      b.textContent = n;
+    } else if (b) { b.remove(); }
+  });
+  const mb = document.querySelector('.mob-menu-btn');
+  if (mb) {
+    let dot = mb.querySelector('.mob-badge-dot');
+    if (n > 0) {
+      if (!dot) { dot = document.createElement('span'); dot.className = 'mob-badge-dot'; mb.appendChild(dot); }
+      dot.textContent = n;
+    } else if (dot) { dot.remove(); }
+  }
+}
+
 function paintThemeBtn(th) {
   const b = $('themeBtn');
   if (b) b.textContent = th === 'dark' ? '☀️' : '🌙';
@@ -223,6 +378,13 @@ function initAuth() {
     try {
       const u = JSON.parse(raw);
       isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      isViewerOnly = !(isAdminUser || u.access === 'all');
+
+      if (isViewerOnly) {
+        location.replace('profit.html');
+        return false;
+      }
+
       const box = $('hdrActions');
       const pill = document.createElement('div');
       pill.className = 'user-pill';
@@ -256,6 +418,7 @@ function initAuth() {
         <h2 class="company-title">اكتساح اكسبريس</h2>
         <div class="company-sub">EKTISAH EXPRESS</div>
       </div>
+      <div id="loginStatusMsg" class="auth-status-msg"></div>
       <form id="fLogin">
         <div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div>
         <div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div>
@@ -273,11 +436,25 @@ function initAuth() {
         <button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button>
         <div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div>
       </form>
+      <div id="fPendingBox" class="auth-pending-box" style="display:none">
+        <div class="auth-pending-ico">⏳</div>
+        <h3>تم تعليق حسابك لحين موافقة الأدمن</h3>
+        <p>تم تسجيل طلب إنشاء الحساب بنجاح. أول ما الأدمن يوافق على حسابك هتقدر تسجل دخول على طول.</p>
+        <button type="button" class="btn full" id="bBackLogin">العودة لتسجيل الدخول</button>
+      </div>
     </div>`;
   document.body.appendChild(ov);
 
-  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
-  $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fLogin').style.display = 'block'; };
+  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fPendingBox').style.display = 'none'; $('loginStatusMsg').classList.remove('show'); $('fReg').style.display = 'block'; };
+  $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fPendingBox').style.display = 'none'; $('fLogin').style.display = 'block'; };
+  $('bBackLogin').onclick = () => {
+    $('fPendingBox').style.display = 'none';
+    $('fReg').style.display = 'none';
+    $('fLogin').style.display = 'block';
+    const msg = $('loginStatusMsg');
+    msg.textContent = '⏳ تم تعليق حسابك لحين موافقة الأدمن';
+    msg.classList.add('show');
+  };
 
   $('fLogin').onsubmit = async e => {
     e.preventDefault();
@@ -289,8 +466,20 @@ function initAuth() {
       const user = await call('login', { username, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
       sessionStorage.setItem('ektisah_user', JSON.stringify(user));
+      const isAdm = user.role === 'admin' || String(user.username).toLowerCase() === 'ibrahim';
+      if (!isAdm && user.access !== 'all') {
+        location.replace('profit.html');
+        return;
+      }
       location.reload();
     } catch (err) {
+      const msg = $('loginStatusMsg');
+      if (String(err.message || '').includes('تعليق') || String(err.message || '').includes('موافقة')) {
+        msg.textContent = '⏳ ' + err.message;
+        msg.classList.add('show');
+      } else {
+        msg.classList.remove('show');
+      }
       toast(err.message, false);
       btn.disabled = false; btn.textContent = 'تسجيل الدخول';
     }
@@ -306,9 +495,11 @@ function initAuth() {
     try {
       await call('register', { name: $('rName').value.trim(), phone, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
-      toast('تم إنشاء الحساب! في انتظار تفعيل الأدمن للدخول', true);
       $('fReg').reset();
-      $('toLogin').click();
+      $('fReg').style.display = 'none';
+      $('fLogin').style.display = 'none';
+      $('loginStatusMsg').classList.remove('show');
+      $('fPendingBox').style.display = 'block';
       $('lUser').value = phone;
       $('lPass').value = password;
     } catch (err) {
@@ -324,6 +515,7 @@ async function addNewUser() {
   const name = $('newUName').value.trim();
   const phone = $('newUPhone').value.trim();
   const password = $('newUPass').value.trim();
+  const access = $('newUAccess').value === 'all' ? 'all' : 'limited';
   if (!name) return toast('اكتب الاسم', false);
   if (!/^01\d{9}$/.test(phone)) return toast('رقم التليفون لازم يبدأ بـ 01 ويكون 11 رقم', false);
   if (!password) return toast('اكتب الباسورد', false);
@@ -331,8 +523,7 @@ async function addNewUser() {
   const btn = $('btnAddU');
   btn.disabled = true;
   try {
-    await call('register', { name, phone, password });
-    await call('updateUser', { oldUsername: phone, name, phone, password, status: 'active' });
+    await call('addAdminUser', { name, phone, password, access });
     $('newUName').value = '';
     $('newUPhone').value = '';
     $('newUPass').value = '';
@@ -346,27 +537,73 @@ async function addNewUser() {
 }
 
 async function loadUsers() {
-  $('usersBody').innerHTML = '<tr><td colspan="5" class="muted">جاري التحميل...</td></tr>';
+  $('pendingList').innerHTML = '<div class="muted">جاري التحميل...</div>';
+  $('usersBody').innerHTML = '<tr><td colspan="6" class="muted">جاري التحميل...</td></tr>';
   $('editArea').innerHTML = '';
   try {
     usersList = (await call('getUsers')) || [];
-    renderUsers();
+    renderAll();
   } catch (e) {
-    $('usersBody').innerHTML = `<tr><td colspan="5" class="muted" style="color:var(--bad)">⚠️ ${esc(e.message)}</td></tr>`;
+    $('pendingList').innerHTML = '';
+    $('usersBody').innerHTML = `<tr><td colspan="6" class="muted" style="color:var(--bad)">⚠️ ${esc(e.message)}</td></tr>`;
     toast(e.message, false);
   }
 }
 
-function renderUsers() {
-  if (!usersList.length) {
-    $('usersBody').innerHTML = '<tr><td colspan="5" class="muted">مفيش يوزرات مسجلين حالياً</td></tr>';
+function renderAll() {
+  const pending = usersList.filter(u => u.status === 'pending');
+  const others = usersList.filter(u => u.status !== 'pending');
+
+  updateUsersBadgeUI(pending.length);
+  $('pendCountPill').textContent = pending.length;
+  $('pendCountPill').className = 'pill ' + (pending.length ? 'neg' : 'pos');
+  $('pendingCard').classList.toggle('has-items', pending.length > 0);
+
+  if (!pending.length) {
+    $('pendingList').innerHTML = '<div class="muted">✅ مفيش طلبات إنشاء حساب معلقة حالياً</div>';
+  } else {
+    $('pendingList').innerHTML = pending.map((u, k) => {
+      const acc = pendingChoice[u.username] || 'limited';
+      return `<div class="pend-row" style="animation-delay:${k * 45}ms">
+        <div class="pend-info">
+          <div class="pend-name">👤 ${esc(u.name)}</div>
+          <div class="pend-meta">
+            <span>📱 ${esc(u.username)}</span>
+            <span>🔑 ${esc(u.password)}</span>
+          </div>
+        </div>
+        <div class="pend-controls">
+          <div class="acc-toggle">
+            <button type="button" class="acc-opt${acc === 'all' ? ' on-all' : ''}" onclick="setPendAccess('${esc(u.username)}','all')">🔓 All Access (كل حاجة)</button>
+            <button type="button" class="acc-opt${acc === 'limited' ? ' on-lim' : ''}" onclick="setPendAccess('${esc(u.username)}','limited')">👁️ لا (أرباح + رأس المال + car فقط)</button>
+          </div>
+          <div class="pend-btns">
+            <button type="button" class="btn btn-approve" onclick="approvePending('${esc(u.username)}')">✅ موافقة</button>
+            <button type="button" class="btn btn-reject" onclick="rejectPending('${esc(u.username)}')">❌ رفض</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  if (!others.length) {
+    $('usersBody').innerHTML = '<tr><td colspan="6" class="muted">مفيش يوزرات مسجلين حالياً</td></tr>';
     return;
   }
-  $('usersBody').innerHTML = usersList.map((u, idx) => `
-    <tr>
+
+  $('usersBody').innerHTML = others.map(u => {
+    const idx = usersList.indexOf(u);
+    const acc = u.access === 'all' ? 'all' : 'limited';
+    return `<tr>
       <td class="name">${esc(u.name)}</td>
       <td class="amt">${esc(u.username)}</td>
       <td class="amt">${esc(u.password)}</td>
+      <td>
+        <select class="access-sel ${acc}" onchange="changeUserAccess(${idx}, this.value)">
+          <option value="all" ${acc === 'all' ? 'selected' : ''}>All Access</option>
+          <option value="limited" ${acc !== 'all' ? 'selected' : ''}>عرض فقط (3 صفحات)</option>
+        </select>
+      </td>
       <td>
         <select class="status-sel ${u.status === 'active' ? 'active' : 'inactive'}" onchange="changeUserStatus(${idx}, this.value)">
           <option value="active" ${u.status === 'active' ? 'selected' : ''}>مفعل</option>
@@ -379,32 +616,85 @@ function renderUsers() {
           <button type="button" class="del" title="حذف" onclick="removeUser(${idx})">🗑️</button>
         </div>
       </td>
-    </tr>
-  `).join('');
+    </tr>`;
+  }).join('');
+}
+
+function setPendAccess(username, acc) {
+  pendingChoice[username] = acc === 'all' ? 'all' : 'limited';
+  renderAll();
+}
+
+async function approvePending(username) {
+  const acc = pendingChoice[username] || 'limited';
+  try {
+    await call('approveUser', { username, access: acc });
+    delete pendingChoice[username];
+    showSavedCenter('تمت الموافقة وتفعيل الحساب');
+    loadUsers();
+  } catch (e) {
+    toast(e.message, false);
+  }
+}
+
+async function rejectPending(username) {
+  const u = usersList.find(x => x.username === username);
+  if (!confirm(`متأكد إنك عايز ترفض وتمسح طلب "${u ? u.name : username}"؟`)) return;
+  try {
+    await call('rejectUser', { username });
+    delete pendingChoice[username];
+    toast('تم رفض الطلب', true);
+    loadUsers();
+  } catch (e) {
+    toast(e.message, false);
+  }
+}
+
+async function changeUserAccess(idx, newAccess) {
+  const u = usersList[idx];
+  if (!u) return;
+  const acc = newAccess === 'all' ? 'all' : 'limited';
+  try {
+    await call('updateUser', { oldUsername: u.username, name: u.name, phone: u.username, password: u.password, status: u.status, access: acc });
+    u.access = acc;
+    renderAll();
+    showSavedCenter(`${u.name}: ${acc === 'all' ? 'All Access' : 'عرض فقط'}`);
+  } catch (e) {
+    toast(e.message, false);
+    renderAll();
+  }
 }
 
 async function changeUserStatus(idx, newStatus) {
   const u = usersList[idx];
   if (!u) return;
   try {
-    await call('updateUser', { oldUsername: u.username, name: u.name, phone: u.username, password: u.password, status: newStatus });
+    await call('updateUser', { oldUsername: u.username, name: u.name, phone: u.username, password: u.password, status: newStatus, access: u.access });
     u.status = newStatus;
-    renderUsers();
+    renderAll();
     showSavedCenter(`${u.name}: ${newStatus === 'active' ? 'مفعل' : 'غير مفعل'}`);
   } catch (e) {
     toast(e.message, false);
-    renderUsers();
+    renderAll();
   }
 }
 
 function openUserEdit(idx) {
   const u = usersList[idx];
   if (!u) return;
+  const acc = u.access === 'all' ? 'all' : 'limited';
   $('editArea').innerHTML = `
     <div class="u-edit-box">
       <div><label>الاسم</label><input type="text" id="edUName" value="${esc(u.name)}"></div>
       <div><label>رقم التليفون (اليوزر)</label><input type="tel" id="edUPhone" maxlength="11" value="${esc(u.username)}" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)"></div>
       <div><label>الباسورد</label><input type="text" id="edUPass" inputmode="numeric" value="${esc(u.password)}"></div>
+      <div>
+        <label>الصلاحية</label>
+        <select id="edUAccess">
+          <option value="all" ${acc === 'all' ? 'selected' : ''}>All Access</option>
+          <option value="limited" ${acc !== 'all' ? 'selected' : ''}>عرض فقط (3 صفحات)</option>
+        </select>
+      </div>
       <div style="display:flex;gap:6px">
         <button type="button" class="btn" style="padding:10px 14px" onclick="saveUserEdit(${idx})">حفظ</button>
         <button type="button" class="btn ghost" style="padding:10px 12px" onclick="closeUserEdit()">إلغاء</button>
@@ -421,11 +711,12 @@ async function saveUserEdit(idx) {
   const name = $('edUName').value.trim();
   const phone = $('edUPhone').value.trim();
   const password = $('edUPass').value.trim();
+  const access = $('edUAccess').value === 'all' ? 'all' : 'limited';
   if (!name) return toast('اكتب الاسم', false);
   if (!/^01\d{9}$/.test(phone)) return toast('رقم التليفون لازم يبدأ بـ 01 ويكون 11 رقم', false);
   if (!password) return toast('اكتب الباسورد', false);
   try {
-    await call('updateUser', { oldUsername: u.username, name, phone, password, status: u.status });
+    await call('updateUser', { oldUsername: u.username, name, phone, password, status: u.status, access });
     showSavedCenter('تم تعديل بيانات ' + name);
     loadUsers();
   } catch (e) {
