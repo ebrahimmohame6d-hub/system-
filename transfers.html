@@ -13,142 +13,25 @@
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
 <style>
-main.content,
-.card,
-.t-breakdown-grid,
-.t-subcard {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.t-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.t-total-bar {
-  margin-top: 12px;
-}
-
-.t-breakdown-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  width: 100%;
-}
-
-.t-subcard {
-  background: var(--surface2);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 14px;
-  width: 100%;
-}
-
-.t-subhead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.t-subhead h3 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 800;
-}
-
-.person-split {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.p-box {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.p-box span {
-  font-size: 12.5px;
-  color: var(--muted);
-  font-weight: 700;
-}
-
-.p-box b {
-  font-size: 18px;
-  font-weight: 900;
-  color: var(--navy2);
-  font-family: Consolas, 'Courier New', monospace;
-}
-
-[data-theme="dark"] .p-box b {
-  color: #facc15;
-}
-
-.p-extra {
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 10px;
-  font-weight: 700;
-}
-
-@media (max-width: 900px) {
-  .t-breakdown-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
+main.content, .card, .t-breakdown-grid, .t-subcard { min-width: 0; max-width: 100%; }
+.t-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.t-total-bar { margin-top: 12px; }
+.t-breakdown-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
+.t-subcard { background: var(--surface2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; width: 100%; }
+.t-subhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.t-subhead h3 { margin: 0; font-size: 15px; font-weight: 800; }
+.person-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.p-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.p-box span { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.p-box b { font-size: 18px; font-weight: 900; color: var(--navy2); font-family: Consolas, 'Courier New', monospace; }
+[data-theme="dark"] .p-box b { color: #facc15; }
+.p-extra { font-size: 12px; color: var(--muted); margin-top: 10px; font-weight: 700; }
+@media (max-width: 900px) { .t-breakdown-grid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
-  .card {
-    padding: 14px;
-  }
-
-  .card:hover {
-    transform: none;
-  }
-
-  .t-stats {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .stat b {
-    font-size: 19px;
-  }
-
-  .big {
-    padding: 12px 14px;
-  }
-
-  .big span {
-    font-size: 14px;
-  }
-
-  .big b {
-    font-size: 21px;
-  }
-
-  .t-subcard {
-    padding: 12px;
-    border-radius: 12px;
-  }
-
-  .person-split {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .p-box b {
-    font-size: 16px;
-  }
+  .card { padding: 14px; } .card:hover { transform: none; }
+  .t-stats { grid-template-columns: 1fr; gap: 8px; }
+  .stat b { font-size: 19px; } .big { padding: 12px 14px; } .big span { font-size: 14px; } .big b { font-size: 21px; }
+  .t-subcard { padding: 12px; border-radius: 12px; } .person-split { grid-template-columns: 1fr; gap: 8px; } .p-box b { font-size: 16px; }
 }
 </style>
 </head>
@@ -171,6 +54,7 @@ main.content,
     <a class="nav-item on" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
     <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
+    <a class="nav-item" href="loans.html"><span class="ni">💳</span><span>سلف</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
     <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
@@ -252,11 +136,7 @@ document.addEventListener('wheel', () => { if (document.activeElement && documen
 document.addEventListener('keydown', e => { if (e.target && e.target.type === 'number' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault(); });
 
 const $ = id => document.getElementById(id);
-let scopeMode = 'day';
-let curDay = '';
-let fromDay = '';
-let toDay = '';
-let availableDays = [];
+let scopeMode = 'day', curDay = '', fromDay = '', toDay = '', availableDays = [];
 const dayCache = {};
 
 function call(action, params = {}) {
@@ -278,14 +158,7 @@ function pad(n) { return String(n).padStart(2, '0'); }
 function todayISO() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 function addDays(iso, n) { const [y, m, d] = iso.split('-').map(Number); const x = new Date(y, m - 1, d + n); return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate()); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function normIso(v) {
-  const s = String(v == null ? '' : v).trim();
-  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-  const d = new Date(s);
-  if (!isNaN(d.getTime())) return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  return s;
-}
+function normIso(v) { const s = String(v == null ? '' : v).trim(); const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`; const d = new Date(s); if (!isNaN(d.getTime())) return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; return s; }
 function dmy(iso) { const n = normIso(iso); const m = n.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
 function toast(text, ok) { const t = document.createElement('div'); t.className = 'toast ' + (ok ? 'ok' : 'err'); t.textContent = text; $('toasts').appendChild(t); setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000); }
 function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
@@ -345,11 +218,7 @@ function initAuth() {
   return false;
 }
 
-function nVal(v) {
-  const n = Number(v);
-  return isFinite(n) ? n : 0;
-}
-
+function nVal(v) { const n = Number(v); return isFinite(n) ? n : 0; }
 function detectReceiver(text) {
   const s = String(text || '').trim().toLowerCase();
   if (!s) return 'other';
@@ -359,47 +228,19 @@ function detectReceiver(text) {
 }
 
 function extractDayAmounts(rows) {
-  let cash = 0, insta = 0, voda = 0;
-  let instaIbrahim = 0, instaAhmed = 0, instaOther = 0;
-  let vodaIbrahim = 0, vodaAhmed = 0, vodaOther = 0;
-
+  let cash = 0, insta = 0, voda = 0, instaIbrahim = 0, instaAhmed = 0, instaOther = 0, vodaIbrahim = 0, vodaAhmed = 0, vodaOther = 0;
   (rows || []).forEach(r => {
     if (!r) return;
     const cAmt = nVal(r.cash != null ? r.cash : r.cashAmount);
     const iAmt = nVal(r.insta != null ? r.insta : (r.instapay != null ? r.instapay : r.instaAmount));
-    const vAmt = nVal(
-      r.vodafone != null ? r.vodafone :
-      (r.vodafoneCash != null ? r.vodafoneCash :
-      (r.voda != null ? r.voda : r.vf))
-    );
-
-    cash += cAmt;
-    insta += iAmt;
-    voda += vAmt;
-
-    const instaTarget = detectReceiver(
-      r.instaRecv || r.instaTo || r.instaReceiver || r.instapayTo || r.instaUser || r.receiver || r.to || r.note
-    );
-    if (instaTarget === 'ibrahim') instaIbrahim += iAmt;
-    else if (instaTarget === 'ahmed') instaAhmed += iAmt;
-    else if (iAmt > 0) instaOther += iAmt;
-
-    const vodaTarget = detectReceiver(
-      r.vodaRecv || r.vodaTo || r.vodafoneTo || r.vodafoneReceiver || r.vodaUser || r.vodaReceiverName || r.receiver || r.to || r.note
-    );
-    if (vodaTarget === 'ibrahim') vodaIbrahim += vAmt;
-    else if (vodaTarget === 'ahmed') vodaAhmed += vAmt;
-    else if (vodaTarget === 'other' && vAmt > 0) {
-      vodaOther += vAmt;
-    }
+    const vAmt = nVal(r.vodafone != null ? r.vodafone : (r.vodafoneCash != null ? r.vodafoneCash : (r.voda != null ? r.voda : r.vf)));
+    cash += cAmt; insta += iAmt; voda += vAmt;
+    const instaTarget = detectReceiver(r.instaRecv || r.instaTo || r.instaReceiver || r.instapayTo || r.instaUser || r.receiver || r.to || r.note);
+    if (instaTarget === 'ibrahim') instaIbrahim += iAmt; else if (instaTarget === 'ahmed') instaAhmed += iAmt; else if (iAmt > 0) instaOther += iAmt;
+    const vodaTarget = detectReceiver(r.vodaRecv || r.vodaTo || r.vodafoneTo || r.vodafoneReceiver || r.vodaUser || r.vodaReceiverName || r.receiver || r.to || r.note);
+    if (vodaTarget === 'ibrahim') vodaIbrahim += vAmt; else if (vodaTarget === 'ahmed') vodaAhmed += vAmt; else if (vodaTarget === 'other' && vAmt > 0) vodaOther += vAmt;
   });
-
-  return {
-    cash, insta, voda,
-    total: cash + insta + voda,
-    instaIbrahim, instaAhmed, instaOther,
-    vodaIbrahim, vodaAhmed, vodaOther
-  };
+  return { cash, insta, voda, total: cash + insta + voda, instaIbrahim, instaAhmed, instaOther, vodaIbrahim, vodaAhmed, vodaOther };
 }
 
 async function fetchDayCached(date, force = false) {
@@ -410,125 +251,53 @@ async function fetchDayCached(date, force = false) {
   return dayCache[iso];
 }
 
-function getTargetDates() {
-  if (scopeMode === 'day') return [curDay];
-  if (scopeMode === 'period') {
-    return availableDays.filter(d => d >= fromDay && d <= toDay);
-  }
-  return availableDays.slice();
-}
-
+function getTargetDates() { if (scopeMode === 'day') return [curDay]; if (scopeMode === 'period') return availableDays.filter(d => d >= fromDay && d <= toDay); return availableDays.slice(); }
 function updateScopeText(datesCount) {
-  if (scopeMode === 'day') {
-    $('scopeLabel').textContent = `يوم ${dmy(curDay)}`;
-  } else if (scopeMode === 'period') {
-    $('scopeLabel').textContent = `من ${dmy(fromDay)} لحد ${dmy(toDay)} (${datesCount} يوم مسجل)`;
-  } else {
-    $('scopeLabel').textContent = `كل الأيام المسجلة (${datesCount} يوم)`;
-  }
+  if (scopeMode === 'day') $('scopeLabel').textContent = `يوم ${dmy(curDay)}`;
+  else if (scopeMode === 'period') $('scopeLabel').textContent = `من ${dmy(fromDay)} لحد ${dmy(toDay)} (${datesCount} يوم مسجل)`;
+  else $('scopeLabel').textContent = `كل الأيام المسجلة (${datesCount} يوم)`;
 }
 
 async function loadData(force = false) {
-  if (force) {
-    Object.keys(dayCache).forEach(k => delete dayCache[k]);
-  }
+  if (force) Object.keys(dayCache).forEach(k => delete dayCache[k]);
   try {
     availableDays = ((await call('listDays')) || []).map(normIso).filter(Boolean).sort().reverse();
     const dates = getTargetDates();
     updateScopeText(dates.length);
-
-    if (!dates.length) {
-      renderSummary({
-        cash: 0, insta: 0, voda: 0, total: 0,
-        instaIbrahim: 0, instaAhmed: 0, instaOther: 0,
-        vodaIbrahim: 0, vodaAhmed: 0, vodaOther: 0
-      });
-      return;
-    }
-
+    if (!dates.length) { renderSummary({ cash: 0, insta: 0, voda: 0, total: 0, instaIbrahim: 0, instaAhmed: 0, instaOther: 0, vodaIbrahim: 0, vodaAhmed: 0, vodaOther: 0 }); return; }
     const dayResults = await Promise.all(dates.map(d => fetchDayCached(d, force).catch(() => [])));
-    const combinedRows = dayResults.flat();
-    renderSummary(extractDayAmounts(combinedRows));
-  } catch (e) {
-    toast(e.message, false);
-    $('scopeLabel').textContent = 'تعذر تحميل البيانات';
-  }
+    renderSummary(extractDayAmounts(dayResults.flat()));
+  } catch (e) { toast(e.message, false); $('scopeLabel').textContent = 'تعذر تحميل البيانات'; }
 }
 
 function renderSummary(s) {
-  $('totCash').textContent = fmt(s.cash);
-  $('totInsta').textContent = fmt(s.insta);
-  $('totVoda').textContent = fmt(s.voda);
-  $('totAll').textContent = fmt(s.total);
-
-  $('subInstaSum').textContent = fmt(s.insta);
-  $('instaIbrahim').textContent = fmt(s.instaIbrahim);
-  $('instaAhmed').textContent = fmt(s.instaAhmed);
-
-  if (s.instaOther > 0) {
-    $('instaOtherNote').style.display = 'block';
-    $('instaOtherNote').textContent = `مبالغ انستا غير محددة المستلم: ${fmt(s.instaOther)}`;
-  } else {
-    $('instaOtherNote').style.display = 'none';
-  }
-
-  $('subVodaSum').textContent = fmt(s.voda);
-  $('vodaIbrahim').textContent = fmt(s.vodaIbrahim);
-  $('vodaAhmed').textContent = fmt(s.vodaAhmed);
-
-  if (s.vodaOther > 0) {
-    $('vodaOtherNote').style.display = 'block';
-    $('vodaOtherNote').textContent = `مبالغ فودافون كاش غير محددة المستلم: ${fmt(s.vodaOther)}`;
-  } else {
-    $('vodaOtherNote').style.display = 'none';
-  }
+  $('totCash').textContent = fmt(s.cash); $('totInsta').textContent = fmt(s.insta); $('totVoda').textContent = fmt(s.voda); $('totAll').textContent = fmt(s.total);
+  $('subInstaSum').textContent = fmt(s.insta); $('instaIbrahim').textContent = fmt(s.instaIbrahim); $('instaAhmed').textContent = fmt(s.instaAhmed);
+  if (s.instaOther > 0) { $('instaOtherNote').style.display = 'block'; $('instaOtherNote').textContent = `مبالغ انستا غير محددة المستلم: ${fmt(s.instaOther)}`; } else $('instaOtherNote').style.display = 'none';
+  $('subVodaSum').textContent = fmt(s.voda); $('vodaIbrahim').textContent = fmt(s.vodaIbrahim); $('vodaAhmed').textContent = fmt(s.vodaAhmed);
+  if (s.vodaOther > 0) { $('vodaOtherNote').style.display = 'block'; $('vodaOtherNote').textContent = `مبالغ فودافون كاش غير محددة المستلم: ${fmt(s.vodaOther)}`; } else $('vodaOtherNote').style.display = 'none';
 }
 
 function setMode(m) {
   scopeMode = m;
-  $('modeDay').classList.toggle('on', m === 'day');
-  $('modePeriod').classList.toggle('on', m === 'period');
-  $('modeAll').classList.toggle('on', m === 'all');
-  $('dayCtrl').style.display = m === 'day' ? 'flex' : 'none';
-  $('periodCtrl').style.display = m === 'period' ? 'flex' : 'none';
+  $('modeDay').classList.toggle('on', m === 'day'); $('modePeriod').classList.toggle('on', m === 'period'); $('modeAll').classList.toggle('on', m === 'all');
+  $('dayCtrl').style.display = m === 'day' ? 'flex' : 'none'; $('periodCtrl').style.display = m === 'period' ? 'flex' : 'none';
   loadData();
 }
-
-function onDayChange(v) {
-  if (!v) return;
-  curDay = normIso(v);
-  loadData();
-}
-
-function shiftDay(n) {
-  curDay = addDays(curDay || todayISO(), n);
-  $('tDay').value = curDay;
-  loadData();
-}
-
+function onDayChange(v) { if (!v) return; curDay = normIso(v); loadData(); }
+function shiftDay(n) { curDay = addDays(curDay || todayISO(), n); $('tDay').value = curDay; loadData(); }
 function onPeriodChange() {
   let f = $('tFrom').value, t = $('tTo').value;
   if (!f || !t) return;
   if (f > t) { const x = f; f = t; t = x; $('tFrom').value = f; $('tTo').value = t; }
-  fromDay = normIso(f);
-  toDay = normIso(t);
-  loadData();
+  fromDay = normIso(f); toDay = normIso(t); loadData();
 }
 
 (async function init() {
   const theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', theme);
-  paintThemeBtn(theme);
+  document.documentElement.setAttribute('data-theme', theme); paintThemeBtn(theme);
   if (!initAuth()) return;
-
-  const today = todayISO();
-  curDay = today;
-  $('tDay').value = today;
-  toDay = today;
-  fromDay = addDays(today, -6);
-  $('tTo').value = toDay;
-  $('tFrom').value = fromDay;
-
+  const today = todayISO(); curDay = today; $('tDay').value = today; toDay = today; fromDay = addDays(today, -6); $('tTo').value = toDay; $('tFrom').value = fromDay;
   loadData();
 })();
 </script>
