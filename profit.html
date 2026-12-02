@@ -125,10 +125,10 @@ main.content .card:nth-child(6){animation-delay:.20s}
     </div>
 
     <div class="card net-all-card" id="profitExpensesCard">
-      <h2 class="sec">💰 صافي الأرباح والمصروفات لحد الآن</h2>
+      <h2 class="sec" id="profFinTitle">💰 صافي الأرباح والمصروفات للشهر</h2>
       <div class="sum-stack">
         <div class="sum-bar" style="animation-delay:.03s">
-          <span>📈 إجمالي الأرباح لحد الآن</span>
+          <span id="totProfitLbl">📈 إجمالي أرباح الشهر لحد الآن</span>
           <b id="totProfitSoFar">...</b>
         </div>
         <div class="sum-bar warn" style="animation-delay:.08s">
@@ -149,7 +149,9 @@ main.content .card:nth-child(6){animation-delay:.20s}
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
 document.addEventListener('wheel', () => { if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur(); }, { passive: true });
 
+const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 let cfg = null, rateMap = {}, typeMap = {}, mode = 'day', curDate = '', fromDate = '', toDate = '';
+let financeSummaryCache = null;
 const $ = id => document.getElementById(id);
 
 function call(action, params = {}) {
@@ -176,6 +178,15 @@ function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replac
 function todayISO() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
 function addDays(iso, n) { const [y,m,d] = iso.split('-').map(Number); const x = new Date(y, m-1, d+n); return x.getFullYear() + '-' + pad(x.getMonth()+1) + '-' + pad(x.getDate()); }
 function dmy(iso) { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
+function monthLabel(ym) {
+  const m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
+  return m ? (AR_MONTHS[Number(m[2]) - 1] || m[2]) + ' ' + m[1] : ym;
+}
+function getActiveProfitMonth() {
+  if (mode === 'day') return String(curDate || todayISO()).slice(0, 7);
+  if (mode === 'period') return String(toDate || todayISO()).slice(0, 7);
+  return todayISO().slice(0, 7);
+}
 function pillCls(v) { return v < 0 ? 'pill neg' : v > 0 ? 'pill pos' : 'pill'; }
 function bumpNum(el, txt) {
   if (!el) return;
@@ -341,8 +352,9 @@ function compute(rows) {
   let commWeekly = 0;
 
   rows.forEach(r => {
-    const rate = rateMap[r.rep] || 27;
-    const isWeekly = typeMap[r.rep] === 'weekly';
+    const repName = String(r.rep || '').trim();
+    const rate = rateMap[repName] || rateMap[r.rep] || 27;
+    const isWeekly = typeMap[repName] === 'weekly' || typeMap[r.rep] === 'weekly';
     if (!reps[r.rep]) reps[r.rep] = { n: 0, p: 0 };
     let cnt = 0;
 
@@ -453,53 +465,89 @@ async function loadFinanceFooterFallback() {
     call('listDays'),
     call('listCarMonths')
   ]);
-  const dayRowsArr = await Promise.all((days || []).map(d => call('getDay', { date: d }).catch(() => [])));
-  const totalProfit = compute(dayRowsArr.flat()).profit;
 
-  let totalCarIn = 0, totalCarOut = 0, totalCarOverflow = 0;
-  const mResults = await Promise.all((cMonths || []).map(m => call('getCarItems', { month: m }).catch(() => [])));
-  mResults.forEach(items => {
-    let mIn = 0, mOut = 0;
-    (items || []).forEach(it => {
-      const a = Number(it.amount) || 0;
-      if (it.type === 'out') mOut += a;
-      else mIn += a;
-    });
-    totalCarIn += mIn;
-    totalCarOut += mOut;
-    totalCarOverflow += Math.max(0, mOut - mIn);
+  const months = {};
+  const ensureM = ym => {
+    if (!months[ym]) months[ym] = { profit: 0, totIn: 0, totOut: 0, overflow: 0 };
+    return months[ym];
+  };
+
+  const uniqueDays = [];
+  const seen = {};
+  (days || []).forEach(d => {
+    const iso = String(d || '').slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso) && !seen[iso]) {
+      seen[iso] = true;
+      uniqueDays.push(iso);
+    }
   });
 
-  return { totalProfit, totalCarIn, totalCarOut, totalCarOverflow };
+  const dayPairs = await Promise.all(
+    uniqueDays.map(d => call('getDay', { date: d }).then(rows => ({ d, rows: rows || [] })).catch(() => ({ d, rows: [] })))
+  );
+  dayPairs.forEach(({ d, rows }) => {
+    const ym = d.slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(ym)) return;
+    ensureM(ym).profit += compute(rows).profit;
+  });
+
+  const mResults = await Promise.all(
+    (cMonths || []).map(m => call('getCarItems', { month: m }).then(items => ({ m, items })).catch(() => ({ m, items: [] })))
+  );
+  mResults.forEach(({ m, items }) => {
+    const ym = String(m || '').slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(ym)) return;
+    const b = ensureM(ym);
+    (items || []).forEach(it => {
+      const a = Number(it.amount) || 0;
+      if (it.type === 'out') b.totOut += a;
+      else b.totIn += a;
+    });
+    b.overflow = Math.max(0, b.totOut - b.totIn);
+  });
+
+  return { monthlyMode: true, currentMonth: todayISO().slice(0, 7), months };
+}
+
+function renderFinanceFooter() {
+  if (!financeSummaryCache || !financeSummaryCache.months) return;
+  const ym = getActiveProfitMonth();
+  const mLabel = monthLabel(ym);
+  const md = financeSummaryCache.months[ym] || { profit: 0, totIn: 0, totOut: 0, overflow: 0 };
+
+  const monthProfit = Number(md.profit) || 0;
+  const monthCarOut = Number(md.totOut) || 0;
+  const deduct = Number(md.overflow) || 0;
+  const coveredByCar = Math.max(0, monthCarOut - deduct);
+  const after = monthProfit - deduct;
+
+  $('profFinTitle').textContent = `💰 صافي أرباح ومصروفات شهر ${mLabel}`;
+  $('totProfitLbl').textContent = `📈 إجمالي أرباح شهر ${mLabel} لحد الآن`;
+
+  bumpNum($('totProfitSoFar'), fmt(monthProfit));
+  bumpNum($('totExpensesDeduct'), deduct > 0 ? `- ${fmt(deduct)}` : '0');
+  bumpNum($('totProfitAfter'), fmt(after));
+  $('totProfitAfterBar').className = 'sum-bar ' + (after < 0 ? 'red' : 'green');
+
+  if (deduct > 0) {
+    $('totExpSub').textContent = `إجمالي مصاريف&car لشهر ${mLabel}: ${fmt(monthCarOut)} — اتخصم من العربية: ${fmt(coveredByCar)} والباقي اتخصم من الأرباح: ${fmt(deduct)}`;
+  } else if (monthCarOut > 0) {
+    $('totExpSub').textContent = `إجمالي مصاريف&car لشهر ${mLabel}: ${fmt(monthCarOut)} (اتغطت بالكامل من فلوس العربية — المخصوم من الأرباح: 0)`;
+  } else {
+    $('totExpSub').textContent = `مفيش مصروفات مخصومة من أرباح شهر ${mLabel}`;
+  }
 }
 
 async function loadFinanceFooter() {
   try {
-    let s;
+    let s = null;
     try {
-      s = await call('getFinanceSummary');
-    } catch (_) {
-      s = await loadFinanceFooterFallback();
-    }
-
-    const totalProfit = Number(s && s.totalProfit) || 0;
-    const totalCarOut = Number(s && s.totalCarOut) || 0;
-    const deduct = Number(s && s.totalCarOverflow) || 0;
-    const coveredByCar = Math.max(0, totalCarOut - deduct);
-    const after = totalProfit - deduct;
-
-    bumpNum($('totProfitSoFar'), fmt(totalProfit));
-    bumpNum($('totExpensesDeduct'), deduct > 0 ? `- ${fmt(deduct)}` : '0');
-    bumpNum($('totProfitAfter'), fmt(after));
-    $('totProfitAfterBar').className = 'sum-bar ' + (after < 0 ? 'red' : 'green');
-
-    if (deduct > 0) {
-      $('totExpSub').textContent = `إجمالي مصاريف&car: ${fmt(totalCarOut)} — اتخصم من العربية: ${fmt(coveredByCar)} والباقي اتخصم من الأرباح: ${fmt(deduct)}`;
-    } else if (totalCarOut > 0) {
-      $('totExpSub').textContent = `إجمالي مصاريف&car: ${fmt(totalCarOut)} (اتغطت بالكامل من فلوس العربية — المخصوم من الأرباح: 0)`;
-    } else {
-      $('totExpSub').textContent = 'مفيش مصروفات مخصومة من الأرباح حالياً';
-    }
+      const res = await call('getFinanceSummary');
+      if (res && res.monthlyMode && res.months) s = res;
+    } catch (_) {}
+    if (!s) s = await loadFinanceFooterFallback();
+    financeSummaryCache = s;
+    renderFinanceFooter();
   } catch (e) {
     $('totExpSub').textContent = 'تعذر تحميل ملخص المصروفات: ' + e.message;
   }
@@ -532,12 +580,14 @@ function setMode(m) {
   $('dayCtrl').style.display = m === 'day' ? 'flex' : 'none';
   $('periodCtrl').style.display = m === 'period' ? 'flex' : 'none';
   refresh();
+  renderFinanceFooter();
 }
-function onDate(v) { if (!v) return; curDate = v; refresh(); }
+function onDate(v) { if (!v) return; curDate = v; refresh(); renderFinanceFooter(); }
 function shift(n) {
   curDate = addDays(curDate || todayISO(), n);
   $('pDate').value = curDate;
   refresh();
+  renderFinanceFooter();
 }
 function onPeriod() {
   let f = $('fFrom').value, t = $('fTo').value;
@@ -545,6 +595,7 @@ function onPeriod() {
   if (f > t) { const x = f; f = t; t = x; $('fFrom').value = f; $('fTo').value = t; }
   fromDate = f; toDate = t;
   refresh();
+  renderFinanceFooter();
 }
 
 (function init() {
