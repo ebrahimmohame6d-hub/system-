@@ -12,6 +12,22 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
+<style>
+  .w-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .w-net-bar {
+    margin-top: 12px;
+  }
+  @media (max-width: 900px) {
+    .w-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 520px) {
+    .w-stats { grid-template-columns: 1fr; }
+  }
+</style>
 </head>
 <body>
 
@@ -32,6 +48,7 @@
     <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
     <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
     <a class="nav-item on" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
+    <a class="nav-item" href="loans.html"><span class="ni">💳</span><span>سلف</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
     <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
@@ -51,10 +68,30 @@
     </div>
 
     <div class="card">
-      <div class="stats">
+      <div class="w-stats">
         <div class="stat s-cash">عدد الشحنات<b id="sCount">0</b></div>
-        <div class="stat s-all">إجمالي العمولة<b id="sComm">0</b></div>
         <div class="stat s-insta">عدد الأيام<b id="sDays">0</b></div>
+        <div class="stat s-all">إجمالي العمولة<b id="sComm">0</b></div>
+        <div class="stat s-voda">السلف المخصومة<b id="sLoans">0</b></div>
+      </div>
+      <div class="big w-net-bar">
+        <span>صافي المستحق للمندوب (بعد خصم السلف)</span>
+        <b id="sNet">0</b>
+      </div>
+    </div>
+
+    <div class="card" id="loansCard" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <h2 class="sec" style="margin:0">💳 السلف المخصومة في الفترة دي</h2>
+        <button type="button" class="btn" id="btnSettleLoans" style="padding:8px 14px;font-size:13px" onclick="settleCurrentLoans()">✓ تصفية السلف (تم الخصم)</button>
+      </div>
+      <div class="tbl-box">
+        <div class="tscroll">
+          <table>
+            <thead><tr><th>التاريخ</th><th>الوقت</th><th>المبلغ</th><th>ملاحظة</th></tr></thead>
+            <tbody id="loansDeductBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -78,6 +115,7 @@ document.addEventListener('wheel', () => { if (document.activeElement && documen
 
 const $ = id => document.getElementById(id);
 let selectedRep = '';
+let currentRepLoans = [];
 
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
@@ -235,7 +273,8 @@ function defaultWeek() {
 async function loadReps() {
   try {
     const reps = (await call('getReps')) || [];
-    renderRepDropdown(reps);
+    const sorted = reps.slice().sort((a, b) => (b.payType === 'weekly' ? 1 : 0) - (a.payType === 'weekly' ? 1 : 0));
+    renderRepDropdown(sorted);
   } catch (e) {
     renderRepDropdown([]);
     toast(e.message, false);
@@ -249,7 +288,12 @@ async function loadWeek() {
 
   $('dBody').innerHTML = '<tr><td colspan="3" class="muted">جاري التحميل...</td></tr>';
   try {
-    const days = ((await call('listDays')) || []).filter(d => d >= from && d <= to).sort();
+    const [allDays, allLoans] = await Promise.all([
+      call('listDays').catch(() => []),
+      call('getLoans').catch(() => [])
+    ]);
+
+    const days = (allDays || []).filter(d => d >= from && d <= to).sort();
     const got = await Promise.all(days.map(d =>
       call('getDay', { date: d }).then(rows => ({ d, rows })).catch(() => ({ d, rows: null }))
     ));
@@ -266,10 +310,34 @@ async function loadWeek() {
       lines.push({ d, c, m });
     });
 
+    currentRepLoans = (allLoans || []).filter(l =>
+      !l.settled &&
+      String(l.name || '').trim() === rep &&
+      (!l.dateIso || (l.dateIso >= from && l.dateIso <= to))
+    );
+    const loansTotal = currentRepLoans.reduce((sum, l) => sum + (Number(l.amount) || 0), 0);
+    const netAmount = comm - loansTotal;
+
     $('sCount').textContent = fmt(cnt);
     $('sComm').textContent = fmt(comm);
     $('sDays').textContent = fmt(nDays);
+    $('sLoans').textContent = fmt(loansTotal);
+    $('sNet').textContent = fmt(netAmount);
     $('weekLabel').textContent = 'المندوب: ' + rep + ' — من ' + dmy(from) + ' لحد ' + dmy(to);
+
+    if (currentRepLoans.length) {
+      $('loansCard').style.display = 'block';
+      $('loansDeductBody').innerHTML = currentRepLoans.map(l => `
+        <tr>
+          <td>${esc(l.dayMonth || dmy(l.dateIso))}</td>
+          <td>${esc(l.time || '—')}</td>
+          <td><span class="amt">${fmt(l.amount)}</span></td>
+          <td>${l.note ? esc(l.note) : '<span class="muted">—</span>'}</td>
+        </tr>
+      `).join('') + `<tr class="tot"><td colspan="2" class="name">إجمالي السلف المخصومة</td><td><span class="amt">${fmt(loansTotal)}</span></td><td></td></tr>`;
+    } else {
+      $('loansCard').style.display = 'none';
+    }
 
     if (!lines.length) {
       $('dBody').innerHTML = '<tr><td colspan="3" class="muted">مفيش شحنات للمندوب ده في الفترة دي</td></tr>';
@@ -283,6 +351,23 @@ async function loadWeek() {
   } catch (e) {
     $('dBody').innerHTML = '<tr><td colspan="3" class="muted">خطأ: ' + esc(e.message) + '</td></tr>';
     toast(e.message, false);
+  }
+}
+
+async function settleCurrentLoans() {
+  if (!currentRepLoans.length || !selectedRep) return;
+  const from = $('wFrom').value, to = $('wTo').value;
+  if (!confirm(`تأكيد تصفية سلف "${selectedRep}" في الفترة دي وتعليمها كمسددة؟`)) return;
+  const btn = $('btnSettleLoans');
+  btn.disabled = true;
+  try {
+    await call('settleRepLoans', { rep: selectedRep, fromDate: from, toDate: to });
+    toast('تم تصفية السلف وتعليمها كمسددة بنجاح', true);
+    await loadWeek();
+  } catch (e) {
+    toast(e.message, false);
+  } finally {
+    btn.disabled = false;
   }
 }
 
