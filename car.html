@@ -19,66 +19,28 @@
 }
 
 @keyframes carRowIn{
-  from{opacity:0;transform:translateX(8px)}
+  from{opacity:0;transform:translateX(10px)}
   to{opacity:1;transform:translateX(0)}
 }
 
-@keyframes todayGlow{
-  0%,100%{box-shadow:inset 0 0 0 1px rgba(249,115,22,.45)}
-  50%{box-shadow:inset 0 0 0 2px rgba(249,115,22,.8)}
+@keyframes numPulse{
+  0%{transform:scale(.94)}
+  60%{transform:scale(1.05)}
+  100%{transform:scale(1)}
 }
 
 main.content .card{
   animation:cardRise .42s cubic-bezier(.22,1,.36,1) both;
 }
 
-@media(min-width:761px){
-  .wrap{max-width:1360px}
-  main.content{max-width:none;width:100%}
-}
+.car-bar{display:flex;flex-direction:column;gap:10px}
+.car-bar-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.car-bar-top input[type="month"]{flex:1;min-width:160px;text-align:center;font-weight:800;color-scheme:light}
+[data-theme="dark"] .car-bar-top input[type="month"]{color-scheme:dark}
 
-.car-bar{
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-}
-
-.car-bar-top{
-  display:flex;
-  gap:8px;
-  align-items:center;
-  flex-wrap:wrap;
-}
-
-.car-bar-top input[type="month"]{
-  flex:1;
-  min-width:160px;
-  text-align:center;
-  font-weight:800;
-  color-scheme:light;
-}
-
-[data-theme="dark"] .car-bar-top input[type="month"]{
-  color-scheme:dark;
-}
-
-.car-meta-row{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  flex-wrap:wrap;
-}
-
-#mLabel{
-  font-weight:900;
-  font-size:16px;
-  color:var(--navy2);
-}
-
-[data-theme="dark"] #mLabel{
-  color:#facc15;
-}
+.car-meta-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#mLabel{font-weight:900;font-size:16px;color:var(--navy2)}
+[data-theme="dark"] #mLabel{color:#facc15}
 
 .car-stats{
   display:grid;
@@ -86,219 +48,189 @@ main.content .card{
   gap:10px;
 }
 
-.car-wrap{
-  position:relative;
-  border-radius:14px;
-  border:1px solid var(--line);
-  background:var(--surface);
-  max-height:66vh;
-  overflow:auto;
-  -webkit-overflow-scrolling:touch;
+.stat b.bump{animation:numPulse .28s ease}
+
+.type-switch{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-bottom:12px;
 }
 
-table.car-tbl{
-  width:100%;
-  min-width:640px;
-  border-collapse:separate;
-  border-spacing:0;
-  font-size:13px;
-}
-
-table.car-tbl thead th{
-  position:sticky;
-  top:0;
-  z-index:20;
-  background:var(--navy2);
-  color:#fff;
-  padding:10px 6px;
+.type-btn{
+  border:1.5px solid var(--line);
+  background:var(--surface2);
+  color:var(--muted);
+  border-radius:13px;
+  padding:11px 12px;
+  font-family:inherit;
+  font-size:14px;
   font-weight:900;
-  font-size:12.5px;
-  border-bottom:2px solid rgba(255,255,255,.15);
+  cursor:pointer;
+  transition:transform .18s, background .2s, border-color .2s, color .2s, box-shadow .2s;
 }
 
-table.car-tbl tbody tr{
-  animation:carRowIn .28s ease both;
-  animation-delay:calc(min(var(--r,0), 15) * 18ms);
-  transition:background .2s ease;
+.type-btn:hover{transform:translateY(-1px)}
+
+.type-btn.on-in{
+  background:linear-gradient(135deg,#16a34a,#15803d);
+  color:#fff;
+  border-color:transparent;
+  box-shadow:0 8px 20px rgba(22,163,74,.28);
 }
 
-table.car-tbl tbody tr:hover td{
-  background:rgba(245,158,11,.06);
+.type-btn.on-out{
+  background:linear-gradient(135deg,#dc2626,#b91c1c);
+  color:#fff;
+  border-color:transparent;
+  box-shadow:0 8px 20px rgba(220,38,38,.28);
 }
 
-table.car-tbl tbody tr.has-in td{
-  background:rgba(22,163,74,.05);
+.car-add-grid{
+  display:grid;
+  grid-template-columns:140px 130px 1fr auto;
+  gap:10px;
+  align-items:end;
 }
 
-table.car-tbl tbody tr.has-out td{
-  background:rgba(220,38,38,.05);
-}
-
-table.car-tbl tbody tr.today-row td{
-  background:rgba(249,115,22,.11);
-}
-
-table.car-tbl tbody tr.today-row td:first-child{
-  animation:todayGlow 2.2s ease-in-out infinite;
-}
-
-table.car-tbl td{
-  padding:6px;
-  border-top:1px solid var(--line);
-  vertical-align:middle;
+.car-add-grid input#carAmt{
+  font-family:Consolas,'Courier New',monospace;
+  font-weight:800;
   text-align:center;
 }
 
-table.car-tbl tfoot td{
-  position:sticky;
-  bottom:0;
-  z-index:18;
-  background:var(--surface2);
-  border-top:2px solid var(--line);
-  padding:10px 6px;
-  font-weight:900;
+.car-add-grid .btn{padding:11px 20px;min-width:100px}
+
+.car-preview{
+  margin-top:9px;
   font-size:13px;
+  font-weight:800;
+  min-height:18px;
+  color:var(--navy2);
+}
+[data-theme="dark"] .car-preview{color:#facc15}
+.car-preview.neg{color:#dc2626}
+[data-theme="dark"] .car-preview.neg{color:#f87171}
+
+.log-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:12px;
+}
+.log-top .sec{margin:0}
+
+.car-list{display:flex;flex-direction:column;gap:8px}
+
+.car-item{
+  border-radius:14px;
+  background:var(--surface2);
+  border:1px solid var(--line);
+  padding:11px 12px;
+  animation:carRowIn .32s cubic-bezier(.22,1,.36,1) both;
+  animation-delay:calc(min(var(--i,0),15) * 25ms);
+  transition:transform .2s, border-color .2s, box-shadow .2s;
+}
+.car-item:hover{transform:translateY(-1px);border-color:rgba(245,158,11,.35)}
+.car-item.t-in{border-right:4px solid #16a34a}
+.car-item.t-out{border-right:4px solid #dc2626}
+
+.car-item-main{
+  display:grid;
+  grid-template-columns:110px 1fr auto auto auto auto;
+  gap:10px;
+  align-items:center;
 }
 
-.day-cell{
-  text-align:right !important;
-  padding-inline:8px !important;
+.car-badge{
+  font-family:Consolas,'Courier New',monospace;
+  font-weight:900;
+  font-size:14.5px;
+  padding:5px 9px;
+  border-radius:10px;
+  text-align:center;
   white-space:nowrap;
 }
+.car-badge.in{background:rgba(22,163,74,.14);color:#15803d}
+.car-badge.out{background:rgba(220,38,38,.13);color:#b91c1c}
+[data-theme="dark"] .car-badge.in{background:rgba(22,163,74,.25);color:#4ade80}
+[data-theme="dark"] .car-badge.out{background:rgba(220,38,38,.25);color:#fca5a5}
 
-.day-dm{
-  font-family:Consolas,'Courier New',monospace;
-  font-weight:900;
-  font-size:13px;
-  color:var(--ink);
-}
+.car-note-txt{font-size:14px;font-weight:700;color:var(--ink);word-break:break-word}
+.car-note-txt.muted-note{color:var(--muted);font-style:italic}
 
-.day-wd{
-  display:block;
-  font-size:11px;
-  font-weight:700;
-  color:var(--muted);
-}
-
-.today-star{
-  display:inline-block;
-  margin-inline-start:4px;
-  padding:1px 6px;
-  border-radius:999px;
-  background:#f97316;
-  color:#fff;
-  font-size:10px;
-  font-weight:900;
-}
-
-.c-inp{
-  padding:7px 6px;
-  border-radius:10px;
-  text-align:center;
-  font-family:Consolas,'Courier New',monospace;
-  font-size:13.5px;
+.car-dt, .car-tm{
+  font-size:12px;
   font-weight:800;
-  transition:border-color .2s, background .2s, transform .15s, box-shadow .2s;
-}
-
-.c-inp:focus{
-  transform:scale(1.03);
-}
-
-.c-in.filled{
-  border-color:rgba(22,163,74,.5);
-  background:rgba(220,252,231,.55);
-  color:#15803d;
-}
-
-[data-theme="dark"] .c-in.filled{
-  background:rgba(20,83,45,.42);
-  color:#86efac;
-}
-
-.c-out.filled{
-  border-color:rgba(220,38,38,.5);
-  background:rgba(254,226,226,.62);
-  color:#b91c1c;
-}
-
-[data-theme="dark"] .c-out.filled{
-  background:rgba(153,27,27,.42);
-  color:#fca5a5;
-}
-
-.c-note{
-  padding:7px 9px;
-  border-radius:10px;
-  font-size:13px;
-  font-weight:700;
-  text-align:right;
-}
-
-.c-note.needs-note{
-  border-color:rgba(245,158,11,.75);
-  background:rgba(254,243,199,.5);
-}
-
-[data-theme="dark"] .c-note.needs-note{
-  background:rgba(120,53,15,.35);
-}
-
-.run-bal{
-  font-family:Consolas,'Courier New',monospace;
-  font-weight:900;
-  font-size:13px;
   padding:4px 8px;
+  border-radius:9px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  white-space:nowrap;
+  text-align:center;
+}
+.car-dt{font-family:Consolas,'Courier New',monospace;color:var(--navy2)}
+[data-theme="dark"] .car-dt{color:#fde047}
+.car-tm{color:var(--muted)}
+
+.car-run{
+  font-family:Consolas,'Courier New',monospace;
+  font-size:12.5px;
+  font-weight:900;
+  padding:4px 9px;
   border-radius:999px;
-  display:inline-block;
-  min-width:54px;
+  background:rgba(44,74,125,.12);
+  color:var(--navy2);
+  white-space:nowrap;
+}
+.car-run.neg{background:rgba(220,38,38,.15);color:#b91c1c}
+[data-theme="dark"] .car-run{color:#facc15}
+[data-theme="dark"] .car-run.neg{color:#fca5a5}
+
+.car-acts{display:flex;gap:5px}
+
+.car-edit-drawer{
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px dashed var(--line);
+  display:grid;
+  grid-template-columns:110px 135px 110px 1fr auto;
+  gap:8px;
+  align-items:end;
+  animation:slideDown .25s ease;
 }
 
-.run-bal.pos{background:rgba(22,163,74,.14);color:#15803d}
-.run-bal.zero{background:rgba(100,116,139,.14);color:var(--muted)}
-.run-bal.neg{background:rgba(220,38,38,.14);color:#b91c1c}
-.run-bal.empty{color:var(--muted);font-weight:700}
-
-[data-theme="dark"] .run-bal.pos{color:#4ade80}
-[data-theme="dark"] .run-bal.neg{color:#fca5a5}
+.car-empty{
+  text-align:center;
+  padding:24px 12px;
+  color:var(--muted);
+  font-weight:700;
+  border:1px dashed var(--line);
+  border-radius:13px;
+}
 
 .bot-totals{
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   gap:10px;
 }
-
 .bot-box{
   padding:12px 14px;
   border-radius:14px;
   border:1px solid var(--line);
   background:var(--surface2);
-  display:flex;
-  flex-direction:column;
-  gap:4px;
-  text-align:center;
+  display:flex;flex-direction:column;gap:4px;text-align:center;
   transition:transform .2s ease;
 }
-
 .bot-box:hover{transform:translateY(-2px)}
-
-.bot-box span{
-  font-size:13px;
-  font-weight:800;
-  color:var(--muted);
-}
-
-.bot-box b{
-  font-size:21px;
-  font-weight:900;
-  font-family:Consolas,'Courier New',monospace;
-}
-
+.bot-box span{font-size:13px;font-weight:800;color:var(--muted)}
+.bot-box b{font-size:21px;font-weight:900;font-family:Consolas,'Courier New',monospace}
 .bot-box.in b{color:#15803d}
 .bot-box.out b{color:#b91c1c}
 .bot-box.net b{color:var(--navy2)}
 .bot-box.net.neg b{color:#b91c1c}
-
 [data-theme="dark"] .bot-box.in b{color:#4ade80}
 [data-theme="dark"] .bot-box.out b{color:#fca5a5}
 [data-theme="dark"] .bot-box.net b{color:#facc15}
@@ -311,8 +243,27 @@ table.car-tbl tfoot td{
   .car-bar-top input[type="month"]{min-width:0;padding:9px 6px;font-size:13px}
   .car-stats{grid-template-columns:1fr 1fr}
   .car-stats .stat:last-child{grid-column:1 / -1}
+  .car-add-grid{grid-template-columns:1fr}
+  .car-add-grid .btn{width:100%}
+  .car-item-main{
+    grid-template-columns:auto 1fr auto auto;
+    grid-template-areas:
+      "badge sp dt tm"
+      "note note note note"
+      "run run acts acts";
+    gap:7px 6px;
+  }
+  .car-badge{grid-area:badge}
+  .car-dt{grid-area:dt}
+  .car-tm{grid-area:tm}
+  .car-note-txt{grid-area:note;padding-top:4px;border-top:1px dashed var(--line)}
+  .car-run{grid-area:run;justify-self:start}
+  .car-acts{grid-area:acts;justify-self:end}
+  .car-edit-drawer{grid-template-columns:1fr 1fr}
+  .car-edit-drawer .ed-note-wrap{grid-column:1 / -1}
+  .car-edit-drawer .ed-btns{grid-column:1 / -1;display:flex;gap:8px}
+  .car-edit-drawer .ed-btns button{flex:1}
   .bot-totals{grid-template-columns:1fr}
-  .car-wrap{max-height:68vh}
 }
 </style>
 </head>
@@ -342,6 +293,10 @@ table.car-tbl tfoot td{
   </aside>
 
   <main class="content">
+    <div id="viewerBanner" class="viewer-banner" style="display:none">
+      <span>👁️</span><span>وضع العرض فقط — تقدر تتابع حساب العربية والمصاريف بدون تعديل</span>
+    </div>
+
     <div class="card car-bar">
       <div class="car-bar-top">
         <button type="button" class="navbtn" onclick="shiftMonth(1)">‹ الشهر التالي</button>
@@ -354,21 +309,53 @@ table.car-tbl tfoot td{
           <div id="mLabel"></div>
           <div id="mStatus" class="muted" style="font-size:12.5px">جاري التحميل...</div>
         </div>
-        <button type="button" class="btn" id="btnSaveTop" onclick="saveCarMonth()">💾 حفظ</button>
+        <button type="button" class="btn ghost" style="padding:8px 12px;font-size:13px" onclick="loadMonth()">🔄 تحديث</button>
       </div>
     </div>
 
     <div class="card">
       <div class="car-stats">
         <div class="stat s-cash">💵 إجمالي الداخل<b id="topIn">0</b></div>
-        <div class="stat s-voda">⛽ إجمالي الخارج<b id="topOut">0</b></div>
-        <div class="stat s-all">💰 الرصيد المتبقي<b id="topNet">0</b></div>
+        <div class="stat s-voda">⛽ إجمالي الخارج (مصاريف)<b id="topOut">0</b></div>
+        <div class="stat s-all">💰 المتبقي مع العربية<b id="topNet">0</b></div>
       </div>
     </div>
 
-    <div class="card" style="padding:10px">
-      <div class="car-wrap">
-        <table class="car-tbl" id="carTable"></table>
+    <div class="card" id="addCarCard">
+      <h2 class="sec">إضافة حركة جديدة للعربية</h2>
+      <div class="type-switch">
+        <button type="button" class="type-btn on-in" id="btnTypeIn" onclick="setEntryType('in')">💵 مبلغ داخل (+)</button>
+        <button type="button" class="type-btn" id="btnTypeOut" onclick="setEntryType('out')">⛽ مصروف خارج (-)</button>
+      </div>
+      <div class="car-add-grid">
+        <div>
+          <label for="carDate">التاريخ</label>
+          <input type="date" id="carDate">
+        </div>
+        <div>
+          <label for="carAmt">المبلغ</label>
+          <input type="text" inputmode="decimal" id="carAmt" placeholder="0">
+        </div>
+        <div>
+          <label for="carNote" id="carNoteLbl">ملاحظة (اختياري للداخل)</label>
+          <input type="text" id="carNote" placeholder="مثلاً: إيراد اليوم...">
+        </div>
+        <button type="button" class="btn" id="btnAddCar" onclick="addCarEntry()">💾 حفظ</button>
+      </div>
+      <div class="car-preview" id="carPreview"></div>
+    </div>
+
+    <div class="card">
+      <div class="log-top">
+        <h2 class="sec">سجل حركات الشهر</h2>
+        <div class="seg">
+          <button type="button" id="fltAll" class="on" onclick="setFilter('all')">الكل</button>
+          <button type="button" id="fltIn" onclick="setFilter('in')">داخل</button>
+          <button type="button" id="fltOut" onclick="setFilter('out')">خارج</button>
+        </div>
+      </div>
+      <div id="carLogContainer" class="car-list">
+        <div class="car-empty">جاري التحميل...</div>
       </div>
     </div>
 
@@ -376,28 +363,28 @@ table.car-tbl tfoot td{
       <h2 class="sec">إجمالي الشهر</h2>
       <div class="bot-totals">
         <div class="bot-box in"><span>إجمالي اللي داخل</span><b id="botIn">0</b></div>
-        <div class="bot-box out"><span>إجمالي اللي خارج</span><b id="botOut">0</b></div>
+        <div class="bot-box out"><span>إجمالي اللي خارج (المصاريف)</span><b id="botOut">0</b></div>
         <div class="bot-box net" id="botNetBox"><span>المتبقي (الداخل - الخارج)</span><b id="botNet">0</b></div>
       </div>
-    </div>
-
-    <div class="savebar">
-      <button type="button" id="btnSaveBottom" onclick="saveCarMonth()">💾 حفظ حساب الشهر</button>
     </div>
   </main>
 </div>
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
+const LIMITED_PAGES = ['profit.html', 'capital.html', 'car.html'];
 const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-const AR_DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 
 const $ = id => document.getElementById(id);
 
+let isAdminUser = false;
+let isViewerOnly = false;
 let curMonth = '';
-let monthData = {}; // { "01": { inAmt: "100", outAmt: "", note: "" }, ... }
+let carItems = [];
 let savedMonthsList = [];
-let dirty = false;
+let entryType = 'in';
+let filterMode = 'all';
+let editingId = '';
 
 document.addEventListener('wheel', () => {
   if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur();
@@ -434,33 +421,29 @@ function sanitizeDecimal(v) {
   if (dot !== -1) s = s.slice(0, dot + 1) + s.slice(dot + 1).replace(/\./g, '');
   return s;
 }
+function numVal(v) { const n = parseFloat(sanitizeDecimal(v)); return isFinite(n) ? n : 0; }
 
-function numVal(v) {
-  const n = parseFloat(sanitizeDecimal(v));
-  return isFinite(n) ? n : 0;
-}
-
-function currentMonthISO() {
-  const d = new Date();
-  return d.getFullYear() + '-' + pad2(d.getMonth() + 1);
-}
-
+function todayISO() { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
+function currentMonthISO() { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
 function addMonths(ym, delta) {
   const [y, m] = ym.split('-').map(Number);
   const d = new Date(y, m - 1 + delta, 1);
   return d.getFullYear() + '-' + pad2(d.getMonth() + 1);
 }
-
-function daysInMonth(ym) {
-  const [y, m] = ym.split('-').map(Number);
-  return new Date(y, m, 0).getDate();
-}
-
 function monthLabel(ym) {
   const m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
-  if (!m) return ym;
-  const idx = Number(m[2]) - 1;
-  return (AR_MONTHS[idx] || m[2]) + ' ' + m[1];
+  return m ? (AR_MONTHS[Number(m[2]) - 1] || m[2]) + ' ' + m[1] : ym;
+}
+function dmFromIso(iso) {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[3] + '/' + m[2] : '--/--';
+}
+function formatTime12(d) {
+  let h = d.getHours();
+  const m = pad2(d.getMinutes());
+  const ampm = h >= 12 ? 'م' : 'ص';
+  h = (h % 12) || 12;
+  return pad2(h) + ':' + m + ' ' + ampm;
 }
 
 function toast(text, ok) {
@@ -488,6 +471,33 @@ function showSavedCenter(sub = '') {
   }, 1500);
 }
 
+function updateUsersBadgeUI(count) {
+  const n = Number(count) || 0;
+  document.querySelectorAll('.side a.nav-item[href="users.html"]').forEach(a => {
+    let b = a.querySelector('.nav-badge');
+    if (n > 0) {
+      if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; a.appendChild(b); }
+      b.textContent = n;
+    } else if (b) { b.remove(); }
+  });
+  const mb = document.querySelector('.mob-menu-btn');
+  if (mb) {
+    let dot = mb.querySelector('.mob-badge-dot');
+    if (n > 0) {
+      if (!dot) { dot = document.createElement('span'); dot.className = 'mob-badge-dot'; mb.appendChild(dot); }
+      dot.textContent = n;
+    } else if (dot) { dot.remove(); }
+  }
+}
+
+async function refreshPendingBadge() {
+  if (!isAdminUser) return;
+  try {
+    const res = await call('getPendingUsersCount');
+    updateUsersBadgeUI(res && res.count);
+  } catch (e) {}
+}
+
 function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
 function toggleTheme(btn) {
   const cur = document.documentElement.getAttribute('data-theme');
@@ -505,15 +515,27 @@ function initAuth() {
   if (raw) {
     try {
       const u = JSON.parse(raw);
-      const isAdmin = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      isViewerOnly = !(isAdminUser || u.access === 'all');
+
+      document.querySelectorAll('.side a.nav-item').forEach(a => {
+        const href = (a.getAttribute('href') || '').toLowerCase();
+        if (isViewerOnly && !LIMITED_PAGES.includes(href)) a.style.display = 'none';
+      });
+
       const box = $('hdrActions');
       const pill = document.createElement('div');
       pill.className = 'user-pill';
-      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdmin ? `<span class="admin-tag">Admin</span>` : '');
+      const tag = isAdminUser
+        ? `<span class="admin-tag">Admin</span>`
+        : (isViewerOnly ? `<span class="viewer-tag">👁️ عرض فقط</span>` : '');
+      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + tag;
       const out = document.createElement('button');
       out.className = 'hbtn'; out.textContent = 'خروج';
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
       box.prepend(pill); box.appendChild(out);
+
+      if (isAdminUser) setTimeout(refreshPendingBadge, 50);
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
@@ -521,10 +543,14 @@ function initAuth() {
   try { const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}'); if (sc.username) savedCreds = sc; } catch (e) {}
   const ov = document.createElement('div');
   ov.id = 'authOverlay';
-  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form></div>`;
+  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><div id="loginStatusMsg" class="auth-status-msg"></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form><div id="fPendingBox" class="auth-pending-box" style="display:none"><div class="auth-pending-ico">⏳</div><h3>تم تعليق حسابك لحين موافقة الأدمن</h3><p>تم تسجيل طلب إنشاء الحساب بنجاح. أول ما الأدمن يوافق على حسابك هتقدر تسجل دخول على طول.</p><button type="button" class="btn full" id="bBackLogin">العودة لتسجيل الدخول</button></div></div>`;
   document.body.appendChild(ov);
-  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
-  $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fLogin').style.display = 'block'; };
+  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fPendingBox').style.display = 'none'; $('loginStatusMsg').classList.remove('show'); $('fReg').style.display = 'block'; };
+  $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fPendingBox').style.display = 'none'; $('fLogin').style.display = 'block'; };
+  $('bBackLogin').onclick = () => {
+    $('fPendingBox').style.display = 'none'; $('fReg').style.display = 'none'; $('fLogin').style.display = 'block';
+    const msg = $('loginStatusMsg'); msg.textContent = '⏳ تم تعليق حسابك لحين موافقة الأدمن'; msg.classList.add('show');
+  };
   $('fLogin').onsubmit = async e => {
     e.preventDefault();
     const username = $('lUser').value.trim(), password = $('lPass').value.trim();
@@ -534,7 +560,13 @@ function initAuth() {
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
       sessionStorage.setItem('ektisah_user', JSON.stringify(user));
       location.reload();
-    } catch (err) { toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
+    } catch (err) {
+      const msg = $('loginStatusMsg');
+      if (String(err.message || '').includes('تعليق') || String(err.message || '').includes('موافقة')) {
+        msg.textContent = '⏳ ' + err.message; msg.classList.add('show');
+      } else msg.classList.remove('show');
+      toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول';
+    }
   };
   $('fReg').onsubmit = async e => {
     e.preventDefault();
@@ -544,14 +576,14 @@ function initAuth() {
     try {
       await call('register', { name: $('rName').value.trim(), phone, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
-      toast('تم إنشاء الحساب! في انتظار تفعيل الأدمن', true);
-      $('fReg').reset(); $('toLogin').click(); $('lUser').value = phone; $('lPass').value = password;
+      $('fReg').reset(); $('fReg').style.display = 'none'; $('fLogin').style.display = 'none';
+      $('loginStatusMsg').classList.remove('show'); $('fPendingBox').style.display = 'block';
+      $('lUser').value = phone; $('lPass').value = password;
     } catch (err) { toast(err.message, false); } finally { btn.disabled = false; }
   };
   return false;
 }
 
-// ---------- دروب داون الشهور المحفوظة ----------
 function renderSavedMonths() {
   const opts = [{ v: '', l: '-- شهور محفوظة قبل كده --' }]
     .concat(savedMonthsList.map(m => ({ v: m, l: monthLabel(m) })));
@@ -573,172 +605,232 @@ document.addEventListener('click', e => {
     return;
   }
   const btn = e.target.closest('#savedMonthsDD .dd-btn');
-  if (btn) {
-    $('savedMonthsDD').classList.toggle('open');
-    return;
-  }
+  if (btn) { $('savedMonthsDD').classList.toggle('open'); return; }
   const dd = $('savedMonthsDD');
   if (dd) dd.classList.remove('open');
 });
 
-function dayObj(k) {
-  if (!monthData[k]) monthData[k] = { inAmt: '', outAmt: '', note: '' };
-  return monthData[k];
+function setEntryType(t) {
+  entryType = t === 'out' ? 'out' : 'in';
+  $('btnTypeIn').className = 'type-btn' + (entryType === 'in' ? ' on-in' : '');
+  $('btnTypeOut').className = 'type-btn' + (entryType === 'out' ? ' on-out' : '');
+  if (entryType === 'out') {
+    $('carNoteLbl').textContent = 'اتصرف في إيه؟ (مطلوب للخارج)';
+    $('carNote').placeholder = 'مثلاً: بنزين، غيار زيت، صيانة...';
+  } else {
+    $('carNoteLbl').textContent = 'ملاحظة (اختياري للداخل)';
+    $('carNote').placeholder = 'مثلاً: إيراد اليوم...';
+  }
+  updatePreview();
 }
 
-function renderTable() {
-  const [y, m] = curMonth.split('-').map(Number);
-  const count = daysInMonth(curMonth);
-  const now = new Date();
-  const isCurMonth = now.getFullYear() === y && (now.getMonth() + 1) === m;
-  const todayDay = now.getDate();
-
-  let running = 0;
-  let rowsHtml = '';
-
-  for (let d = 1; d <= count; d++) {
-    const k = pad2(d);
-    const entry = monthData[k] || { inAmt: '', outAmt: '', note: '' };
-    const inVal = numVal(entry.inAmt);
-    const outVal = numVal(entry.outAmt);
-    const hasActivity = inVal > 0 || outVal > 0 || String(entry.note || '').trim() !== '';
-    running += (inVal - outVal);
-
-    const dt = new Date(y, m - 1, d);
-    const wd = AR_DAYS[dt.getDay()];
-    const isToday = isCurMonth && d === todayDay;
-
-    const rowCls = [
-      isToday ? 'today-row' : '',
-      inVal > 0 && outVal === 0 ? 'has-in' : '',
-      outVal > 0 ? 'has-out' : ''
-    ].filter(Boolean).join(' ');
-
-    const runText = hasActivity ? fmt(running) : '—';
-    const runCls = !hasActivity ? 'empty' : (running > 0 ? 'pos' : (running < 0 ? 'neg' : 'zero'));
-
-    rowsHtml += `<tr class="${rowCls}" data-day="${k}" style="--r:${d - 1}">
-      <td class="day-cell">
-        <span class="day-dm">${k}/${pad2(m)}</span>${isToday ? '<span class="today-star">اليوم</span>' : ''}
-        <span class="day-wd">${wd}</span>
-      </td>
-      <td><input type="text" inputmode="decimal" class="c-inp c-in${inVal > 0 ? ' filled' : ''}" data-field="inAmt" data-d="${k}" value="${esc(entry.inAmt)}" placeholder="0"></td>
-      <td><input type="text" inputmode="decimal" class="c-inp c-out${outVal > 0 ? ' filled' : ''}" data-field="outAmt" data-d="${k}" value="${esc(entry.outAmt)}" placeholder="0"></td>
-      <td><span class="run-bal ${runCls}" data-run="${k}">${runText}</span></td>
-      <td><input type="text" class="c-note${outVal > 0 && !String(entry.note || '').trim() ? ' needs-note' : ''}" data-field="note" data-d="${k}" value="${esc(entry.note)}" placeholder="اتصرفت في إيه؟"></td>
-    </tr>`;
-  }
-
-  $('carTable').innerHTML = `
-    <colgroup>
-      <col style="width:94px">
-      <col style="width:105px">
-      <col style="width:105px">
-      <col style="width:92px">
-      <col style="min-width:190px">
-    </colgroup>
-    <thead>
-      <tr>
-        <th>اليوم</th>
-        <th>داخل (+)</th>
-        <th>خارج (-)</th>
-        <th>الرصيد</th>
-        <th>الخارج اتصرف في إيه</th>
-      </tr>
-    </thead>
-    <tbody>${rowsHtml}</tbody>
-    <tfoot>
-      <tr>
-        <td class="day-cell">الإجمالي</td>
-        <td><span id="ftIn" style="color:#16a34a">0</span></td>
-        <td><span id="ftOut" style="color:#dc2626">0</span></td>
-        <td><span id="ftNet">0</span></td>
-        <td><span id="ftInfo" class="muted" style="font-size:12px"></span></td>
-      </tr>
-    </tfoot>`;
-
-  updateTotalsAndRunning();
+function setFilter(f) {
+  filterMode = f;
+  $('fltAll').classList.toggle('on', f === 'all');
+  $('fltIn').classList.toggle('on', f === 'in');
+  $('fltOut').classList.toggle('on', f === 'out');
+  renderLog();
 }
 
-function updateTotalsAndRunning() {
-  const count = daysInMonth(curMonth);
-  let totIn = 0, totOut = 0, running = 0, activeDays = 0;
+function calcTotals() {
+  let totIn = 0, totOut = 0;
+  carItems.forEach(it => {
+    const amt = Number(it.amount) || 0;
+    if (it.type === 'out') totOut += amt;
+    else totIn += amt;
+  });
+  return { totIn, totOut, net: totIn - totOut };
+}
 
-  for (let d = 1; d <= count; d++) {
-    const k = pad2(d);
-    const entry = monthData[k] || { inAmt: '', outAmt: '', note: '' };
-    const inVal = numVal(entry.inAmt);
-    const outVal = numVal(entry.outAmt);
-    const hasNote = String(entry.note || '').trim() !== '';
-    const hasActivity = inVal > 0 || outVal > 0 || hasNote;
-
-    totIn += inVal;
-    totOut += outVal;
-    running += (inVal - outVal);
-    if (inVal > 0 || outVal > 0) activeDays++;
-
-    const tr = $('carTable').querySelector(`tr[data-day="${k}"]`);
-    if (tr) {
-      const isToday = tr.classList.contains('today-row');
-      tr.className = [
-        isToday ? 'today-row' : '',
-        inVal > 0 && outVal === 0 ? 'has-in' : '',
-        outVal > 0 ? 'has-out' : ''
-      ].filter(Boolean).join(' ');
-
-      const inInp = tr.querySelector('[data-field="inAmt"]');
-      const outInp = tr.querySelector('[data-field="outAmt"]');
-      const noteInp = tr.querySelector('[data-field="note"]');
-      const runEl = tr.querySelector(`[data-run="${k}"]`);
-
-      if (inInp) inInp.classList.toggle('filled', inVal > 0);
-      if (outInp) outInp.classList.toggle('filled', outVal > 0);
-      if (noteInp) noteInp.classList.toggle('needs-note', outVal > 0 && !hasNote);
-      if (runEl) {
-        runEl.textContent = hasActivity ? fmt(running) : '—';
-        runEl.className = 'run-bal ' + (!hasActivity ? 'empty' : (running > 0 ? 'pos' : (running < 0 ? 'neg' : 'zero')));
-      }
-    }
+function bumpEl(el, txt) {
+  if (el.textContent !== txt) {
+    el.textContent = txt;
+    el.classList.remove('bump');
+    void el.offsetWidth;
+    el.classList.add('bump');
   }
+}
 
-  const net = totIn - totOut;
-  $('topIn').textContent = fmt(totIn);
-  $('topOut').textContent = fmt(totOut);
-  $('topNet').textContent = fmt(net);
-
+function updateTotalsUI() {
+  const { totIn, totOut, net } = calcTotals();
+  bumpEl($('topIn'), fmt(totIn));
+  bumpEl($('topOut'), fmt(totOut));
+  bumpEl($('topNet'), fmt(net));
   $('botIn').textContent = fmt(totIn);
   $('botOut').textContent = fmt(totOut);
   $('botNet').textContent = fmt(net);
   $('botNetBox').className = 'bot-box net' + (net < 0 ? ' neg' : '');
-
-  if ($('ftIn')) $('ftIn').textContent = fmt(totIn);
-  if ($('ftOut')) $('ftOut').textContent = fmt(totOut);
-  if ($('ftNet')) {
-    $('ftNet').textContent = fmt(net);
-    $('ftNet').style.color = net < 0 ? '#dc2626' : '#16a34a';
-  }
-  if ($('ftInfo')) $('ftInfo').textContent = activeDays ? `${activeDays} يوم مسجل` : 'لسه مفيش حركات';
+  updatePreview();
 }
 
-$('carTable').addEventListener('input', e => {
-  const t = e.target;
-  const k = t.dataset.d;
-  const field = t.dataset.field;
-  if (!k || !field) return;
+function updatePreview() {
+  const p = $('carPreview');
+  if (isViewerOnly) { p.textContent = ''; return; }
+  const amt = numVal($('carAmt').value);
+  if (!(amt > 0)) { p.textContent = ''; p.className = 'car-preview'; return; }
+  const { net } = calcTotals();
+  const after = entryType === 'in' ? (net + amt) : (net - amt);
+  p.textContent = entryType === 'in'
+    ? `هيتضاف +${fmt(amt)} — الرصيد بعد الحفظ: ${fmt(after)}`
+    : `هيتخصم -${fmt(amt)} — المتبقي بعد الحفظ: ${fmt(after)}`;
+  p.className = 'car-preview' + (after < 0 ? ' neg' : '');
+}
 
-  const entry = dayObj(k);
-  if (field === 'inAmt' || field === 'outAmt') {
-    const v = sanitizeDecimal(t.value);
-    if (v !== t.value) t.value = v;
-    entry[field] = v;
-  } else {
-    entry[field] = t.value;
+function renderLog() {
+  updateTotalsUI();
+  const box = $('carLogContainer');
+
+  // ترتيب زمني تصاعدي لحساب الرصيد التراكمي بدقة
+  const chronological = carItems.slice().sort((a, b) => {
+    const dCmp = String(a.date || '').localeCompare(String(b.date || ''));
+    if (dCmp !== 0) return dCmp;
+    return String(a.createdAt || a.id).localeCompare(String(b.createdAt || b.id));
+  });
+
+  let running = 0;
+  const withBalance = chronological.map(it => {
+    const amt = Number(it.amount) || 0;
+    running += (it.type === 'out' ? -amt : amt);
+    return { ...it, runAfter: running };
+  });
+
+  // عرض الأحدث فوق لسهولة المتابعة
+  let list = withBalance.slice().reverse();
+  if (filterMode === 'in') list = list.filter(x => x.type === 'in');
+  else if (filterMode === 'out') list = list.filter(x => x.type === 'out');
+
+  if (!list.length) {
+    box.innerHTML = `<div class="car-empty">مفيش حركات مسجلة في الشهر ده</div>`;
+    return;
   }
 
-  dirty = true;
-  $('mStatus').textContent = 'فيه تعديلات مش متحفوظة';
-  updateTotalsAndRunning();
-});
+  box.innerHTML = list.map((it, idx) => {
+    const isOut = it.type === 'out';
+    const isEditing = !isViewerOnly && editingId === it.id;
+    const noteHtml = it.note
+      ? `<div class="car-note-txt">${esc(it.note)}</div>`
+      : `<div class="car-note-txt muted-note">${isOut ? 'بدون ملاحظة' : 'مبلغ داخل للعربية'}</div>`;
+
+    const actsHtml = isViewerOnly ? '' : `<div class="car-acts">
+      <button type="button" class="editbtn" onclick="toggleEditItem('${esc(it.id)}')" title="تعديل">✏️</button>
+      <button type="button" class="del" onclick="removeCarItem('${esc(it.id)}')" title="حذف">🗑️</button>
+    </div>`;
+
+    const drawerHtml = isEditing ? `<div class="car-edit-drawer">
+      <div>
+        <label>النوع</label>
+        <select id="edType">
+          <option value="in" ${!isOut ? 'selected' : ''}>داخل (+)</option>
+          <option value="out" ${isOut ? 'selected' : ''}>خارج (-)</option>
+        </select>
+      </div>
+      <div><label>التاريخ</label><input type="date" id="edDate" value="${esc(it.date)}"></div>
+      <div><label>المبلغ</label><input type="text" inputmode="decimal" id="edAmt" value="${esc(it.amount)}" oninput="this.value=sanitizeDecimal(this.value)"></div>
+      <div class="ed-note-wrap"><label>الملاحظة</label><input type="text" id="edNote" value="${esc(it.note)}"></div>
+      <div class="ed-btns" style="display:flex;gap:6px">
+        <button type="button" class="btn" style="padding:10px 14px" onclick="saveItemEdit('${esc(it.id)}')">حفظ</button>
+        <button type="button" class="btn ghost" style="padding:10px 12px" onclick="toggleEditItem('')">إلغاء</button>
+      </div>
+    </div>` : '';
+
+    return `<div class="car-item ${isOut ? 't-out' : 't-in'}" style="--i:${idx}">
+      <div class="car-item-main">
+        <div class="car-badge ${isOut ? 'out' : 'in'}">${isOut ? '-' : '+'} ${fmt(it.amount)}</div>
+        ${noteHtml}
+        <div class="car-dt">${esc(it.dayMonth || dmFromIso(it.date))}</div>
+        <div class="car-tm">${esc(it.time || '')}</div>
+        <div class="car-run${it.runAfter < 0 ? ' neg' : ''}">الرصيد: ${fmt(it.runAfter)}</div>
+        ${actsHtml}
+      </div>
+      ${drawerHtml}
+    </div>`;
+  }).join('');
+}
+
+function toggleEditItem(id) {
+  editingId = editingId === id ? '' : id;
+  renderLog();
+}
+
+async function addCarEntry() {
+  if (isViewerOnly) return;
+  const amtRaw = sanitizeDecimal($('carAmt').value);
+  const amount = numVal(amtRaw);
+  const note = $('carNote').value.trim();
+  const date = $('carDate').value || todayISO();
+
+  if (!(amount > 0)) { $('carAmt').focus(); return toast('اكتب المبلغ أكبر من صفر', false); }
+  if (entryType === 'out' && !note) { $('carNote').focus(); return toast('اكتب المصروف اتصرف في إيه', false); }
+
+  const now = new Date();
+  const dayMonth = dmFromIso(date);
+  const time = formatTime12(now);
+  const createdAt = now.toISOString();
+  const itemMonth = date.slice(0, 7);
+
+  const btn = $('btnAddCar');
+  btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+  try {
+    const added = await call('addCarItem', {
+      month: itemMonth, date, dayMonth, time,
+      type: entryType, amount, note, createdAt
+    });
+    $('carAmt').value = '';
+    $('carNote').value = '';
+    showSavedCenter(entryType === 'in' ? `إضافة +${fmt(amount)}` : `خصم -${fmt(amount)}`);
+    if (itemMonth !== curMonth) {
+      curMonth = itemMonth;
+      $('carMonth').value = curMonth;
+      await loadMonth();
+    } else {
+      carItems.push(added);
+      renderLog();
+    }
+    refreshMonthsList();
+  } catch (e) {
+    toast(e.message, false);
+  } finally {
+    btn.disabled = false; btn.textContent = '💾 حفظ';
+  }
+}
+
+async function saveItemEdit(id) {
+  if (isViewerOnly) return;
+  const type = $('edType').value === 'out' ? 'out' : 'in';
+  const date = $('edDate').value || todayISO();
+  const amount = numVal($('edAmt').value);
+  const note = $('edNote').value.trim();
+  if (!(amount > 0)) return toast('اكتب مبلغ أكبر من صفر', false);
+  if (type === 'out' && !note) return toast('اكتب المصروف اتصرف في إيه', false);
+
+  const existing = carItems.find(x => x.id === id);
+  const dayMonth = dmFromIso(date);
+  const time = existing ? existing.time : formatTime12(new Date());
+
+  try {
+    await call('updateCarItem', { id, date, dayMonth, time, type, amount, note });
+    editingId = '';
+    showSavedCenter('تم تعديل الحركة');
+    await loadMonth();
+    refreshMonthsList();
+  } catch (e) {
+    toast(e.message, false);
+  }
+}
+
+async function removeCarItem(id) {
+  if (isViewerOnly) return;
+  const it = carItems.find(x => x.id === id);
+  if (!confirm(`متأكد إنك عايز تمسح الحركة (${it ? fmt(it.amount) : ''})؟`)) return;
+  try {
+    await call('deleteCarItem', { id });
+    toast('تم الحذف', true);
+    await loadMonth();
+    refreshMonthsList();
+  } catch (e) {
+    toast(e.message, false);
+  }
+}
 
 async function refreshMonthsList() {
   try {
@@ -747,45 +839,38 @@ async function refreshMonthsList() {
   } catch (e) {}
 }
 
+function syncDefaultDateForMonth(ym) {
+  const today = todayISO();
+  if (today.slice(0, 7) === ym) $('carDate').value = today;
+  else $('carDate').value = ym + '-01';
+}
+
 async function loadMonth() {
   const target = curMonth;
   $('mLabel').textContent = 'حساب شهر ' + monthLabel(target);
   $('mStatus').textContent = 'جاري التحميل...';
-  monthData = {};
+  editingId = '';
   try {
-    const d = await call('getCarMonth', { month: target });
+    const list = await call('getCarItems', { month: target });
     if (target !== curMonth) return;
-    if (d && typeof d === 'object' && Object.keys(d).length) {
-      Object.keys(d).forEach(k => {
-        const it = d[k] || {};
-        monthData[k] = {
-          inAmt: it.inAmt != null && it.inAmt !== '' ? String(it.inAmt) : '',
-          outAmt: it.outAmt != null && it.outAmt !== '' ? String(it.outAmt) : '',
-          note: String(it.note || '')
-        };
-      });
-      $('mStatus').textContent = 'الشهر ده محفوظ، تقدر تعدل وتحفظ';
-    } else {
-      $('mStatus').textContent = 'مفيش بيانات محفوظة للشهر ده لسه';
-    }
+    carItems = Array.isArray(list) ? list : [];
+    $('mStatus').textContent = carItems.length
+      ? `عدد الحركات في الشهر: ${carItems.length}`
+      : 'مفيش حركات مسجلة للشهر ده لسه';
   } catch (e) {
     if (target !== curMonth) return;
+    carItems = [];
     $('mStatus').textContent = '';
     toast(e.message, false);
   }
-  dirty = false;
-  renderTable();
+  renderLog();
 }
 
 function goMonth(ym) {
   if (!/^\d{4}-\d{2}$/.test(String(ym || '').trim())) return;
-  if (dirty && !confirm('فيه تعديلات في الشهر ده مش متحفوظة، متأكد إنك عايز تغير الشهر؟')) {
-    $('carMonth').value = curMonth;
-    renderSavedMonths();
-    return;
-  }
   curMonth = ym;
   $('carMonth').value = ym;
+  syncDefaultDateForMonth(ym);
   renderSavedMonths();
   loadMonth();
 }
@@ -794,76 +879,16 @@ function shiftMonth(delta) {
   goMonth(addMonths(curMonth || currentMonthISO(), delta));
 }
 
-async function saveCarMonth() {
-  if (!curMonth) return toast('اختار الشهر الأول', false);
-
-  const clean = {};
-  Object.keys(monthData).forEach(k => {
-    const it = monthData[k];
-    const inStr = sanitizeDecimal(it.inAmt);
-    const outStr = sanitizeDecimal(it.outAmt);
-    const noteStr = String(it.note || '').trim();
-    if (numVal(inStr) > 0 || numVal(outStr) > 0 || noteStr !== '') {
-      clean[k] = {
-        inAmt: inStr ? numVal(inStr) : '',
-        outAmt: outStr ? numVal(outStr) : '',
-        note: noteStr
-      };
-    }
-  });
-
-  const btns = [$('btnSaveTop'), $('btnSaveBottom')];
-  btns.forEach(b => { b.disabled = true; });
-  $('btnSaveBottom').textContent = 'جاري الحفظ...';
-
-  try {
-    // تقسيم الحفظ على دفعات لو البيانات طويلة عشان رابط GET
-    const keys = Object.keys(clean);
-    const chunks = [];
-    let curChunk = {};
-
-    keys.forEach(k => {
-      curChunk[k] = clean[k];
-      if (encodeURIComponent(JSON.stringify(curChunk)).length > 1600) {
-        delete curChunk[k];
-        if (Object.keys(curChunk).length) chunks.push(curChunk);
-        curChunk = { [k]: clean[k] };
-      }
-    });
-    chunks.push(curChunk);
-
-    for (let i = 0; i < chunks.length; i++) {
-      await call('saveCarMonth', {
-        month: curMonth,
-        mode: i === 0 ? 'replace' : 'merge',
-        data: JSON.stringify(chunks[i])
-      });
-    }
-
-    dirty = false;
-    $('mStatus').textContent = 'تم حفظ الشهر بنجاح';
-    showSavedCenter('حساب شهر ' + monthLabel(curMonth));
-    await refreshMonthsList();
-  } catch (e) {
-    toast(e.message, false);
-  } finally {
-    btns.forEach(b => { b.disabled = false; });
-    $('btnSaveBottom').textContent = '💾 حفظ حساب الشهر';
-  }
-}
-
-document.querySelectorAll('.side a.nav-item').forEach(a => {
-  a.addEventListener('click', e => {
-    if (dirty && !confirm('فيه تعديلات مش متحفوظة.\nتحب تخرج من غير ما تحفظ؟')) {
-      e.preventDefault();
-    } else {
-      dirty = false;
-    }
-  });
+$('carAmt').addEventListener('input', e => {
+  const v = sanitizeDecimal(e.target.value);
+  if (v !== e.target.value) e.target.value = v;
+  updatePreview();
 });
 
-window.addEventListener('beforeunload', e => {
-  if (dirty) { e.preventDefault(); e.returnValue = ''; }
+[$('carAmt'), $('carNote')].forEach(inp => {
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); addCarEntry(); }
+  });
 });
 
 (async function init() {
@@ -873,8 +898,14 @@ window.addEventListener('beforeunload', e => {
   paintThemeBtn(theme);
   if (!initAuth()) return;
 
+  if (isViewerOnly) {
+    $('viewerBanner').style.display = 'flex';
+    $('addCarCard').style.display = 'none';
+  }
+
   curMonth = currentMonthISO();
   $('carMonth').value = curMonth;
+  syncDefaultDateForMonth(curMonth);
   renderSavedMonths();
   refreshMonthsList();
   loadMonth();
