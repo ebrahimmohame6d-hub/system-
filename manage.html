@@ -12,6 +12,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
+<style>
+.card:has(.dd.open){z-index:40}
+.wkbtn{border:0;border-radius:10px;padding:6px 10px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;color:var(--muted);background:var(--surface2);margin-right:8px}
+.wkbtn.on{color:#fff;background:#8a6d3b}
+</style>
 </head>
 <body>
 
@@ -32,53 +37,52 @@
     <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
     <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
-    <a class="nav-item" href="loans.html"><span class="ni">💳</span><span>سلف</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
     <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>car</span></a>
-    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span><span class="nav-badge" id="usersNavBadge" style="display:none">0</span></a>
+    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
   </aside>
 
   <main class="content">
     <div class="card">
       <h2 class="sec">إضافة مندوب جديد</h2>
-      <form class="formrow" onsubmit="event.preventDefault();addRep();">
-        <div><label>اسم المندوب</label><input type="text" id="rName" required></div>
-        <div><label>سعر الشحنة</label><input type="number" id="rRate" min="0" step="any" required></div>
-        <div><label>نوع الحساب</label><div id="rPayMount"></div></div>
-        <div><button type="submit" class="btn" id="bAddRep" style="width:100%">+ إضافة</button></div>
-      </form>
-    </div>
-
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
-        <h2 class="sec" style="margin:0">قائمة المناديب</h2>
-        <button type="button" class="btn ghost" style="padding:7px 11px;font-size:12px" onclick="reloadAll()">🔄 تحديث</button>
-      </div>
-      <div class="tbl-box">
-        <div class="tscroll">
-          <table>
-            <thead><tr><th>الاسم</th><th>سعر الشحنة</th><th>نوع الحساب</th><th></th></tr></thead>
-            <tbody id="repsBody"><tr><td colspan="4" class="muted">جاري التحميل...</td></tr></tbody>
-          </table>
+      <div class="formrow" style="grid-template-columns:2fr 1fr 1.2fr auto">
+        <div>
+          <label>اسم المندوب</label>
+          <input type="text" id="newName" placeholder="اكتب الاسم" onkeydown="if(event.key==='Enter')addNewRep()">
         </div>
+        <div>
+          <label>العمولة</label>
+          <input type="number" id="newRate" inputmode="decimal" min="1" value="27" onkeydown="if(event.key==='Enter')addNewRep()">
+        </div>
+        <div>
+          <label>نظام الحساب</label>
+          <div id="newTypeWrap"></div>
+        </div>
+        <button class="btn" id="btnAdd" onclick="addNewRep()">+ إضافة</button>
       </div>
     </div>
 
     <div class="card">
-      <h2 class="sec">المستلمين</h2>
-      <form class="ctrl" style="margin-bottom:12px" onsubmit="event.preventDefault();addRec();">
-        <input type="text" id="recName" style="flex:1;min-width:160px">
-        <button type="submit" class="btn" id="bAddRec">+ إضافة</button>
-      </form>
-      <div class="tags" id="recTags"><span class="muted">جاري التحميل...</span></div>
+      <h2 class="sec">القايمة الحالية</h2>
+      <div id="repsList"><div class="muted">جاري التحميل...</div></div>
     </div>
   </main>
 </div>
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
-document.addEventListener('wheel', () => { if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur(); }, { passive: true });
+const TYPE_OPTS = [{ v: 'daily', l: 'يومي' }, { v: 'weekly', l: 'أسبوعي' }];
+
+document.addEventListener('wheel', () => {
+  if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur();
+}, { passive: true });
+document.addEventListener('keydown', e => {
+  if (e.target && e.target.type === 'number' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault();
+});
+
+let reps = [];
+let editingName = '';
 const $ = id => document.getElementById(id);
 
 function call(action, params = {}) {
@@ -86,33 +90,136 @@ function call(action, params = {}) {
     const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
     const qs = new URLSearchParams({ ...params, action, callback: cbName });
     const script = document.createElement('script');
-    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال')); }, 20000);
-    function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
-    window[cbName] = res => { cleanup(); if (res && res.ok) resolve(res.data); else reject(new Error((res && res.error) || 'حصل خطأ')); };
-    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر')); };
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error('السيرفر ما ردش (انتهت المهلة). اتأكد إن اللينك والـ Deployment صح'));
+    }, 20000);
+    function cleanup() {
+      clearTimeout(timer);
+      delete window[cbName];
+      script.remove();
+    }
+    window[cbName] = res => {
+      cleanup();
+      if (res && res.ok) resolve(res.data);
+      else reject(new Error((res && res.error) || 'حصل خطأ'));
+    };
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('فشل الاتصال بالسيرفر، اتأكد من اللينك والنشر'));
+    };
     script.src = API_URL + '?' + qs.toString();
     document.body.appendChild(script);
   });
 }
 
-function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function toast(text, ok) { const t = document.createElement('div'); t.className = 'toast ' + (ok ? 'ok' : 'err'); t.textContent = text; $('toasts').appendChild(t); setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000); }
-function showSavedCenter(sub = '') { document.querySelectorAll('.center-save-wrap').forEach(el => el.remove()); const wrap = document.createElement('div'); wrap.className = 'center-save-wrap'; wrap.innerHTML = `<div class="center-save-box"><div class="center-save-ico">✓</div><div class="center-save-title">تم الحفظ</div>${sub ? `<div class="center-save-sub">${esc(sub)}</div>` : ''}</div>`; document.body.appendChild(wrap); const box = wrap.firstElementChild; setTimeout(() => { box.classList.add('out'); setTimeout(() => wrap.remove(), 300); }, 1500); }
-function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
-function toggleTheme(btn) { const cur = document.documentElement.getAttribute('data-theme'); const next = cur === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); paintThemeBtn(next); if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); } }
-
-function enforcePagePermissions(u) {
-  const isFull = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim' || u.allAccess === true;
-  if (isFull) {
-    call('getPendingCount').then(cnt => {
-      const b = $('usersNavBadge');
-      if (b && cnt > 0) { b.textContent = cnt; b.style.display = 'inline-flex'; }
-    }).catch(() => {});
-    return true;
-  }
-  location.replace('profit.html');
-  return false;
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+
+function toast(text, ok) {
+  const t = document.createElement('div');
+  t.className = 'toast ' + (ok ? 'ok' : 'err');
+  t.textContent = text;
+  $('toasts').appendChild(t);
+  setTimeout(() => {
+    t.style.transition = 'opacity .3s';
+    t.style.opacity = '0';
+    setTimeout(() => t.remove(), 300);
+  }, 4000);
+}
+
+function showSavedCenter(sub = '') {
+  document.querySelectorAll('.center-save-wrap').forEach(el => el.remove());
+  const wrap = document.createElement('div');
+  wrap.className = 'center-save-wrap';
+  wrap.innerHTML = `<div class="center-save-box">
+    <div class="center-save-ico">✓</div>
+    <div class="center-save-title">تم الحفظ</div>
+    ${sub ? `<div class="center-save-sub">${esc(sub)}</div>` : ''}
+  </div>`;
+  document.body.appendChild(wrap);
+  const box = wrap.firstElementChild;
+  setTimeout(() => {
+    box.classList.add('out');
+    setTimeout(() => wrap.remove(), 300);
+  }, 1500);
+}
+
+function paintThemeBtn(th) {
+  const b = $('themeBtn');
+  if (b) b.textContent = th === 'dark' ? '☀️' : '🌙';
+}
+function toggleTheme(btn) {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  paintThemeBtn(next);
+  if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
+}
+
+function ddHTML(opts, value, placeholder, extra = '') {
+  const cur = value !== '' ? opts.find(o => o.v === value) : null;
+  return `<div class="dd${cur ? '' : ' empty'}" data-value="${esc(cur ? value : '')}" ${extra}>
+    <button type="button" class="dd-btn"><span class="dd-label">${esc(cur ? cur.l : placeholder)}</span><span class="dd-chev">▾</span></button>
+    <div class="dd-menu">${opts.map((o, k) =>
+      `<div class="dd-item${cur && o.v === value ? ' sel' : ''}${o.v === '' ? ' placeholder' : ''}" data-v="${esc(o.v)}" style="--k:${k}"><span class="dd-t">${esc(o.l)}</span></div>`
+    ).join('')}</div></div>`;
+}
+function setDdValue(id, v) {
+  const root = $(id);
+  if (!root) return;
+  const items = [...root.querySelectorAll('.dd-item')];
+  const item = items.find(x => x.dataset.v === v) || null;
+  root.dataset.value = item ? v : '';
+  root.querySelector('.dd-label').textContent = item ? item.textContent : items[0].textContent;
+  root.classList.toggle('empty', !item);
+  items.forEach(x => x.classList.toggle('sel', x === item));
+}
+function pickDd(item) {
+  const root = item.closest('.dd');
+  const v = item.dataset.v;
+  root.dataset.value = v;
+  root.querySelector('.dd-label').textContent = (item.querySelector('.dd-t') || item).textContent;
+  root.classList.toggle('empty', v === '');
+  root.querySelectorAll('.dd-item').forEach(x => x.classList.toggle('sel', x === item && v !== ''));
+  root.classList.remove('open');
+}
+document.addEventListener('click', e => {
+  const item = e.target.closest('.dd-item');
+  if (item) { pickDd(item); return; }
+  const btn = e.target.closest('.dd-btn');
+  const root = btn ? btn.closest('.dd') : null;
+  const wasOpen = root && root.classList.contains('open');
+  document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open'));
+  if (root && !wasOpen) root.classList.add('open');
+});
+
+const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="200" fill="#f3f5f9"/>
+  <polygon points="0,0 108,0 0,68" fill="#0b1f5e"/>
+  <polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/>
+  <polygon points="200,200 92,200 200,132" fill="#0b1f5e"/>
+  <polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/>
+  <g transform="translate(0, 4)">
+    <polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/>
+    <polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/>
+    <polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/>
+    <polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/>
+    <polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/>
+    <polygon points="147,50 167,44 167,62 147,68" fill="#081747"/>
+    <polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/>
+    <polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/>
+    <polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/>
+    <polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/>
+    <polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/>
+    <polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/>
+    <text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text>
+    <text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text>
+    <polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/>
+  </g>
+</svg>`;
 
 function initAuth() {
   localStorage.removeItem('ektisah_user');
@@ -120,83 +227,253 @@ function initAuth() {
   if (raw) {
     try {
       const u = JSON.parse(raw);
-      if (!enforcePagePermissions(u)) return false;
-      const isFull = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim' || u.allAccess === true;
+      const isAdmin = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
       const box = $('hdrActions');
       const pill = document.createElement('div');
       pill.className = 'user-pill';
-      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isFull ? `<span class="admin-tag">Admin</span>` : '');
+      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdmin ? `<span class="admin-tag">Admin</span>` : '');
       const out = document.createElement('button');
-      out.className = 'hbtn'; out.textContent = 'خروج';
+      out.className = 'hbtn';
+      out.textContent = 'خروج';
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
-      box.prepend(pill); box.appendChild(out);
+      box.prepend(pill);
+      box.appendChild(out);
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
-  location.replace('index.html');
+
+  let savedCreds = { username: '', password: '' };
+  try {
+    const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}');
+    if (sc.username) savedCreds = sc;
+  } catch (e) {}
+
+  const ov = document.createElement('div');
+  ov.id = 'authOverlay';
+  ov.innerHTML = `
+    <div class="auth-bg-fx">
+      <div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div>
+      <div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div>
+    </div>
+    <div class="auth-box">
+      <div class="brand-wrap">
+        <div class="logo-circle">${LOGO_SVG}</div>
+        <h2 class="company-title">اكتساح اكسبريس</h2>
+        <div class="company-sub">EKTISAH EXPRESS</div>
+      </div>
+      <form id="fLogin">
+        <div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div>
+        <div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div>
+        <button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button>
+        <div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div>
+      </form>
+      <form id="fReg" style="display:none">
+        <div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div>
+        <div class="auth-field">
+          <label>رقم الهاتف (اليوزر)</label>
+          <input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required>
+          <div class="auth-hint">لازم يبدأ بـ 01 ويكون 11 رقم فقط</div>
+        </div>
+        <div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div>
+        <button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button>
+        <div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div>
+      </form>
+    </div>`;
+  document.body.appendChild(ov);
+
+  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fReg').style.display = 'block'; };
+  $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fLogin').style.display = 'block'; };
+
+  $('fLogin').onsubmit = async e => {
+    e.preventDefault();
+    const username = $('lUser').value.trim();
+    const password = $('lPass').value.trim();
+    const btn = $('bLogin');
+    btn.disabled = true; btn.textContent = 'جاري الدخول...';
+    try {
+      const user = await call('login', { username, password });
+      localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
+      sessionStorage.setItem('ektisah_user', JSON.stringify(user));
+      location.reload();
+    } catch (err) {
+      toast(err.message, false);
+      btn.disabled = false; btn.textContent = 'تسجيل الدخول';
+    }
+  };
+
+  $('fReg').onsubmit = async e => {
+    e.preventDefault();
+    const phone = $('rPhone').value.trim();
+    const password = $('rPass').value.trim();
+    if (!/^01\d{9}$/.test(phone)) return toast('رقم الهاتف لازم يبدأ بـ 01 ويكون 11 رقم بالظبط', false);
+    const btn = $('bReg');
+    btn.disabled = true; btn.textContent = 'جاري التسجيل...';
+    try {
+      await call('register', { name: $('rName').value.trim(), phone, password });
+      localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
+      toast('تم إنشاء الحساب! في انتظار تفعيل الأدمن للدخول', true);
+      $('fReg').reset();
+      $('toLogin').click();
+      $('lUser').value = phone;
+      $('lPass').value = password;
+    } catch (err) {
+      toast(err.message, false);
+    } finally {
+      btn.disabled = false; btn.textContent = 'إنشاء الحساب';
+    }
+  };
   return false;
 }
 
-function closeAllDD(except) { document.querySelectorAll('.dd.open').forEach(d => { if (d !== except) { d.classList.remove('open'); const c = d.closest('.card'); if (c) c.classList.remove('open'); } }); }
-document.addEventListener('click', e => { if (!e.target.closest('.dd')) closeAllDD(null); });
-
-const PAY_OPTS = [{ v: 'daily', t: 'يومي', s: 'عمولته بتتخصم كل يوم' }, { v: 'weekly', t: 'أسبوعي', s: 'عمولته بتتحسب في الأسبوع' }];
-let addPayType = 'daily';
-function renderPayDD(mountId, val, onSelect) {
-  const cur = PAY_OPTS.find(o => o.v === val) || PAY_OPTS[0];
-  $(mountId).innerHTML = `<div class="dd" id="dd_${mountId}"><button type="button" class="dd-btn" id="btn_${mountId}"><span class="dd-label">${cur.t}</span><span class="dd-chev">▾</span></button><div class="dd-menu" id="menu_${mountId}">${PAY_OPTS.map((o, k) => `<div class="dd-item${o.v === cur.v ? ' sel' : ''}" data-v="${o.v}" style="--k:${k}"><span class="dd-t">${o.t}</span><span class="dd-s">${o.s}</span></div>`).join('')}</div></div>`;
-  const dd = $('dd_' + mountId), btn = $('btn_' + mountId), card = dd.closest('.card');
-  btn.addEventListener('click', ev => { ev.stopPropagation(); const willOpen = !dd.classList.contains('open'); closeAllDD(dd); dd.classList.toggle('open', willOpen); if (card) card.classList.toggle('open', willOpen); });
-  $('menu_' + mountId).querySelectorAll('.dd-item').forEach(item => { item.addEventListener('click', ev => { ev.stopPropagation(); dd.classList.remove('open'); if (card) card.classList.remove('open'); onSelect(item.dataset.v); }); });
+function render() {
+  const box = $('repsList');
+  if (!reps.length) {
+    box.innerHTML = '<div class="muted">مفيش مناديب حالياً، ضيف مندوب من فوق</div>';
+    return;
+  }
+  box.innerHTML = reps.map((r, i) => {
+    const editing = editingName === r.name;
+    const isWeekly = r.payType === 'weekly';
+    const typePill = isWeekly
+      ? '<span class="badge" style="background:rgba(217,119,6,.16);color:#b45309">أسبوعي</span>'
+      : '<span class="badge">يومي</span>';
+    return `
+      <div class="reprow" style="flex-wrap:wrap">
+        <div class="meta">
+          <b>${esc(r.name)}</b> ${typePill}
+          <small>العمولة: ${r.rate} جنيه</small>
+        </div>
+        <div class="acts">
+          <button class="editbtn" data-edit="${i}" title="تعديل">✏️</button>
+          <button class="del" data-del="${i}" title="حذف">🗑️</button>
+        </div>
+        ${editing ? `
+          <div class="editform" style="width:100%">
+            <input type="number" id="editRate" inputmode="decimal" min="1" value="${r.rate}">
+            <div>${ddHTML(TYPE_OPTS, isWeekly ? 'weekly' : 'daily', '', 'id="editType"')}</div>
+            <button class="btn" data-save="${i}">حفظ</button>
+            <button class="btn ghost" data-cancel="1">إلغاء</button>
+          </div>` : ''}
+      </div>`;
+  }).join('');
+  if (editingName) {
+    const inp = $('editRate');
+    if (inp) { inp.focus(); inp.select(); }
+  }
 }
-function renderAddPayDD() { renderPayDD('rPayMount', addPayType, v => { addPayType = v; renderAddPayDD(); }); }
 
-let reps = [], recs = [];
-async function loadReps() { try { reps = (await call('getReps')) || []; renderReps(); } catch (e) { toast(e.message, false); } }
-function renderReps() {
-  if (!reps.length) { $('repsBody').innerHTML = '<tr><td colspan="4" class="muted">مفيش مناديب لسه</td></tr>'; return; }
-  $('repsBody').innerHTML = reps.map((r, i) => `<tr><td class="name">${esc(r.name)}</td><td style="max-width:110px"><input type="number" min="0" step="any" value="${r.rate}" onchange="saveRep(${i}, this.value, null)"></td><td><div id="rowPay_${i}"></div></td><td><button type="button" class="del" onclick="delRep('${esc(r.name)}')">✕</button></td></tr>`).join('');
-  reps.forEach((r, i) => { renderPayDD('rowPay_' + i, r.payType, v => { r.payType = v; renderReps(); saveRep(i, null, v); }); });
+function showLoadError(msg) {
+  $('repsList').innerHTML = `<div class="muted" style="color:var(--bad)">⚠️ ${esc(msg)}</div>`;
 }
-async function addRep() {
-  const name = $('rName').value.trim(), rate = Number($('rRate').value), payType = addPayType;
+
+$('repsList').addEventListener('click', async e => {
+  const ed = e.target.closest('[data-edit]');
+  if (ed) {
+    const r = reps[Number(ed.dataset.edit)];
+    editingName = editingName === r.name ? '' : r.name;
+    render();
+    return;
+  }
+  if (e.target.closest('[data-cancel]')) { editingName = ''; render(); return; }
+  const sv = e.target.closest('[data-save]');
+  if (sv) { await saveRepEdit(reps[Number(sv.dataset.save)].name); return; }
+  const dl = e.target.closest('[data-del]');
+  if (dl) { await removeRep(reps[Number(dl.dataset.del)].name); }
+});
+
+async function load() {
+  try {
+    reps = (await call('getReps')) || [];
+    render();
+  } catch (e) {
+    showLoadError('تعذر تحميل المناديب: ' + e.message);
+    toast(e.message, false);
+  }
+}
+
+async function addNewRep() {
+  const name = $('newName').value.trim();
+  const rate = Number($('newRate').value);
+  const payType = $('newType').dataset.value || 'daily';
   if (!name) return toast('اكتب اسم المندوب', false);
-  const btn = $('bAddRep'); btn.disabled = true;
-  try { await call('addRep', { name, rate, payType }); $('rName').value = ''; $('rRate').value = ''; showSavedCenter('تمت إضافة: ' + name); loadReps(); } catch (e) { toast(e.message, false); } finally { btn.disabled = false; }
+  if (!(rate > 0)) return toast('اكتب عمولة أكبر من صفر', false);
+
+  const btn = $('btnAdd');
+  btn.disabled = true;
+  try {
+    await call('addRep', { name, rate, payType });
+    $('newName').value = '';
+    $('newRate').value = '27';
+    setDdValue('newType', 'daily');
+    showSavedCenter('تم إضافة ' + name);
+    await load();
+  } catch (e) {
+    toast(e.message, false);
+  } finally {
+    btn.disabled = false;
+  }
 }
-async function saveRep(i, rate, payType) {
-  const r = reps[i]; if (!r) return;
-  if (rate !== null) r.rate = Number(rate); if (payType !== null) r.payType = payType;
-  try { await call('updateRep', { name: r.name, rate: r.rate, payType: r.payType }); showSavedCenter('المندوب: ' + r.name); } catch (e) { toast(e.message, false); }
+
+async function saveRepEdit(name) {
+  const rate = Number($('editRate').value);
+  const payType = $('editType').dataset.value || 'daily';
+  if (!(rate > 0)) return toast('اكتب عمولة أكبر من صفر', false);
+  try {
+    await call('updateRep', { name, rate, payType });
+    editingName = '';
+    showSavedCenter('تم تعديل بيانات ' + name);
+    await load();
+  } catch (e) {
+    toast(e.message, false);
+  }
 }
-async function delRep(name) { try { await call('deleteRep', { name }); toast('تم الحذف', true); loadReps(); } catch (e) { toast(e.message, false); } }
-async function loadRecs() { try { recs = (await call('getReceivers')) || []; renderRecs(); } catch (e) { toast(e.message, false); } }
-function renderRecs() { if (!recs.length) { $('recTags').innerHTML = '<span class="muted">مفيش مستلمين</span>'; return; } $('recTags').innerHTML = recs.map(n => `<span class="tag">${esc(n)}<button type="button" onclick="delRec('${esc(n)}')">✕</button></span>`).join(''); }
-async function addRec() { const name = $('recName').value.trim(); if (!name) return toast('اكتب اسم المستلم', false); const btn = $('bAddRec'); btn.disabled = true; try { await call('addReceiver', { name }); $('recName').value = ''; showSavedCenter('تمت إضافة: ' + name); loadRecs(); } catch (e) { toast(e.message, false); } finally { btn.disabled = false; } }
-async function delRec(name) { try { await call('deleteReceiver', { name }); toast('تم الحذف', true); loadRecs(); } catch (e) { toast(e.message, false); } }
-function reloadAll() { loadReps(); loadRecs(); }
+
+async function removeRep(name) {
+  if (!confirm('متأكد إنك عايز تمسح ' + name + '؟\nالبيانات القديمة المحفوظة قبل كده مش هتتأثر.')) return;
+  try {
+    await call('deleteRep', { name });
+    if (editingName === name) editingName = '';
+    toast('تم حذف ' + name, true);
+    await load();
+  } catch (e) {
+    toast(e.message, false);
+  }
+}
 
 (function init() {
   const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const theme = dark ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', theme); paintThemeBtn(theme);
+  document.documentElement.setAttribute('data-theme', theme);
+  paintThemeBtn(theme);
+  $('newTypeWrap').innerHTML = ddHTML(TYPE_OPTS, 'daily', '', 'id="newType"');
   if (!initAuth()) return;
-  renderAddPayDD(); reloadAll();
+  load();
 })();
 </script>
+
 <script>
 (function setupMobileNav(){
-  const hdr = document.querySelector('header'), side = document.querySelector('.side');
+  const hdr = document.querySelector('header');
+  const side = document.querySelector('.side');
   if (!hdr || !side) return;
-  const h1 = hdr.querySelector('h1'), menuBtn = document.createElement('button');
-  menuBtn.type = 'button'; menuBtn.className = 'mob-menu-btn'; menuBtn.textContent = '☰';
+  const h1 = hdr.querySelector('h1');
+  const menuBtn = document.createElement('button');
+  menuBtn.type = 'button';
+  menuBtn.className = 'mob-menu-btn';
+  menuBtn.textContent = '☰';
   if (h1) h1.prepend(menuBtn);
   const sideTitle = side.querySelector('.side-title');
   if (sideTitle && !sideTitle.querySelector('.side-close')) {
-    const closeBtn = document.createElement('button'); closeBtn.type = 'button'; closeBtn.className = 'side-close'; closeBtn.textContent = '✕';
-    closeBtn.onclick = closeNav; sideTitle.appendChild(closeBtn);
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'side-close';
+    closeBtn.textContent = '✕';
+    closeBtn.onclick = closeNav;
+    sideTitle.appendChild(closeBtn);
   }
-  const backdrop = document.createElement('div'); backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
+  const backdrop = document.createElement('div');
+  backdrop.className = 'side-backdrop';
+  document.body.appendChild(backdrop);
   function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
   function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
