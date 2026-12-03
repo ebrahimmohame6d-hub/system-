@@ -41,13 +41,18 @@
   <main class="content">
     <div class="card daybar">
       <div class="row">
-        <button class="navbtn" onclick="shiftDay(1)">‹ التالي</button>
+        <button class="navbtn" onclick="shiftDay(-1)">› السابق</button>
         <input type="date" id="dDate" onchange="goDate(this.value)">
-        <button class="navbtn" onclick="shiftDay(-1)">السابق ›</button>
+        <button class="navbtn" onclick="shiftDay(1)">التالي ‹</button>
       </div>
       <div id="savedDaysWrap"></div>
-      <div id="dLabel"></div>
-      <div id="dStatus"></div>
+      <div class="daybar-bottom">
+        <div class="daybar-info">
+          <div id="dLabel"></div>
+          <div id="dStatus"></div>
+        </div>
+        <div id="dayAlerts" class="daybar-alerts"></div>
+      </div>
     </div>
 
     <div id="list"></div>
@@ -71,6 +76,8 @@ document.addEventListener('keydown', e => {
 let CO = [], OUT_CO = [], CN = {};
 let reps = [], recvList = [], state = {}, openSet = new Set();
 let currentDate = '', dirty = false, savedDaysList = [];
+let dismissedAlerts = { empty: false, unsettled: false };
+let lastAlertSig = '';
 const $ = id => document.getElementById(id);
 
 const BLANK = () => {
@@ -418,7 +425,7 @@ function render() {
     const c = calcOf(r.name);
     const wTag = c.isWeekly ? `<span class="badge" style="background:rgba(217,119,6,.16);color:#b45309">أسبوعي</span>` : '';
     return `
-    <div class="card rep-card${openSet.has(i) ? ' open' : ''}">
+    <div class="card rep-card${openSet.has(i) ? ' open' : ''}" data-rep-idx="${i}">
       <div class="head">
         <button class="rep-head" data-toggle="${i}">
           <span><span class="arrow">‹</span> <span class="rep-name">${esc(r.name)}</span>${wTag}</span>
@@ -448,6 +455,88 @@ function render() {
       </div>
     </div>`;
   }).join('');
+  lastAlertSig = '';
+  renderDayAlerts();
+}
+function repHasAnyData(name) {
+  const s = state[name];
+  if (!s) return false;
+  if ((Number(s.total) || 0) !== 0 || (Number(s.cash) || 0) !== 0 || (Number(s.insta) || 0) !== 0 || (Number(s.voda) || 0) !== 0) return true;
+  if (zoneSum(s) !== 0) return true;
+  return false;
+}
+function renderDayAlerts() {
+  const box = $('dayAlerts');
+  if (!box) return;
+  if (!reps.length) { box.innerHTML = ''; lastAlertSig = ''; return; }
+
+  const emptyReps = [];
+  const unsettledReps = [];
+  reps.forEach((r, idx) => {
+    if (!repHasAnyData(r.name)) {
+      emptyReps.push({ idx, name: r.name });
+    } else {
+      const c = calcOf(r.name);
+      if (Math.abs(c.rem) > 0.01) {
+        unsettledReps.push({ idx, name: r.name, rem: c.rem });
+      }
+    }
+  });
+
+  if (!emptyReps.length) dismissedAlerts.empty = false;
+  if (!unsettledReps.length) dismissedAlerts.unsettled = false;
+
+  const sig = (dismissedAlerts.empty ? 'D' : 'E:' + emptyReps.map(x => x.idx).join(',')) +
+    '|' + (dismissedAlerts.unsettled ? 'D' : 'U:' + unsettledReps.map(x => x.idx).join(','));
+
+  if (sig === lastAlertSig) {
+    unsettledReps.forEach(x => {
+      const el = box.querySelector(`[data-alert-rem="${x.idx}"]`);
+      if (el) el.textContent = `(${fmt(x.rem)})`;
+    });
+    return;
+  }
+  lastAlertSig = sig;
+
+  const parts = [];
+  if (emptyReps.length && !dismissedAlerts.empty) {
+    parts.push(`<div class="day-alert info" data-alert-kind="empty">
+      <div class="day-alert-top">
+        <span class="day-alert-title">📝 مندوب ليس له بيانات</span>
+        <span class="day-alert-cnt">${emptyReps.length}</span>
+        <button type="button" class="day-alert-x" onclick="dismissDayAlert('empty', this)" title="إخفاء الإشعار">✕</button>
+      </div>
+      <div class="day-alert-names">${emptyReps.map(x => `<button type="button" class="day-alert-name" onclick="jumpToRep(${x.idx})">👤 ${esc(x.name)}</button>`).join('')}</div>
+    </div>`);
+  }
+  if (unsettledReps.length && !dismissedAlerts.unsettled) {
+    parts.push(`<div class="day-alert warn" data-alert-kind="unsettled">
+      <div class="day-alert-top">
+        <span class="day-alert-title">⚠️ مندوب لسه الحساب متقفلش</span>
+        <span class="day-alert-cnt">${unsettledReps.length}</span>
+        <button type="button" class="day-alert-x" onclick="dismissDayAlert('unsettled', this)" title="إخفاء الإشعار">✕</button>
+      </div>
+      <div class="day-alert-names">${unsettledReps.map(x => `<button type="button" class="day-alert-name" onclick="jumpToRep(${x.idx})">👤 ${esc(x.name)} <b data-alert-rem="${x.idx}">(${fmt(x.rem)})</b></button>`).join('')}</div>
+    </div>`);
+  }
+  box.innerHTML = parts.join('');
+}
+function dismissDayAlert(kind, btn) {
+  const card = btn && btn.closest('.day-alert');
+  if (card) card.classList.add('out');
+  setTimeout(() => {
+    dismissedAlerts[kind] = true;
+    lastAlertSig = '';
+    renderDayAlerts();
+  }, 210);
+}
+function jumpToRep(idx) {
+  openSet.add(idx);
+  const card = listEl.querySelector(`.card.rep-card[data-rep-idx="${idx}"]`);
+  if (card) {
+    card.classList.add('open');
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 }
 function updSummary(i) {
   const c = calcOf(reps[i].name);
@@ -458,6 +547,7 @@ function updSummary(i) {
   const rb = $('rem-' + i);
   rb.textContent = fmt(c.rem);
   rb.className = 'rembox' + remCls(c.rem);
+  renderDayAlerts();
 }
 
 const listEl = $('list');
@@ -515,6 +605,8 @@ function goDate(date) {
   if (!date) return;
   if (dirty && !confirm('فيه تعديلات مش متحفوظة، متأكد إنك عايز تغير اليوم؟')) { setDateUI(currentDate); return; }
   currentDate = date;
+  dismissedAlerts = { empty: false, unsettled: false };
+  lastAlertSig = '';
   setDateUI(date);
   loadDay();
 }
