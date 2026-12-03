@@ -64,33 +64,152 @@ main.content,
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  align-items: start;
+}
+
+.p-dd {
+  position: relative;
+  min-width: 0;
 }
 
 .p-box {
+  width: 100%;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line);
   border-radius: 12px;
   padding: 12px;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: right;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color .22s, box-shadow .22s, transform .18s, background .2s;
 }
 
-.p-box span {
+.p-box:hover {
+  border-color: rgba(245, 158, 11, .5);
+  transform: translateY(-1px);
+}
+
+.p-dd.open .p-box {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, .16);
+}
+
+.p-box-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.p-box-main span {
   font-size: 12.5px;
   color: var(--muted);
   font-weight: 700;
 }
 
-.p-box b {
+.p-box-main b {
   font-size: 18px;
   font-weight: 900;
   color: var(--navy2);
   font-family: Consolas, 'Courier New', monospace;
 }
 
-[data-theme="dark"] .p-box b {
+[data-theme="dark"] .p-box-main b {
   color: #facc15;
+}
+
+.p-box-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.p-rep-cnt {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--navy2);
+  background: rgba(44, 74, 125, .1);
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .p-rep-cnt {
+  color: #fde047;
+  background: rgba(250, 204, 21, .14);
+}
+
+.p-dd.open .dd-chev {
+  transform: rotate(180deg);
+  background: #f59e0b;
+}
+
+.p-dd-menu {
+  display: none;
+  margin-top: 6px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1.5px solid rgba(245, 158, 11, .42);
+  box-shadow: 0 12px 26px rgba(11, 23, 54, .14);
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.p-dd.open .p-dd-menu {
+  display: block;
+  animation: pDdIn .24s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@keyframes pDdIn {
+  from { opacity: 0; transform: translateY(-6px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+
+.p-dd-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink);
+  transition: background .18s;
+  animation: ddIn .28s both;
+  animation-delay: calc(var(--k, 0) * 32ms);
+}
+
+.p-dd-item:hover {
+  background: var(--surface2);
+}
+
+.p-det-amt {
+  font-family: Consolas, 'Courier New', monospace;
+  font-weight: 900;
+  color: var(--navy2);
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  padding: 2px 8px;
+  border-radius: 8px;
+}
+
+[data-theme="dark"] .p-det-amt {
+  color: #facc15;
+}
+
+.p-dd-empty {
+  text-align: center;
+  padding: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
 }
 
 .p-extra {
@@ -146,7 +265,7 @@ main.content,
     gap: 8px;
   }
 
-  .p-box b {
+  .p-box-main b {
     font-size: 16px;
   }
 }
@@ -188,10 +307,10 @@ main.content,
         <button type="button" class="btn ghost" style="padding:8px 12px;font-size:13px;margin-inline-start:auto" onclick="loadData(true)">🔄 تحديث</button>
       </div>
 
-      <div id="dayCtrl" class="ctrl" style="margin-top:12px">
-        <button class="btn" onclick="shiftDay(1)">‹ التالي</button>
+      <div id="dayCtrl" class="ctrl day-nav-ctrl" style="margin-top:12px">
+        <button class="btn" onclick="shiftDay(-1)">› السابق</button>
         <input type="date" id="tDay" onchange="onDayChange(this.value)">
-        <button class="btn" onclick="shiftDay(-1)">السابق ›</button>
+        <button class="btn" onclick="shiftDay(1)">التالي ‹</button>
       </div>
 
       <div id="periodCtrl" class="ctrl" style="margin-top:12px;display:none">
@@ -224,8 +343,20 @@ main.content,
             <span class="pill pos" id="subInstaSum">0</span>
           </div>
           <div class="person-split">
-            <div class="p-box"><span>إبراهيم معاه</span><b id="instaIbrahim">0</b></div>
-            <div class="p-box"><span>أحمد معاه</span><b id="instaAhmed">0</b></div>
+            <div class="p-dd" data-pbox="instaIbrahim">
+              <button type="button" class="p-box" onclick="togglePBox('instaIbrahim', event)">
+                <div class="p-box-main"><span>إبراهيم معاه</span><b id="instaIbrahim">0</b></div>
+                <div class="p-box-side"><span class="p-rep-cnt" id="cntInstaIbrahim" style="display:none"></span><span class="dd-chev">▾</span></div>
+              </button>
+              <div class="p-dd-menu" id="ddInstaIbrahim"></div>
+            </div>
+            <div class="p-dd" data-pbox="instaAhmed">
+              <button type="button" class="p-box" onclick="togglePBox('instaAhmed', event)">
+                <div class="p-box-main"><span>أحمد معاه</span><b id="instaAhmed">0</b></div>
+                <div class="p-box-side"><span class="p-rep-cnt" id="cntInstaAhmed" style="display:none"></span><span class="dd-chev">▾</span></div>
+              </button>
+              <div class="p-dd-menu" id="ddInstaAhmed"></div>
+            </div>
           </div>
           <div class="p-extra" id="instaOtherNote" style="display:none"></div>
         </div>
@@ -236,8 +367,20 @@ main.content,
             <span class="pill pos" id="subVodaSum">0</span>
           </div>
           <div class="person-split">
-            <div class="p-box"><span>إبراهيم معاه</span><b id="vodaIbrahim">0</b></div>
-            <div class="p-box"><span>أحمد معاه</span><b id="vodaAhmed">0</b></div>
+            <div class="p-dd" data-pbox="vodaIbrahim">
+              <button type="button" class="p-box" onclick="togglePBox('vodaIbrahim', event)">
+                <div class="p-box-main"><span>إبراهيم معاه</span><b id="vodaIbrahim">0</b></div>
+                <div class="p-box-side"><span class="p-rep-cnt" id="cntVodaIbrahim" style="display:none"></span><span class="dd-chev">▾</span></div>
+              </button>
+              <div class="p-dd-menu" id="ddVodaIbrahim"></div>
+            </div>
+            <div class="p-dd" data-pbox="vodaAhmed">
+              <button type="button" class="p-box" onclick="togglePBox('vodaAhmed', event)">
+                <div class="p-box-main"><span>أحمد معاه</span><b id="vodaAhmed">0</b></div>
+                <div class="p-box-side"><span class="p-rep-cnt" id="cntVodaAhmed" style="display:none"></span><span class="dd-chev">▾</span></div>
+              </button>
+              <div class="p-dd-menu" id="ddVodaAhmed"></div>
+            </div>
           </div>
           <div class="p-extra" id="vodaOtherNote" style="display:none"></div>
         </div>
@@ -409,9 +552,21 @@ function extractDayAmounts(rows) {
   let cash = 0, insta = 0, voda = 0;
   let instaIbrahim = 0, instaAhmed = 0, instaOther = 0;
   let vodaIbrahim = 0, vodaAhmed = 0, vodaOther = 0;
+  const maps = {
+    instaIbrahim: {},
+    instaAhmed: {},
+    vodaIbrahim: {},
+    vodaAhmed: {}
+  };
+  const addRepAmt = (bucket, rep, amt) => {
+    if (!(amt > 0)) return;
+    const n = String(rep || '').trim() || 'غير محدد';
+    maps[bucket][n] = (maps[bucket][n] || 0) + amt;
+  };
 
   (rows || []).forEach(r => {
     if (!r) return;
+    const repName = r.rep || r.name || '';
     const cAmt = nVal(r.cash != null ? r.cash : r.cashAmount);
     const iAmt = nVal(r.insta != null ? r.insta : (r.instapay != null ? r.instapay : r.instaAmount));
     const vAmt = nVal(
@@ -427,25 +582,36 @@ function extractDayAmounts(rows) {
     const instaTarget = detectReceiver(
       r.instaRecv || r.instaTo || r.instaReceiver || r.instapayTo || r.instaUser || r.receiver || r.to || r.note
     );
-    if (instaTarget === 'ibrahim') instaIbrahim += iAmt;
-    else if (instaTarget === 'ahmed') instaAhmed += iAmt;
+    if (instaTarget === 'ibrahim') { instaIbrahim += iAmt; addRepAmt('instaIbrahim', repName, iAmt); }
+    else if (instaTarget === 'ahmed') { instaAhmed += iAmt; addRepAmt('instaAhmed', repName, iAmt); }
     else if (iAmt > 0) instaOther += iAmt;
 
     const vodaTarget = detectReceiver(
       r.vodaRecv || r.vodaTo || r.vodafoneTo || r.vodafoneReceiver || r.vodaUser || r.vodaReceiverName || r.receiver || r.to || r.note
     );
-    if (vodaTarget === 'ibrahim') vodaIbrahim += vAmt;
-    else if (vodaTarget === 'ahmed') vodaAhmed += vAmt;
+    if (vodaTarget === 'ibrahim') { vodaIbrahim += vAmt; addRepAmt('vodaIbrahim', repName, vAmt); }
+    else if (vodaTarget === 'ahmed') { vodaAhmed += vAmt; addRepAmt('vodaAhmed', repName, vAmt); }
     else if (vodaTarget === 'other' && vAmt > 0) {
       vodaOther += vAmt;
     }
   });
 
+  const toSortedList = obj => Object.keys(obj)
+    .map(rep => ({ rep, amt: obj[rep] }))
+    .filter(x => x.amt > 0)
+    .sort((a, b) => b.amt - a.amt);
+
   return {
     cash, insta, voda,
     total: cash + insta + voda,
     instaIbrahim, instaAhmed, instaOther,
-    vodaIbrahim, vodaAhmed, vodaOther
+    vodaIbrahim, vodaAhmed, vodaOther,
+    details: {
+      instaIbrahim: toSortedList(maps.instaIbrahim),
+      instaAhmed: toSortedList(maps.instaAhmed),
+      vodaIbrahim: toSortedList(maps.vodaIbrahim),
+      vodaAhmed: toSortedList(maps.vodaAhmed)
+    }
   };
 }
 
@@ -502,6 +668,42 @@ async function loadData(force = false) {
   }
 }
 
+function togglePBox(key, ev) {
+  if (ev) ev.stopPropagation();
+  const wrap = document.querySelector(`.p-dd[data-pbox="${key}"]`);
+  if (!wrap) return;
+  const willOpen = !wrap.classList.contains('open');
+  document.querySelectorAll('.p-dd.open').forEach(el => el.classList.remove('open'));
+  if (willOpen) wrap.classList.add('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.p-dd')) {
+    document.querySelectorAll('.p-dd.open').forEach(el => el.classList.remove('open'));
+  }
+});
+
+function renderRepDropdownMenu(menuId, cntId, list) {
+  const menu = $(menuId);
+  const cnt = $(cntId);
+  const items = Array.isArray(list) ? list : [];
+  if (cnt) {
+    if (items.length) {
+      cnt.style.display = 'inline-block';
+      cnt.textContent = items.length;
+    } else {
+      cnt.style.display = 'none';
+    }
+  }
+  if (!menu) return;
+  if (!items.length) {
+    menu.innerHTML = `<div class="p-dd-empty">مفيش تحويلات مسجلة</div>`;
+    return;
+  }
+  menu.innerHTML = items.map((it, k) =>
+    `<div class="p-dd-item" style="--k:${k}"><span>👤 ${esc(it.rep)}</span><b class="p-det-amt">${fmt(it.amt)}</b></div>`
+  ).join('');
+}
+
 function renderSummary(s) {
   $('totCash').textContent = fmt(s.cash);
   $('totInsta').textContent = fmt(s.insta);
@@ -529,6 +731,12 @@ function renderSummary(s) {
   } else {
     $('vodaOtherNote').style.display = 'none';
   }
+
+  const det = s.details || {};
+  renderRepDropdownMenu('ddInstaIbrahim', 'cntInstaIbrahim', det.instaIbrahim);
+  renderRepDropdownMenu('ddInstaAhmed', 'cntInstaAhmed', det.instaAhmed);
+  renderRepDropdownMenu('ddVodaIbrahim', 'cntVodaIbrahim', det.vodaIbrahim);
+  renderRepDropdownMenu('ddVodaAhmed', 'cntVodaAhmed', det.vodaAhmed);
 }
 
 function setMode(m) {
