@@ -85,10 +85,10 @@ main.content .card:nth-child(6){animation-delay:.20s}
         <button type="button" class="btn ghost" style="padding:8px 12px;font-size:13px;margin-inline-start:auto" onclick="refreshAllView()">🔄 تحديث</button>
       </div>
 
-      <div id="dayCtrl" class="ctrl" style="margin-top:12px">
-        <button class="btn" onclick="shift(1)">‹ التالي</button>
+      <div id="dayCtrl" class="ctrl day-nav-ctrl" style="margin-top:12px">
+        <button class="btn" onclick="shift(-1)">› السابق</button>
         <input type="date" id="pDate" onchange="onDate(this.value)">
-        <button class="btn" onclick="shift(-1)">السابق ›</button>
+        <button class="btn" onclick="shift(1)">التالي ‹</button>
       </div>
 
       <div id="periodCtrl" class="ctrl" style="margin-top:12px;display:none">
