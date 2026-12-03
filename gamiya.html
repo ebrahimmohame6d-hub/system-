@@ -455,9 +455,70 @@ table.g th .dlabel{
   transform:scale(1.08);
 }
 
+@keyframes pcAlertPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.28),var(--shadow)}
+  50%{box-shadow:0 0 0 5px rgba(245,158,11,0),var(--shadow)}
+}
+@keyframes tableSwapIn{
+  from{opacity:0;transform:translateY(10px) scale(.99)}
+  to{opacity:1;transform:none}
+}
+@keyframes rowClearedFlash{
+  0%{background:rgba(245,158,11,.28)}
+  100%{background:var(--rowbg,var(--surface))}
+}
+
+#pendingCyclesBar:empty{display:none}
+.pc-alert{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:13px 16px;margin-bottom:14px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(245,158,11,.14),rgba(239,68,68,.1));
+  border:1.5px solid rgba(245,158,11,.65);
+  animation:cardFadeUp .35s cubic-bezier(.22,1,.36,1) both,pcAlertPulse 2.4s ease-in-out infinite;
+}
+[data-theme="dark"] .pc-alert{
+  background:linear-gradient(135deg,rgba(245,158,11,.2),rgba(220,38,38,.18));
+  border-color:rgba(250,204,21,.55);
+}
+.pc-alert-main{display:flex;align-items:center;gap:10px;flex:1;min-width:220px}
+.pc-ico{
+  width:40px;height:40px;border-radius:12px;flex-shrink:0;
+  background:linear-gradient(135deg,#f59e0b,#dc2626);color:#fff;
+  display:grid;place-items:center;font-size:19px;
+  box-shadow:0 4px 12px rgba(220,38,38,.28);
+}
+.pc-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pc-txt strong{font-size:14px;font-weight:900;color:var(--ink)}
+.pc-txt span{font-size:12.5px;font-weight:700;color:var(--muted)}
+.pc-btn{
+  background:linear-gradient(135deg,#dc2626,#b91c1c)!important;
+  border-color:rgba(255,255,255,.25)!important;
+  padding:10px 15px;font-size:13px;margin-top:0!important;white-space:nowrap;
+}
+.pc-editing-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:13px 16px;margin-bottom:14px;border-radius:16px;
+  background:linear-gradient(135deg,#142347,#223a70);color:#fff;
+  border:1.5px solid rgba(250,204,21,.6);
+  box-shadow:0 10px 24px rgba(11,23,54,.24);
+  animation:cardFadeUp .3s cubic-bezier(.22,1,.36,1) both;
+}
+.pc-editing-bar .pc-txt strong{color:#facc15}
+.pc-editing-bar .pc-txt span{color:rgba(255,255,255,.85)}
+.pc-back-btn{
+  background:rgba(255,255,255,.16)!important;
+  border-color:rgba(250,204,21,.5)!important;
+  padding:9px 14px;font-size:13px;margin-top:0!important;white-space:nowrap;
+}
+.pc-back-btn::after{display:none!important}
+.table-swap{animation:tableSwapIn .32s cubic-bezier(.22,1,.36,1) both}
+table.g tbody tr.row-cleared td{animation:rowClearedFlash .7s ease}
+
 /* ===== الموبايل فيو للجمعية ===== */
 @media(max-width:760px){
   .card{padding:12px}
+  .pc-alert,.pc-editing-bar{flex-direction:column;align-items:stretch;padding:12px}
+  .pc-btn,.pc-back-btn{width:100%}
   .gtop{flex-direction:column;align-items:stretch;gap:10px}
   .gtop>div:first-child{width:100%}
   .gtop-info{justify-content:space-between;font-size:12.5px}
@@ -537,7 +598,9 @@ table.g th .dlabel{
       <div id="gStatus" class="muted"></div>
     </div>
 
-    <div class="card" style="padding:10px">
+    <div id="pendingCyclesBar"></div>
+
+    <div class="card" id="gTableCard" style="padding:10px">
       <div class="gwrap" id="gWrap">
         <table class="g" id="gTable"></table>
       </div>
@@ -558,6 +621,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcok
 const N = 10;
 const RECV_OPTS = ['لسه', 'عليه الدور', 'قبض'];
 let doc = normDoc({});
+let activePendingId = null;
 let dirty = false;
 let openDdIndex = null;
 const $ = id => document.getElementById(id);
@@ -583,6 +647,12 @@ function num(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function pad2(n) { return String(n).padStart(2, '0'); }
 function todayIso() { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function addDays(iso, n) {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return '';
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + n);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
 function dmOnly(iso) {
   const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${m[3]}/${m[2]}` : '--/--';
@@ -634,30 +704,66 @@ function toggleTheme(btn) {
 
 function normDoc(d) {
   d = d || {};
+  const normMembers = arr => (arr || []).map(m => ({
+    name: String(m.name || ''),
+    pays: Array.from({ length: N }, (_, j) => (m.pays && m.pays[j] != null) ? String(m.pays[j]) : ''),
+    recv: RECV_OPTS.includes(m.recv) ? m.recv : 'لسه'
+  }));
+  const normDays = arr => Array.from({ length: N }, (_, j) => (arr && arr[j]) ? String(arr[j]).slice(0, 10) : '');
+
   return {
     perAmount: d.perAmount != null ? String(d.perAmount) : '100',
-    days: Array.from({ length: N }, (_, j) => (d.days && d.days[j]) ? String(d.days[j]).slice(0, 10) : ''),
-    members: (d.members || []).map(m => ({
-      name: String(m.name || ''),
-      pays: Array.from({ length: N }, (_, j) => (m.pays && m.pays[j] != null) ? String(m.pays[j]) : ''),
-      recv: RECV_OPTS.includes(m.recv) ? m.recv : 'لسه'
-    }))
+    days: normDays(d.days),
+    members: normMembers(d.members),
+    pendingCycles: Array.isArray(d.pendingCycles) ? d.pendingCycles.map(pc => ({
+      id: String(pc.id || ('pc_' + Date.now() + '_' + Math.floor(Math.random() * 1000))),
+      perAmount: pc.perAmount != null ? String(pc.perAmount) : '100',
+      days: normDays(pc.days),
+      members: normMembers(pc.members),
+      turnMemberIdx: Number.isFinite(Number(pc.turnMemberIdx)) ? Number(pc.turnMemberIdx) : -1,
+      turnMemberName: String(pc.turnMemberName || '')
+    })) : []
   };
 }
 
-function currentDayIndex() {
+function getActiveDoc() {
+  if (activePendingId) {
+    const found = (doc.pendingCycles || []).find(pc => pc.id === activePendingId);
+    if (found) return found;
+    activePendingId = null;
+  }
+  return doc;
+}
+
+function getCycleLastDate(cur = getActiveDoc()) {
+  if (cur.days && /^\d{4}-\d{2}-\d{2}$/.test(cur.days[N - 1] || '')) return cur.days[N - 1];
+  let last = '';
+  (cur.days || []).forEach(d => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d || '') && d > last) last = d;
+  });
+  return last;
+}
+
+function buildNextCycleDays(lastDay) {
   const today = todayIso();
-  const exactIdx = doc.days.findIndex(d => d === today);
+  let start = (lastDay && /^\d{4}-\d{2}-\d{2}$/.test(lastDay)) ? addDays(lastDay, 1) : today;
+  if (addDays(start, N - 1) < today) start = today;
+  return Array.from({ length: N }, (_, j) => addDays(start, j));
+}
+
+function currentDayIndex(cur = getActiveDoc()) {
+  const today = todayIso();
+  const exactIdx = cur.days.findIndex(d => d === today);
   if (exactIdx !== -1) return exactIdx;
 
   let lastPastOrToday = -1;
-  doc.days.forEach((d, j) => {
+  cur.days.forEach((d, j) => {
     if (d && d <= today) lastPastOrToday = j;
   });
   if (lastPastOrToday !== -1) return lastPastOrToday;
 
   let lastPaidCol = -1;
-  doc.members.forEach(m => {
+  cur.members.forEach(m => {
     m.pays.forEach((v, j) => {
       if (num(v) > 0 && j > lastPaidCol) lastPaidCol = j;
     });
@@ -665,30 +771,91 @@ function currentDayIndex() {
   return lastPaidCol;
 }
 
-function isMissedCell(m, j) {
-  const curIdx = currentDayIndex();
-  if (curIdx < 0) return false;
-  const dayDate = doc.days[j] || '';
+function isMissedCell(cur, m, j) {
+  if (num(m.pays[j]) > 0) return false;
   const today = todayIso();
-  const isPastDay = (dayDate && dayDate < today) || (!dayDate && j < curIdx);
-  return isPastDay && num(m.pays[j]) <= 0;
+  const lastDay = getCycleLastDate(cur);
+  const isCycleFullyPast = Boolean(lastDay && lastDay < today && !cur.days.some(d => d && d >= today));
+  if (isCycleFullyPast || activePendingId) {
+    const dayDate = cur.days[j] || '';
+    return !dayDate || dayDate < today;
+  }
+  const curIdx = currentDayIndex(cur);
+  if (curIdx < 0) return false;
+  return j < curIdx;
 }
 
-function target() { return num(doc.perAmount) * N; }
+function targetOf(cur = getActiveDoc()) { return num(cur.perAmount) * N; }
 function paidOf(m) { return m.pays.reduce((a, v) => a + num(v), 0); }
-function remOf(m) { return target() - paidOf(m); }
-function isDone(m) { return target() > 0 && remOf(m) <= 0; }
-function dayTot(j) { return doc.members.reduce((a, m) => a + num(m.pays[j]), 0); }
-function totPaid() { return doc.members.reduce((a, m) => a + paidOf(m), 0); }
-function totRem() { return doc.members.reduce((a, m) => a + remOf(m), 0); }
-function doneCount() { return doc.members.filter(isDone).length; }
+function remOfDoc(cur, m) { return targetOf(cur) - paidOf(m); }
+function isDoneDoc(cur, m) { return targetOf(cur) > 0 && remOfDoc(cur, m) <= 0; }
+function allMembersPaid(cur = getActiveDoc()) {
+  return cur.members.length > 0 && targetOf(cur) > 0 && cur.members.every(m => isDoneDoc(cur, m));
+}
+function dayTot(cur, j) { return cur.members.reduce((a, m) => a + num(m.pays[j]), 0); }
+function totPaid(cur = getActiveDoc()) { return cur.members.reduce((a, m) => a + paidOf(m), 0); }
+function totRem(cur = getActiveDoc()) { return cur.members.reduce((a, m) => a + remOfDoc(cur, m), 0); }
+function doneCount(cur = getActiveDoc()) { return cur.members.filter(m => isDoneDoc(cur, m)).length; }
 function rowCls(m) { return m.recv === 'قبض' ? 'r-green' : (m.recv === 'عليه الدور' ? 'r-amber' : ''); }
 
-function colgroupHtml() {
+function findTurnMemberIdx(members) {
+  const curTurn = members.findIndex(m => m.recv === 'عليه الدور');
+  if (curTurn !== -1) return curTurn;
+  return members.findIndex(m => m.recv === 'لسه');
+}
+
+function findNextPendingIdx(members, afterIdx) {
+  if (!members.length) return -1;
+  if (afterIdx < 0) return members.findIndex(m => m.recv === 'لسه');
+  for (let step = 1; step < members.length; step++) {
+    const idx = (afterIdx + step) % members.length;
+    if (members[idx].recv === 'لسه') return idx;
+  }
+  return -1;
+}
+
+function advanceMainCycle() {
+  const lastDay = getCycleLastDate(doc);
+  const turnIdx = findTurnMemberIdx(doc.members);
+  const turnName = turnIdx !== -1 ? (doc.members[turnIdx].name || ('المشترك ' + (turnIdx + 1))) : 'الدور السابق';
+  const allPaid = allMembersPaid(doc);
+  const nextIdx = findNextPendingIdx(doc.members, turnIdx);
+
+  if (!allPaid) {
+    doc.pendingCycles.push({
+      id: 'pc_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      perAmount: doc.perAmount,
+      days: doc.days.slice(),
+      members: doc.members.map(m => ({ name: m.name, pays: m.pays.slice(), recv: m.recv })),
+      turnMemberIdx: turnIdx,
+      turnMemberName: turnName
+    });
+    if (turnIdx !== -1 && doc.members[turnIdx].recv === 'عليه الدور') {
+      doc.members[turnIdx].recv = 'لسه';
+    }
+  } else if (turnIdx !== -1) {
+    doc.members[turnIdx].recv = 'قبض';
+  }
+
+  if (nextIdx !== -1) {
+    doc.members[nextIdx].recv = 'عليه الدور';
+  }
+
+  doc.members.forEach(m => { m.pays = Array(N).fill(''); });
+  doc.days = buildNextCycleDays(lastDay);
+
+  return {
+    archivedPending: !allPaid,
+    oldName: turnName,
+    newName: nextIdx !== -1 ? (doc.members[nextIdx].name || '') : ''
+  };
+}
+
+function colgroupHtml(cur) {
   return `<colgroup>
     <col style="width:36px">
     <col style="width:130px">
-    ${doc.days.map(() => '<col style="width:66px">').join('')}
+    ${cur.days.map(() => '<col style="width:66px">').join('')}
     <col style="width:74px">
     <col style="width:70px">
     <col style="width:72px">
@@ -697,13 +864,13 @@ function colgroupHtml() {
   </colgroup>`;
 }
 
-function headHtml() {
-  const curIdx = currentDayIndex();
+function headHtml(cur) {
+  const curIdx = currentDayIndex(cur);
   return `<tr>
     <th>م</th>
     <th>اسم المشترك</th>
-    ${doc.days.map((d, j) => {
-      const isCur = j === curIdx;
+    ${cur.days.map((d, j) => {
+      const isCur = !activePendingId && j === curIdx;
       return `<th class="${isCur ? 'cur-day' : ''}">
         <div class="dlabel">يوم ${j + 1}${isCur ? ' ★' : ''}</div>
         <div class="day-picker-wrap">
@@ -716,7 +883,7 @@ function headHtml() {
     <th>المتبقي</th>
     <th>حالة الدفع</th>
     <th>حالة القبض</th>
-    <th>حذف</th>
+    <th>مسح</th>
   </tr>`;
 }
 
@@ -726,79 +893,156 @@ function recvDdHtml(i, value) {
   </div>`;
 }
 
-function rowHtml(m, i) {
-  const done = isDone(m);
-  const curIdx = currentDayIndex();
+function rowHtml(cur, m, i) {
+  const done = isDoneDoc(cur, m);
+  const curIdx = currentDayIndex(cur);
   return `<tr class="${rowCls(m)}" data-row="${i}" style="--r:${i}">
     <td>${i + 1}</td>
     <td class="c-name"><input type="text" class="ninp" data-name="${i}" value="${esc(m.name)}" placeholder="اسم المشترك"></td>
     ${m.pays.map((v, j) => {
-      const missed = isMissedCell(m, j);
-      const isCur = j === curIdx;
+      const missed = isMissedCell(cur, m, j);
+      const isCur = !activePendingId && j === curIdx;
       const cls = ['cell-td', isCur ? 'cur-day-cell' : '', missed ? 'missed-cell' : ''].filter(Boolean).join(' ');
       return `<td class="${cls}" data-cell-td="${i}:${j}"><input type="text" inputmode="decimal" class="cell" data-pay="${i}:${j}" value="${esc(v)}" placeholder="0"></td>`;
     }).join('')}
     <td><span class="calc" data-paid="${i}">${fmt(paidOf(m))}</span></td>
-    <td><span class="calc" data-rem="${i}">${fmt(remOf(m))}</span></td>
+    <td><span class="calc" data-rem="${i}">${fmt(remOfDoc(cur, m))}</span></td>
     <td><span class="badge2 ${done ? 'done' : 'rem'}" data-st="${i}">${done ? 'خلص' : 'متبقي'}</span></td>
     <td>${recvDdHtml(i, m.recv)}</td>
-    <td><button class="del" data-del="${i}" title="حذف">🗑️</button></td>
+    <td><button class="del" data-del="${i}" title="مسح أرقام الصف">🗑️</button></td>
   </tr>`;
 }
 
-function footHtml() {
-  const curIdx = currentDayIndex();
+function footHtml(cur) {
+  const curIdx = currentDayIndex(cur);
   return `<tr>
     <td></td>
     <td class="c-name">الإجمالي اليومي</td>
-    ${doc.days.map((_, j) => `<td class="${j === curIdx ? 'cur-day-cell' : ''}"><span data-dtot="${j}">${fmt(dayTot(j))}</span></td>`).join('')}
-    <td><span id="tPaid">${fmt(totPaid())}</span></td>
-    <td><span id="tRem">${fmt(totRem())}</span></td>
-    <td colspan="3"><span id="tCnt">${doneCount()} / ${doc.members.length}</span></td>
+    ${cur.days.map((_, j) => `<td class="${!activePendingId && j === curIdx ? 'cur-day-cell' : ''}"><span data-dtot="${j}">${fmt(dayTot(cur, j))}</span></td>`).join('')}
+    <td><span id="tPaid">${fmt(totPaid(cur))}</span></td>
+    <td><span id="tRem">${fmt(totRem(cur))}</span></td>
+    <td colspan="3"><span id="tCnt">${doneCount(cur)} / ${cur.members.length}</span></td>
   </tr>`;
+}
+
+function renderPendingBar() {
+  const bar = $('pendingCyclesBar');
+  if (!bar) return;
+  const pending = doc.pendingCycles || [];
+
+  if (activePendingId) {
+    const pc = pending.find(x => x.id === activePendingId);
+    if (pc) {
+      const unpaidCnt = pc.members.filter(m => !isDoneDoc(pc, m)).length;
+      const range = (pc.days[0] || pc.days[N - 1]) ? `${dmOnly(pc.days[0])} - ${dmOnly(pc.days[N - 1])}` : '';
+      bar.innerHTML = `<div class="pc-editing-bar">
+        <div class="pc-alert-main">
+          <div class="pc-ico">📋</div>
+          <div class="pc-txt">
+            <strong>بتعدّل الآن الجدول القديم لدور "${esc(pc.turnMemberName || 'السابق')}"${range ? ` (${range})` : ''}</strong>
+            <span>${unpaidCnt > 0 ? `لسه فيه ${unpaidCnt} مشتركين ما كملوش — كمّل الفلوس واضغط "حفظ" وهيتقفل ويتشال تلقائي` : 'كل المشتركين دفعوا! اضغط "حفظ" عشان يتقفل ويرجعك للدور الحالي'}</span>
+          </div>
+        </div>
+        <button type="button" class="btn pc-back-btn" onclick="exitPendingCycle()">↩️ رجوع للدور الحالي</button>
+      </div>`;
+      return;
+    }
+    activePendingId = null;
+  }
+
+  if (!pending.length) {
+    bar.innerHTML = '';
+    return;
+  }
+
+  bar.innerHTML = pending.map(pc => {
+    const unpaidCnt = pc.members.filter(m => !isDoneDoc(pc, m)).length;
+    const remSum = totRem(pc);
+    const range = (pc.days[0] || pc.days[N - 1]) ? ` (${dmOnly(pc.days[0])} - ${dmOnly(pc.days[N - 1])})` : '';
+    return `<div class="pc-alert">
+      <div class="pc-alert-main">
+        <div class="pc-ico">⚠️</div>
+        <div class="pc-txt">
+          <strong>دور "${esc(pc.turnMemberName || 'السابق')}" خلصت أيامه${range} ولسه متقفلش</strong>
+          <span>فيه ${unpaidCnt} مشتركين مدفعوش بالكامل — المتبقي: ${fmt(remSum)}</span>
+        </div>
+      </div>
+      <button type="button" class="btn pc-btn" onclick="openPendingCycle('${esc(pc.id)}')">📂 فتح وتقفيل الجدول القديم</button>
+    </div>`;
+  }).join('');
+}
+
+function swapAnimateTable() {
+  const card = $('gTableCard');
+  if (!card) return;
+  card.classList.remove('table-swap');
+  void card.offsetWidth;
+  card.classList.add('table-swap');
+}
+
+function openPendingCycle(id) {
+  activePendingId = id;
+  renderPendingBar();
+  render();
+  swapAnimateTable();
+}
+
+function exitPendingCycle() {
+  activePendingId = null;
+  renderPendingBar();
+  render();
+  swapAnimateTable();
 }
 
 function render() {
   closeAllDD();
+  const cur = getActiveDoc();
+  if ($('perAmt') && document.activeElement !== $('perAmt')) {
+    $('perAmt').value = cur.perAmount;
+  }
   const cols = N + 7;
-  const body = doc.members.length
-    ? doc.members.map(rowHtml).join('')
+  const body = cur.members.length
+    ? cur.members.map((m, i) => rowHtml(cur, m, i)).join('')
     : `<tr><td colspan="${cols}" class="muted">مفيش مشتركين، اضغط + إضافة مشترك</td></tr>`;
-  $('gTable').innerHTML = `${colgroupHtml()}<thead>${headHtml()}</thead><tbody>${body}</tbody><tfoot>${footHtml()}</tfoot>`;
-  $('tgt').textContent = fmt(target());
+  $('gTable').innerHTML = `${colgroupHtml(cur)}<thead>${headHtml(cur)}</thead><tbody>${body}</tbody><tfoot>${footHtml(cur)}</tfoot>`;
+  $('tgt').textContent = fmt(targetOf(cur));
   $('dCount').textContent = N;
+  renderPendingBar();
 }
 
 function refreshRow(i) {
-  const m = doc.members[i];
-  const done = isDone(m);
-  const curIdx = currentDayIndex();
+  const cur = getActiveDoc();
+  const m = cur.members[i];
+  const done = isDoneDoc(cur, m);
+  const curIdx = currentDayIndex(cur);
   const row = $('gTable').querySelector(`tr[data-row="${i}"]`);
   if (!row) return;
   row.className = rowCls(m);
   m.pays.forEach((_, j) => {
     const td = row.querySelector(`td[data-cell-td="${i}:${j}"]`);
     if (!td) return;
-    const missed = isMissedCell(m, j);
-    const isCur = j === curIdx;
+    const missed = isMissedCell(cur, m, j);
+    const isCur = !activePendingId && j === curIdx;
     td.className = ['cell-td', isCur ? 'cur-day-cell' : '', missed ? 'missed-cell' : ''].filter(Boolean).join(' ');
   });
   row.querySelector(`[data-paid="${i}"]`).textContent = fmt(paidOf(m));
-  row.querySelector(`[data-rem="${i}"]`).textContent = fmt(remOf(m));
+  row.querySelector(`[data-rem="${i}"]`).textContent = fmt(remOfDoc(cur, m));
   const st = row.querySelector(`[data-st="${i}"]`);
   st.textContent = done ? 'خلص' : 'متبقي';
   st.className = 'badge2 ' + (done ? 'done' : 'rem');
+  renderPendingBar();
 }
 
 function refreshFoot() {
-  doc.days.forEach((_, j) => {
+  const cur = getActiveDoc();
+  cur.days.forEach((_, j) => {
     const el = $('gTable').querySelector(`[data-dtot="${j}"]`);
-    if (el) el.textContent = fmt(dayTot(j));
+    if (el) el.textContent = fmt(dayTot(cur, j));
   });
-  $('tPaid').textContent = fmt(totPaid());
-  $('tRem').textContent = fmt(totRem());
-  $('tCnt').textContent = doneCount() + ' / ' + doc.members.length;
-  $('tgt').textContent = fmt(target());
+  $('tPaid').textContent = fmt(totPaid(cur));
+  $('tRem').textContent = fmt(totRem(cur));
+  $('tCnt').textContent = doneCount(cur) + ' / ' + cur.members.length;
+  $('tgt').textContent = fmt(targetOf(cur));
 }
 
 function markDirty() {
@@ -826,7 +1070,8 @@ function openRecvPortal(btn, i) {
   openDdIndex = i;
   root.classList.add('open');
 
-  const m = doc.members[i];
+  const cur = getActiveDoc();
+  const m = cur.members[i];
   const currentVal = m ? m.recv : 'لسه';
 
   portal.innerHTML = `<div class="rdd-portal-title">حالة القبض${m && m.name ? ' — ' + esc(m.name) : ''}</div>` +
@@ -867,10 +1112,11 @@ function openRecvPortal(btn, i) {
 $('rddPortal').addEventListener('click', e => {
   const item = e.target.closest('.dd-item');
   if (!item) return;
+  const cur = getActiveDoc();
   const i = Number(item.dataset.portalI);
   const v = item.dataset.v;
-  if (doc.members[i]) {
-    doc.members[i].recv = v;
+  if (cur.members[i]) {
+    cur.members[i].recv = v;
     const root = $('gTable').querySelector(`.rdd[data-recv-dd="${i}"]`);
     if (root) {
       root.dataset.value = v;
@@ -898,16 +1144,18 @@ document.addEventListener('keydown', e => {
 
 $('gTable').addEventListener('input', e => {
   const t = e.target;
+  const cur = getActiveDoc();
   if (t.dataset.name !== undefined) {
-    doc.members[Number(t.dataset.name)].name = t.value;
+    cur.members[Number(t.dataset.name)].name = t.value;
     markDirty();
+    renderPendingBar();
     return;
   }
   if (t.dataset.pay) {
     const [i, j] = t.dataset.pay.split(':').map(Number);
     const v = sanitizeDecimal(t.value);
     if (v !== t.value) t.value = v;
-    doc.members[i].pays[j] = v;
+    cur.members[i].pays[j] = v;
     markDirty();
     refreshRow(i);
     refreshFoot();
@@ -915,7 +1163,7 @@ $('gTable').addEventListener('input', e => {
   }
   if (t.dataset.day !== undefined) {
     const j = Number(t.dataset.day);
-    doc.days[j] = t.value;
+    cur.days[j] = t.value;
     markDirty();
     render();
   }
@@ -943,12 +1191,25 @@ $('gTable').addEventListener('click', e => {
 
   const del = e.target.closest('[data-del]');
   if (del) {
+    const cur = getActiveDoc();
     const i = Number(del.dataset.del);
-    const m = doc.members[i];
-    if (!confirm('متأكد إنك عايز تمسح ' + (m.name || 'المشترك ده') + '؟')) return;
-    doc.members.splice(i, 1);
+    const m = cur.members[i];
+    if (!m) return;
+    const hasAnyNum = m.pays.some(v => String(v || '').trim() !== '' && num(v) > 0);
+    if (!m.name.trim() && !hasAnyNum) {
+      if (!confirm('الصف ده فاضي بالكامل، عايز تشيله؟')) return;
+      cur.members.splice(i, 1);
+      markDirty();
+      render();
+      return;
+    }
+    if (!confirm(`متأكد إنك عايز تمسح أرقام الدفع بتاعة "${m.name || 'المشترك ده'}" فقط؟\nالاسم والصف هيفضلوا موجودين.`)) return;
+    m.pays = Array(N).fill('');
     markDirty();
     render();
+    const rowEl = $('gTable').querySelector(`tr[data-row="${i}"]`);
+    if (rowEl) rowEl.classList.add('row-cleared');
+    toast(`تم مسح أرقام ${m.name || 'الصف'}`, true);
   }
 });
 
@@ -957,9 +1218,10 @@ document.addEventListener('click', e => {
 });
 
 $('perAmt').addEventListener('input', e => {
+  const cur = getActiveDoc();
   const v = sanitizeDecimal(e.target.value);
   if (v !== e.target.value) e.target.value = v;
-  doc.perAmount = v;
+  cur.perAmount = v;
   markDirty();
   render();
   $('perAmt').focus();
@@ -968,10 +1230,11 @@ $('perAmt').addEventListener('input', e => {
 });
 
 $('btnAddM').addEventListener('click', () => {
-  doc.members.push({ name: '', pays: Array(N).fill(''), recv: 'لسه' });
+  const cur = getActiveDoc();
+  cur.members.push({ name: '', pays: Array(N).fill(''), recv: 'لسه' });
   markDirty();
   render();
-  const last = doc.members.length - 1;
+  const last = cur.members.length - 1;
   const inp = $('gTable').querySelector(`[data-name="${last}"]`);
   if (inp) inp.focus();
 });
@@ -979,14 +1242,67 @@ $('btnAddM').addEventListener('click', () => {
 $('btnSave').addEventListener('click', saveDoc);
 $('btnSaveTop').addEventListener('click', saveDoc);
 
+function findMainMemberMatch(pc) {
+  if (pc.turnMemberIdx >= 0 && doc.members[pc.turnMemberIdx] && (!pc.turnMemberName || doc.members[pc.turnMemberIdx].name === pc.turnMemberName)) {
+    return pc.turnMemberIdx;
+  }
+  if (pc.turnMemberName) {
+    return doc.members.findIndex(m => m.name === pc.turnMemberName);
+  }
+  return -1;
+}
+
 async function saveDoc() {
   const btns = [$('btnSave'), $('btnSaveTop')];
   btns.forEach(b => b.disabled = true);
   try {
+    let centerTitle = 'تم حفظ جدول الجمعية';
+    let shouldSwap = false;
+
+    if (activePendingId) {
+      const pcIdx = (doc.pendingCycles || []).findIndex(x => x.id === activePendingId);
+      if (pcIdx !== -1) {
+        const pc = doc.pendingCycles[pcIdx];
+        if (allMembersPaid(pc)) {
+          const matchIdx = findMainMemberMatch(pc);
+          if (matchIdx !== -1) {
+            doc.members[matchIdx].recv = 'قبض';
+          }
+          doc.pendingCycles.splice(pcIdx, 1);
+          activePendingId = null;
+          shouldSwap = true;
+          centerTitle = `تم تقفيل دور "${pc.turnMemberName || 'السابق'}" → قبض`;
+        } else {
+          const unpaidCnt = pc.members.filter(m => !isDoneDoc(pc, m)).length;
+          centerTitle = `تم الحفظ (باقي ${unpaidCnt} مشتركين)`;
+        }
+      }
+    } else {
+      const lastDay = getCycleLastDate(doc);
+      const today = todayIso();
+      const hasTurn = findTurnMemberIdx(doc.members) !== -1;
+      if (hasTurn && targetOf(doc) > 0) {
+        if (allMembersPaid(doc) && (!lastDay || lastDay <= today)) {
+          const res = advanceMainCycle();
+          shouldSwap = true;
+          centerTitle = `تم تقفيل "${res.oldName}" → قبض وتحديث التواريخ`;
+        } else if (lastDay && lastDay < today) {
+          const res = advanceMainCycle();
+          shouldSwap = true;
+          centerTitle = `بدأ دور "${res.newName || 'جديد'}" مع إشعار للدور السابق`;
+        }
+      }
+    }
+
     await call('saveGamiyaDoc', { data: JSON.stringify(doc) });
     dirty = false;
-    $('gStatus').textContent = 'اتحفظ الجدول بنجاح';
-    showSavedCenter('تم حفظ جدول الجمعية');
+    render();
+    if (shouldSwap) swapAnimateTable();
+
+    $('gStatus').textContent = activePendingId
+      ? 'تم حفظ دفعات الدور القديم — كمّل الباقي عشان يتقفل تلقائي'
+      : 'اتحفظ الجدول بنجاح';
+    showSavedCenter(centerTitle);
     btns.forEach(b => {
       b.classList.add('saved');
       b.textContent = '✅ تم الحفظ';
@@ -1132,7 +1448,26 @@ function initAuth() {
     const d = await call('getGamiyaDoc');
     doc = normDoc(d);
     $('perAmt').value = doc.perAmount;
-    $('gStatus').textContent = doc.members.length ? 'الجدول محمّل' : 'مفيش مشتركين لسه، ضيف أول واحد';
+    const lastDay = getCycleLastDate(doc);
+    const today = todayIso();
+    if (doc.members.length && findTurnMemberIdx(doc.members) !== -1 && targetOf(doc) > 0 && lastDay && lastDay < today) {
+      const res = advanceMainCycle();
+      try {
+        await call('saveGamiyaDoc', { data: JSON.stringify(doc) });
+        if (res.archivedPending) {
+          $('gStatus').textContent = `انتهت أيام "${res.oldName}" وتفتح الدور الجديد — افتح العلامة فوق الجدول لتقفيل القديم`;
+          toast(`انتهت أيام "${res.oldName}" ولسه في ناس مدفعتش — اضغط فوق الجدول لتقفيله`, false);
+        } else {
+          $('gStatus').textContent = `خلص دور "${res.oldName}" بالكامل → قبض وبدأ الدور الجديد`;
+          toast(`🎉 خلص دور "${res.oldName}" بالكامل واتعمله قبض وتم تحديث التواريخ!`, true);
+        }
+      } catch (saveErr) {
+        dirty = true;
+        toast('بدأ دور جديد تلقائياً بس فشل الحفظ: ' + saveErr.message, false);
+      }
+    } else {
+      $('gStatus').textContent = doc.members.length ? 'الجدول محمّل' : 'مفيش مشتركين لسه، ضيف أول واحد';
+    }
   } catch (e) {
     toast('تعذر تحميل الجمعية: ' + e.message, false);
   }
