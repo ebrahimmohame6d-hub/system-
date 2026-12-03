@@ -335,9 +335,9 @@ main.content .card{
   <main class="content">
     <div class="card car-bar">
       <div class="car-bar-top">
-        <button type="button" class="navbtn" onclick="shiftMonth(1)">‹ الشهر التالي</button>
+        <button type="button" class="navbtn" onclick="shiftMonth(-1)">› الشهر السابق</button>
         <input type="month" id="carMonth" onchange="goMonth(this.value)">
-        <button type="button" class="navbtn" onclick="shiftMonth(-1)">الشهر السابق ›</button>
+        <button type="button" class="navbtn" onclick="shiftMonth(1)">الشهر التالي ‹</button>
       </div>
       <div id="savedMonthsWrap"></div>
       <div class="car-meta-row">
