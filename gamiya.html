@@ -7,7 +7,1505 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
 <link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon.png"><!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الجمعية</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
+<meta name="theme-color" content="#0b1736">
+<style>
+@keyframes cardFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes rowEnter {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pulseSoft {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(249, 115, 22, 0);
+  }
+}
+
+@keyframes missedPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35);
+    border-color: rgba(220, 38, 38, 0.72);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(220, 38, 38, 0);
+    border-color: #ef4444;
+  }
+}
+
+@keyframes portalIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes portalMobIn {
+  from { opacity: 0; transform: translateY(-44%) scale(0.94); }
+  to { opacity: 1; transform: translateY(-50%) scale(1); }
+}
+
+main.content .card {
+  animation: cardFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+main.content .card:nth-child(2) {
+  animation-delay: 0.08s;
+}
+
+main.content .card:nth-child(3) {
+  animation-delay: 0.14s;
+}
+
+@media(min-width:761px){
+  .wrap{max-width:1540px;gap:14px;padding:0 12px 24px}
+  main.content{max-width:none;width:100%;min-width:0}
+  .side{width:190px;padding:12px 10px}
+  .nav-item{padding:10px 11px;font-size:13.5px;gap:8px}
+  .nav-item .ni{font-size:16px}
+}
+
+.gtop{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.gtop>div:first-child{width:220px}
+.gtop-info{display:flex;gap:14px;flex-wrap:wrap;font-weight:800;color:var(--muted);align-items:center;font-size:13.5px}
+.gtop-info b{color:var(--navy2);font-family:Consolas,'Courier New',monospace;font-weight:900}
+[data-theme="dark"] .gtop-info b{color:#facc15}
+.gtop-btns{display:flex;gap:8px;margin-inline-start:auto;flex-wrap:wrap}
+.gtop-btns .btn{margin-top:0}
+#gStatus{margin-top:10px;font-size:13px;transition:color 0.25s ease}
+.btn.saved{background:#16a34a!important;transform:scale(1.02)}
+
+.gwrap{
+  position:relative;
+  border-radius:14px;
+  border:1px solid var(--line);
+  background:var(--surface);
+  max-height:74vh;
+  overflow:auto;
+  -webkit-overflow-scrolling:touch;
+}
+
+table.g{
+  table-layout:fixed;
+  width:100%;
+  min-width:1120px;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:12px;
+  direction:rtl;
+}
+
+table.g thead th{
+  position:sticky;
+  top:0;
+  z-index:20;
+  background:var(--navy2);
+  color:#fff;
+  padding:8px 4px;
+  font-weight:900;
+  text-align:center;
+  border-bottom:2px solid rgba(255,255,255,0.14);
+  font-size:11.5px;
+  line-height:1.25;
+  transition:background 0.25s ease;
+}
+
+table.g thead th.cur-day{
+  background:linear-gradient(180deg, #f97316, #ea580c);
+  color:#fff;
+  box-shadow:inset 0 -3px 0 #fde047;
+  animation:pulseSoft 2.4s infinite;
+}
+
+table.g tbody tr{
+  animation:rowEnter 0.32s ease both;
+  animation-delay:calc(var(--r, 0) * 0.025s);
+  transition:background 0.22s ease;
+}
+
+table.g tbody tr:hover td{
+  filter:brightness(0.985);
+}
+
+[data-theme="dark"] table.g tbody tr:hover td{
+  filter:brightness(1.06);
+}
+
+table.g td{
+  padding:6px 4px;
+  text-align:center;
+  border:0;
+  border-bottom:1px solid rgba(148, 163, 184, 0.14);
+  background:var(--rowbg,var(--surface));
+  font-weight:800;
+  font-size:12px;
+  color:var(--ink);
+  vertical-align:middle;
+  transition:background 0.22s ease, color 0.22s ease;
+}
+
+table.g td.c-name{
+  text-align:right;
+  padding-inline-end:8px;
+}
+
+table.g td.cur-day-cell{
+  background:color-mix(in srgb, var(--rowbg, var(--surface)) 82%, #f97316 18%);
+}
+
+[data-theme="dark"] table.g td.cur-day-cell{
+  background:color-mix(in srgb, var(--rowbg, var(--surface)) 80%, #facc15 20%);
+}
+
+table.g td.missed-cell{
+  background:var(--rowbg,var(--surface));
+}
+
+table.g td.missed-cell.cur-day-cell{
+  background:color-mix(in srgb, var(--rowbg, var(--surface)) 82%, #f97316 18%);
+}
+
+table.g td.missed-cell .cell{
+  border:1.5px solid rgba(220, 38, 38, 0.72);
+  background:rgba(254, 226, 226, 0.85);
+  color:#b91c1c;
+  font-weight:900;
+  animation:missedPulse 1.9s ease-in-out infinite;
+}
+
+[data-theme="dark"] table.g td.missed-cell .cell{
+  border-color:rgba(248, 113, 113, 0.78);
+  background:rgba(153, 27, 27, 0.42);
+  color:#fecaca;
+}
+
+table.g tfoot td{
+  position:sticky;
+  bottom:0;
+  z-index:18;
+  background:var(--surface2);
+  font-weight:900;
+  font-size:12px;
+  border-top:2px solid var(--line);
+  border-bottom:0;
+}
+
+.r-green{--rowbg:#e6f6ec}
+.r-amber{--rowbg:#fef6dc}
+[data-theme="dark"] .r-green{--rowbg:#1a362c}
+[data-theme="dark"] .r-amber{--rowbg:#3d3012}
+
+.ninp{
+  box-sizing:border-box;
+  width:100%;
+  font-family:inherit;
+  font-size:12.5px;
+  font-weight:800;
+  text-align:right;
+  padding:5px 8px;
+  border-radius:9px;
+  border:1px solid rgba(59, 130, 246, 0.28);
+  background:rgba(219, 234, 254, 0.55);
+  color:var(--ink);
+  transition:background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, transform 0.15s ease;
+}
+
+[data-theme="dark"] .ninp{
+  background:rgba(30, 58, 138, 0.34);
+  border-color:rgba(96, 165, 250, 0.32);
+  color:var(--ink);
+}
+
+.r-green .ninp{
+  background:rgba(187, 247, 208, 0.55);
+  border-color:rgba(22, 163, 74, 0.32);
+}
+
+[data-theme="dark"] .r-green .ninp{
+  background:rgba(20, 83, 45, 0.42);
+  border-color:rgba(74, 222, 128, 0.32);
+}
+
+.r-amber .ninp{
+  background:rgba(254, 240, 138, 0.55);
+  border-color:rgba(217, 119, 6, 0.35);
+}
+
+[data-theme="dark"] .r-amber .ninp{
+  background:rgba(120, 53, 15, 0.42);
+  border-color:rgba(251, 191, 36, 0.35);
+}
+
+.ninp:hover{
+  border-color:rgba(249, 115, 22, 0.6);
+  transform:translateY(-1px);
+}
+
+.ninp:focus{
+  background:var(--surface);
+  border-color:#f97316;
+  outline:none;
+  box-shadow:0 0 0 2px rgba(249,115,22,.22);
+}
+
+.cell{
+  box-sizing:border-box;
+  width:100%;
+  font-family:Consolas,'Courier New',monospace;
+  font-size:12.5px;
+  font-weight:800;
+  padding:5px 3px;
+  border-radius:9px;
+  border:1px solid rgba(148, 163, 184, 0.28);
+  background:rgba(255, 255, 255, 0.62);
+  color:var(--ink);
+  text-align:center;
+  transition:border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+[data-theme="dark"] .cell{
+  background:rgba(15, 27, 56, 0.55);
+  border-color:rgba(148, 163, 184, 0.22);
+}
+
+.cell:hover{
+  border-color:rgba(249, 115, 22, 0.55);
+  background:var(--surface);
+  transform:translateY(-1px);
+}
+
+.cell:focus{
+  border-color:#f97316;
+  background:var(--surface);
+  outline:none;
+  box-shadow:0 0 0 2px rgba(249,115,22,.22);
+  transform:scale(1.03);
+}
+
+.day-picker-wrap{
+  position:relative;
+  margin-top:4px;
+}
+
+.day-badge-btn{
+  width:100%;
+  border:1px solid rgba(255,255,255,0.25);
+  background:rgba(255,255,255,0.14);
+  color:#fff;
+  border-radius:7px;
+  padding:2px 4px;
+  font-family:Consolas,'Courier New',monospace;
+  font-size:11px;
+  font-weight:900;
+  cursor:pointer;
+  transition:background 0.2s ease, transform 0.15s ease;
+}
+
+.day-badge-btn:hover{
+  background:rgba(255,255,255,0.26);
+  transform:translateY(-1px);
+}
+
+.dinp-hidden{
+  position:absolute;
+  inset:0;
+  opacity:0;
+  cursor:pointer;
+  width:100%;
+  height:100%;
+}
+
+table.g th .dlabel{
+  font-size:11px;
+  font-weight:900;
+}
+
+.calc{
+  font-family:Consolas,'Courier New',monospace;
+  font-weight:900;
+  font-size:12px;
+}
+
+.badge2{
+  display:inline-block;
+  padding:2px 7px;
+  border-radius:999px;
+  font-size:10.5px;
+  font-weight:900;
+  white-space:nowrap;
+  transition:transform 0.2s ease;
+}
+
+.badge2.rem{
+  background:rgba(217,119,6,.16);
+  color:#b45309;
+}
+
+.badge2.done{
+  background:rgba(22,163,74,.18);
+  color:#15803d;
+}
+
+[data-theme="dark"] .badge2.done{
+  color:#4ade80;
+}
+
+.rdd .dd-btn{
+  padding:4px 5px;
+  font-size:11px;
+  border-radius:8px;
+  gap:3px;
+}
+
+.rdd .dd-label{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.rdd .dd-chev{
+  width:16px;
+  height:16px;
+  font-size:9px;
+  border-radius:5px;
+}
+
+/* بورتال الدروب داون فوق كل العناصر */
+.rdd-backdrop{
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:10010;
+  background:rgba(11,23,54,.45);
+  backdrop-filter:blur(3px);
+}
+.rdd-backdrop.show{
+  display:block;
+  animation:fadeInBg .2s ease;
+}
+
+.rdd-portal{
+  display:none;
+  position:fixed;
+  z-index:10020;
+  min-width:132px;
+  padding:6px;
+  border-radius:14px;
+  background:var(--surface);
+  border:1.5px solid rgba(245,158,11,.45);
+  box-shadow:0 18px 40px rgba(11,23,54,.32);
+}
+.rdd-portal.show{
+  display:block;
+  animation:portalIn .22s cubic-bezier(.22,1,.36,1) both;
+}
+.rdd-portal-title{
+  display:none;
+  padding:8px 10px;
+  margin-bottom:6px;
+  border-bottom:1px solid var(--line);
+  font-size:13.5px;
+  font-weight:800;
+  color:var(--muted);
+  text-align:center;
+}
+.rdd-portal .dd-item{
+  padding:9px 11px;
+  font-size:13px;
+  border-radius:10px;
+  animation:ddIn .24s both;
+  animation-delay:calc(var(--k, 0) * 30ms);
+}
+
+.del{
+  width:26px;
+  height:26px;
+  border:0;
+  border-radius:7px;
+  cursor:pointer;
+  font-size:12px;
+  background:rgba(220,38,38,.12);
+  padding:0;
+  transition:background 0.2s ease, transform 0.15s ease, color 0.2s ease;
+}
+
+.del:hover{
+  background:var(--bad);
+  color:#fff;
+  transform:scale(1.08);
+}
+
+@keyframes pcAlertPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.28),var(--shadow)}
+  50%{box-shadow:0 0 0 5px rgba(245,158,11,0),var(--shadow)}
+}
+@keyframes tableSwapIn{
+  from{opacity:0;transform:translateY(10px) scale(.99)}
+  to{opacity:1;transform:none}
+}
+@keyframes rowClearedFlash{
+  0%{background:rgba(245,158,11,.28)}
+  100%{background:var(--rowbg,var(--surface))}
+}
+
+#pendingCyclesBar:empty{display:none}
+.pc-alert{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:13px 16px;margin-bottom:14px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(245,158,11,.14),rgba(239,68,68,.1));
+  border:1.5px solid rgba(245,158,11,.65);
+  animation:cardFadeUp .35s cubic-bezier(.22,1,.36,1) both,pcAlertPulse 2.4s ease-in-out infinite;
+}
+[data-theme="dark"] .pc-alert{
+  background:linear-gradient(135deg,rgba(245,158,11,.2),rgba(220,38,38,.18));
+  border-color:rgba(250,204,21,.55);
+}
+.pc-alert-main{display:flex;align-items:center;gap:10px;flex:1;min-width:220px}
+.pc-ico{
+  width:40px;height:40px;border-radius:12px;flex-shrink:0;
+  background:linear-gradient(135deg,#f59e0b,#dc2626);color:#fff;
+  display:grid;place-items:center;font-size:19px;
+  box-shadow:0 4px 12px rgba(220,38,38,.28);
+}
+.pc-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pc-txt strong{font-size:14px;font-weight:900;color:var(--ink)}
+.pc-txt span{font-size:12.5px;font-weight:700;color:var(--muted)}
+.pc-btn{
+  background:linear-gradient(135deg,#dc2626,#b91c1c)!important;
+  border-color:rgba(255,255,255,.25)!important;
+  padding:10px 15px;font-size:13px;margin-top:0!important;white-space:nowrap;
+}
+.pc-editing-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:13px 16px;margin-bottom:14px;border-radius:16px;
+  background:linear-gradient(135deg,#142347,#223a70);color:#fff;
+  border:1.5px solid rgba(250,204,21,.6);
+  box-shadow:0 10px 24px rgba(11,23,54,.24);
+  animation:cardFadeUp .3s cubic-bezier(.22,1,.36,1) both;
+}
+.pc-editing-bar .pc-txt strong{color:#facc15}
+.pc-editing-bar .pc-txt span{color:rgba(255,255,255,.85)}
+.pc-back-btn{
+  background:rgba(255,255,255,.16)!important;
+  border-color:rgba(250,204,21,.5)!important;
+  padding:9px 14px;font-size:13px;margin-top:0!important;white-space:nowrap;
+}
+.pc-back-btn::after{display:none!important}
+.table-swap{animation:tableSwapIn .32s cubic-bezier(.22,1,.36,1) both}
+table.g tbody tr.row-cleared td{animation:rowClearedFlash .7s ease}
+
+/* ===== الموبايل فيو للجمعية ===== */
+@media(max-width:760px){
+  .card{padding:12px}
+  .pc-alert,.pc-editing-bar{flex-direction:column;align-items:stretch;padding:12px}
+  .pc-btn,.pc-back-btn{width:100%}
+  .gtop{flex-direction:column;align-items:stretch;gap:10px}
+  .gtop>div:first-child{width:100%}
+  .gtop-info{justify-content:space-between;font-size:12.5px}
+  .gtop-btns{margin-inline-start:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  .gtop-btns .btn{width:100%;padding:10px 8px;font-size:12.5px}
+
+  .gwrap{max-height:72vh;border-radius:12px}
+  table.g{table-layout:fixed;min-width:1080px;font-size:12px}
+  table.g thead th{font-size:11px;padding:6px 2px}
+  table.g td{padding:5px 2px;font-size:11.5px}
+  .cell{font-size:12px;padding:4px 2px}
+  .ninp{font-size:12.5px;padding:5px}
+  .day-badge-btn{font-size:10.5px}
+  .del{width:24px;height:24px;font-size:11px}
+
+  .rdd-portal{
+    left:16px!important;
+    right:16px!important;
+    top:50%!important;
+    bottom:auto!important;
+    width:auto!important;
+    transform:translateY(-50%);
+    padding:10px;
+    border-radius:18px;
+  }
+  .rdd-portal.show{
+    animation:portalMobIn .24s cubic-bezier(.22,1,.36,1) both;
+  }
+  .rdd-portal-title{display:block}
+  .rdd-portal .dd-item{
+    padding:13px 14px;
+    font-size:15px;
+    margin-bottom:4px;
+  }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🤝 الجمعية</h1>
+  <div style="display:flex;align-items:center;gap:8px" id="hdrActions">
+    <button class="hbtn theme" id="themeBtn" onclick="toggleTheme(this)" title="تبديل الوضع">🌙</button>
+  </div>
+</header>
+
+<div id="toasts"></div>
+
+<div class="wrap">
+  <aside class="side">
+    <div class="side-title">القايمة</div>
+    <a class="nav-item" href="index.html"><span class="ni">📊</span><span>حسابات المناديب</span></a>
+    <a class="nav-item" href="manage.html"><span class="ni">👥</span><span>المناديب&amp;الشركات</span></a>
+    <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
+    <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
+    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
+    <a class="nav-item on" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
+    <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
+    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>مصاريف&amp;car</span></a>
+    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
+  </aside>
+
+  <main class="content">
+    <div class="card">
+      <h2 class="sec">إعدادات الجمعية</h2>
+      <div class="gtop">
+        <div><label>قيمة القسط في الدور</label><input type="text" id="perAmt" inputmode="decimal" placeholder="100"></div>
+        <div class="gtop-info">
+          <span>عدد الأدوار: <b id="dCount">10</b></span>
+          <span>المستهدف لكل مشترك: <b id="tgt">0</b></span>
+        </div>
+        <div class="gtop-btns">
+          <button class="btn" id="btnAddM">+ إضافة مشترك</button>
+          <button class="btn" id="btnSaveTop">💾 حفظ</button>
+        </div>
+      </div>
+      <div id="gStatus" class="muted"></div>
+    </div>
+
+    <div id="pendingCyclesBar"></div>
+
+    <div class="card" id="gTableCard" style="padding:10px">
+      <div class="gwrap" id="gWrap">
+        <table class="g" id="gTable"></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <button class="btn full" id="btnSave" style="margin-top:0">💾 حفظ الجمعية</button>
+    </div>
+  </main>
+</div>
+
+<div id="rddBackdrop" class="rdd-backdrop"></div>
+<div id="rddPortal" class="rdd-portal" role="listbox"></div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
+
+const N = 10;
+const RECV_OPTS = ['لسه', 'عليه الدور', 'قبض'];
+let doc = normDoc({});
+let activePendingId = null;
+let dirty = false;
+let openDdIndex = null;
+const $ = id => document.getElementById(id);
+
+document.addEventListener('wheel', () => { if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur(); }, { passive: true });
+
+function call(action, params = {}) {
+  return new Promise((resolve, reject) => {
+    const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+    const qs = new URLSearchParams({ ...params, action, callback: cbName });
+    const script = document.createElement('script');
+    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال، جرب تاني')); }, 20000);
+    function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
+    window[cbName] = res => { cleanup(); if (res && res.ok) resolve(res.data); else reject(new Error((res && res.error) || 'حصل خطأ')); };
+    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر، اتأكد من اللينك والنشر')); };
+    script.src = API_URL + '?' + qs.toString();
+    document.body.appendChild(script);
+  });
+}
+
+function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+function num(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; }
+function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function pad2(n) { return String(n).padStart(2, '0'); }
+function todayIso() { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function addDays(iso, n) {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return '';
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + n);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+function dmOnly(iso) {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}` : '--/--';
+}
+
+function sanitizeDecimal(v) {
+  let s = String(v || '')
+    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/٫/g, '.')
+    .replace(/[^0-9.]/g, '');
+  const dot = s.indexOf('.');
+  if (dot !== -1) s = s.slice(0, dot + 1) + s.slice(dot + 1).replace(/\./g, '');
+  return s;
+}
+
+function toast(text, ok) {
+  const t = document.createElement('div');
+  t.className = 'toast ' + (ok ? 'ok' : 'err');
+  t.textContent = text;
+  $('toasts').appendChild(t);
+  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+function showSavedCenter(sub = '') {
+  document.querySelectorAll('.center-save-wrap').forEach(el => el.remove());
+  const wrap = document.createElement('div');
+  wrap.className = 'center-save-wrap';
+  wrap.innerHTML = `<div class="center-save-box">
+    <div class="center-save-ico">✓</div>
+    <div class="center-save-title">تم الحفظ</div>
+    ${sub ? `<div class="center-save-sub">${esc(sub)}</div>` : ''}
+  </div>`;
+  document.body.appendChild(wrap);
+  const box = wrap.firstElementChild;
+  setTimeout(() => {
+    box.classList.add('out');
+    setTimeout(() => wrap.remove(), 300);
+  }, 1500);
+}
+
+function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
+function toggleTheme(btn) {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  paintThemeBtn(next);
+  if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
+}
+
+function normDoc(d) {
+  d = d || {};
+  const normMembers = arr => (arr || []).map(m => ({
+    name: String(m.name || ''),
+    pays: Array.from({ length: N }, (_, j) => (m.pays && m.pays[j] != null) ? String(m.pays[j]) : ''),
+    recv: RECV_OPTS.includes(m.recv) ? m.recv : 'لسه'
+  }));
+  const normDays = arr => Array.from({ length: N }, (_, j) => (arr && arr[j]) ? String(arr[j]).slice(0, 10) : '');
+
+  return {
+    perAmount: d.perAmount != null ? String(d.perAmount) : '100',
+    days: normDays(d.days),
+    members: normMembers(d.members),
+    pendingCycles: Array.isArray(d.pendingCycles) ? d.pendingCycles.map(pc => ({
+      id: String(pc.id || ('pc_' + Date.now() + '_' + Math.floor(Math.random() * 1000))),
+      perAmount: pc.perAmount != null ? String(pc.perAmount) : '100',
+      days: normDays(pc.days),
+      members: normMembers(pc.members),
+      turnMemberIdx: Number.isFinite(Number(pc.turnMemberIdx)) ? Number(pc.turnMemberIdx) : -1,
+      turnMemberName: String(pc.turnMemberName || '')
+    })) : []
+  };
+}
+
+function getActiveDoc() {
+  if (activePendingId) {
+    const found = (doc.pendingCycles || []).find(pc => pc.id === activePendingId);
+    if (found) return found;
+    activePendingId = null;
+  }
+  return doc;
+}
+
+function getCycleLastDate(cur = getActiveDoc()) {
+  if (cur.days && /^\d{4}-\d{2}-\d{2}$/.test(cur.days[N - 1] || '')) return cur.days[N - 1];
+  let last = '';
+  (cur.days || []).forEach(d => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d || '') && d > last) last = d;
+  });
+  return last;
+}
+
+function buildNextCycleDays(lastDay) {
+  const today = todayIso();
+  let start = (lastDay && /^\d{4}-\d{2}-\d{2}$/.test(lastDay)) ? addDays(lastDay, 1) : today;
+  if (addDays(start, N - 1) < today) start = today;
+  return Array.from({ length: N }, (_, j) => addDays(start, j));
+}
+
+function currentDayIndex(cur = getActiveDoc()) {
+  const today = todayIso();
+  const exactIdx = cur.days.findIndex(d => d === today);
+  if (exactIdx !== -1) return exactIdx;
+
+  let lastPastOrToday = -1;
+  cur.days.forEach((d, j) => {
+    if (d && d <= today) lastPastOrToday = j;
+  });
+  if (lastPastOrToday !== -1) return lastPastOrToday;
+
+  let lastPaidCol = -1;
+  cur.members.forEach(m => {
+    m.pays.forEach((v, j) => {
+      if (num(v) > 0 && j > lastPaidCol) lastPaidCol = j;
+    });
+  });
+  return lastPaidCol;
+}
+
+function isMissedCell(cur, m, j) {
+  if (num(m.pays[j]) > 0) return false;
+  const today = todayIso();
+  const lastDay = getCycleLastDate(cur);
+  const isCycleFullyPast = Boolean(lastDay && lastDay < today && !cur.days.some(d => d && d >= today));
+  if (isCycleFullyPast || activePendingId) {
+    const dayDate = cur.days[j] || '';
+    return !dayDate || dayDate < today;
+  }
+  const curIdx = currentDayIndex(cur);
+  if (curIdx < 0) return false;
+  return j < curIdx;
+}
+
+function targetOf(cur = getActiveDoc()) { return num(cur.perAmount) * N; }
+function paidOf(m) { return m.pays.reduce((a, v) => a + num(v), 0); }
+function remOfDoc(cur, m) { return targetOf(cur) - paidOf(m); }
+function isDoneDoc(cur, m) { return targetOf(cur) > 0 && remOfDoc(cur, m) <= 0; }
+function allMembersPaid(cur = getActiveDoc()) {
+  return cur.members.length > 0 && targetOf(cur) > 0 && cur.members.every(m => isDoneDoc(cur, m));
+}
+function dayTot(cur, j) { return cur.members.reduce((a, m) => a + num(m.pays[j]), 0); }
+function totPaid(cur = getActiveDoc()) { return cur.members.reduce((a, m) => a + paidOf(m), 0); }
+function totRem(cur = getActiveDoc()) { return cur.members.reduce((a, m) => a + remOfDoc(cur, m), 0); }
+function doneCount(cur = getActiveDoc()) { return cur.members.filter(m => isDoneDoc(cur, m)).length; }
+function rowCls(m) { return m.recv === 'قبض' ? 'r-green' : (m.recv === 'عليه الدور' ? 'r-amber' : ''); }
+
+function findTurnMemberIdx(members) {
+  const curTurn = members.findIndex(m => m.recv === 'عليه الدور');
+  if (curTurn !== -1) return curTurn;
+  return members.findIndex(m => m.recv === 'لسه');
+}
+
+function findNextPendingIdx(members, afterIdx) {
+  if (!members.length) return -1;
+  if (afterIdx < 0) return members.findIndex(m => m.recv === 'لسه');
+  for (let step = 1; step < members.length; step++) {
+    const idx = (afterIdx + step) % members.length;
+    if (members[idx].recv === 'لسه') return idx;
+  }
+  return -1;
+}
+
+function advanceMainCycle() {
+  const lastDay = getCycleLastDate(doc);
+  const turnIdx = findTurnMemberIdx(doc.members);
+  const turnName = turnIdx !== -1 ? (doc.members[turnIdx].name || ('المشترك ' + (turnIdx + 1))) : 'الدور السابق';
+  const allPaid = allMembersPaid(doc);
+  const nextIdx = findNextPendingIdx(doc.members, turnIdx);
+
+  if (!allPaid) {
+    doc.pendingCycles.push({
+      id: 'pc_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      perAmount: doc.perAmount,
+      days: doc.days.slice(),
+      members: doc.members.map(m => ({ name: m.name, pays: m.pays.slice(), recv: m.recv })),
+      turnMemberIdx: turnIdx,
+      turnMemberName: turnName
+    });
+    if (turnIdx !== -1 && doc.members[turnIdx].recv === 'عليه الدور') {
+      doc.members[turnIdx].recv = 'لسه';
+    }
+  } else if (turnIdx !== -1) {
+    doc.members[turnIdx].recv = 'قبض';
+  }
+
+  if (nextIdx !== -1) {
+    doc.members[nextIdx].recv = 'عليه الدور';
+  }
+
+  doc.members.forEach(m => { m.pays = Array(N).fill(''); });
+  doc.days = buildNextCycleDays(lastDay);
+
+  return {
+    archivedPending: !allPaid,
+    oldName: turnName,
+    newName: nextIdx !== -1 ? (doc.members[nextIdx].name || '') : ''
+  };
+}
+
+function colgroupHtml(cur) {
+  return `<colgroup>
+    <col style="width:36px">
+    <col style="width:130px">
+    ${cur.days.map(() => '<col style="width:66px">').join('')}
+    <col style="width:74px">
+    <col style="width:70px">
+    <col style="width:72px">
+    <col style="width:94px">
+    <col style="width:42px">
+  </colgroup>`;
+}
+
+function headHtml(cur) {
+  const curIdx = currentDayIndex(cur);
+  return `<tr>
+    <th>م</th>
+    <th>اسم المشترك</th>
+    ${cur.days.map((d, j) => {
+      const isCur = !activePendingId && j === curIdx;
+      return `<th class="${isCur ? 'cur-day' : ''}">
+        <div class="dlabel">يوم ${j + 1}${isCur ? ' ★' : ''}</div>
+        <div class="day-picker-wrap">
+          <button type="button" class="day-badge-btn" data-badge-day="${j}">${dmOnly(d)}</button>
+          <input type="date" class="dinp-hidden" data-day="${j}" value="${esc(d)}" title="يوم ${j + 1}">
+        </div>
+      </th>`;
+    }).join('')}
+    <th>إجمالي المدفوع</th>
+    <th>المتبقي</th>
+    <th>حالة الدفع</th>
+    <th>حالة القبض</th>
+    <th>مسح</th>
+  </tr>`;
+}
+
+function recvDdHtml(i, value) {
+  return `<div class="dd rdd" data-recv-dd="${i}" data-value="${esc(value)}">
+    <button type="button" class="dd-btn"><span class="dd-label">${esc(value)}</span><span class="dd-chev">▾</span></button>
+  </div>`;
+}
+
+function rowHtml(cur, m, i) {
+  const done = isDoneDoc(cur, m);
+  const curIdx = currentDayIndex(cur);
+  return `<tr class="${rowCls(m)}" data-row="${i}" style="--r:${i}">
+    <td>${i + 1}</td>
+    <td class="c-name"><input type="text" class="ninp" data-name="${i}" value="${esc(m.name)}" placeholder="اسم المشترك"></td>
+    ${m.pays.map((v, j) => {
+      const missed = isMissedCell(cur, m, j);
+      const isCur = !activePendingId && j === curIdx;
+      const cls = ['cell-td', isCur ? 'cur-day-cell' : '', missed ? 'missed-cell' : ''].filter(Boolean).join(' ');
+      return `<td class="${cls}" data-cell-td="${i}:${j}"><input type="text" inputmode="decimal" class="cell" data-pay="${i}:${j}" value="${esc(v)}" placeholder="0"></td>`;
+    }).join('')}
+    <td><span class="calc" data-paid="${i}">${fmt(paidOf(m))}</span></td>
+    <td><span class="calc" data-rem="${i}">${fmt(remOfDoc(cur, m))}</span></td>
+    <td><span class="badge2 ${done ? 'done' : 'rem'}" data-st="${i}">${done ? 'خلص' : 'متبقي'}</span></td>
+    <td>${recvDdHtml(i, m.recv)}</td>
+    <td><button class="del" data-del="${i}" title="مسح أرقام الصف">🗑️</button></td>
+  </tr>`;
+}
+
+function footHtml(cur) {
+  const curIdx = currentDayIndex(cur);
+  return `<tr>
+    <td></td>
+    <td class="c-name">الإجمالي اليومي</td>
+    ${cur.days.map((_, j) => `<td class="${!activePendingId && j === curIdx ? 'cur-day-cell' : ''}"><span data-dtot="${j}">${fmt(dayTot(cur, j))}</span></td>`).join('')}
+    <td><span id="tPaid">${fmt(totPaid(cur))}</span></td>
+    <td><span id="tRem">${fmt(totRem(cur))}</span></td>
+    <td colspan="3"><span id="tCnt">${doneCount(cur)} / ${cur.members.length}</span></td>
+  </tr>`;
+}
+
+function renderPendingBar() {
+  const bar = $('pendingCyclesBar');
+  if (!bar) return;
+  const pending = doc.pendingCycles || [];
+
+  if (activePendingId) {
+    const pc = pending.find(x => x.id === activePendingId);
+    if (pc) {
+      const unpaidCnt = pc.members.filter(m => !isDoneDoc(pc, m)).length;
+      const range = (pc.days[0] || pc.days[N - 1]) ? `${dmOnly(pc.days[0])} - ${dmOnly(pc.days[N - 1])}` : '';
+      bar.innerHTML = `<div class="pc-editing-bar">
+        <div class="pc-alert-main">
+          <div class="pc-ico">📋</div>
+          <div class="pc-txt">
+            <strong>بتعدّل الآن الجدول القديم لدور "${esc(pc.turnMemberName || 'السابق')}"${range ? ` (${range})` : ''}</strong>
+            <span>${unpaidCnt > 0 ? `لسه فيه ${unpaidCnt} مشتركين ما كملوش — كمّل الفلوس واضغط "حفظ" وهيتقفل ويتشال تلقائي` : 'كل المشتركين دفعوا! اضغط "حفظ" عشان يتقفل ويرجعك للدور الحالي'}</span>
+          </div>
+        </div>
+        <button type="button" class="btn pc-back-btn" onclick="exitPendingCycle()">↩️ رجوع للدور الحالي</button>
+      </div>`;
+      return;
+    }
+    activePendingId = null;
+  }
+
+  if (!pending.length) {
+    bar.innerHTML = '';
+    return;
+  }
+
+  bar.innerHTML = pending.map(pc => {
+    const unpaidCnt = pc.members.filter(m => !isDoneDoc(pc, m)).length;
+    const remSum = totRem(pc);
+    const range = (pc.days[0] || pc.days[N - 1]) ? ` (${dmOnly(pc.days[0])} - ${dmOnly(pc.days[N - 1])})` : '';
+    return `<div class="pc-alert">
+      <div class="pc-alert-main">
+        <div class="pc-ico">⚠️</div>
+        <div class="pc-txt">
+          <strong>دور "${esc(pc.turnMemberName || 'السابق')}" خلصت أيامه${range} ولسه متقفلش</strong>
+          <span>فيه ${unpaidCnt} مشتركين مدفعوش بالكامل — المتبقي: ${fmt(remSum)}</span>
+        </div>
+      </div>
+      <button type="button" class="btn pc-btn" onclick="openPendingCycle('${esc(pc.id)}')">📂 فتح وتقفيل الجدول القديم</button>
+    </div>`;
+  }).join('');
+}
+
+function swapAnimateTable() {
+  const card = $('gTableCard');
+  if (!card) return;
+  card.classList.remove('table-swap');
+  void card.offsetWidth;
+  card.classList.add('table-swap');
+}
+
+function openPendingCycle(id) {
+  activePendingId = id;
+  renderPendingBar();
+  render();
+  swapAnimateTable();
+}
+
+function exitPendingCycle() {
+  activePendingId = null;
+  renderPendingBar();
+  render();
+  swapAnimateTable();
+}
+
+function render() {
+  closeAllDD();
+  const cur = getActiveDoc();
+  if ($('perAmt') && document.activeElement !== $('perAmt')) {
+    $('perAmt').value = cur.perAmount;
+  }
+  const cols = N + 7;
+  const body = cur.members.length
+    ? cur.members.map((m, i) => rowHtml(cur, m, i)).join('')
+    : `<tr><td colspan="${cols}" class="muted">مفيش مشتركين، اضغط + إضافة مشترك</td></tr>`;
+  $('gTable').innerHTML = `${colgroupHtml(cur)}<thead>${headHtml(cur)}</thead><tbody>${body}</tbody><tfoot>${footHtml(cur)}</tfoot>`;
+  $('tgt').textContent = fmt(targetOf(cur));
+  $('dCount').textContent = N;
+  renderPendingBar();
+}
+
+function refreshRow(i) {
+  const cur = getActiveDoc();
+  const m = cur.members[i];
+  const done = isDoneDoc(cur, m);
+  const curIdx = currentDayIndex(cur);
+  const row = $('gTable').querySelector(`tr[data-row="${i}"]`);
+  if (!row) return;
+  row.className = rowCls(m);
+  m.pays.forEach((_, j) => {
+    const td = row.querySelector(`td[data-cell-td="${i}:${j}"]`);
+    if (!td) return;
+    const missed = isMissedCell(cur, m, j);
+    const isCur = !activePendingId && j === curIdx;
+    td.className = ['cell-td', isCur ? 'cur-day-cell' : '', missed ? 'missed-cell' : ''].filter(Boolean).join(' ');
+  });
+  row.querySelector(`[data-paid="${i}"]`).textContent = fmt(paidOf(m));
+  row.querySelector(`[data-rem="${i}"]`).textContent = fmt(remOfDoc(cur, m));
+  const st = row.querySelector(`[data-st="${i}"]`);
+  st.textContent = done ? 'خلص' : 'متبقي';
+  st.className = 'badge2 ' + (done ? 'done' : 'rem');
+  renderPendingBar();
+}
+
+function refreshFoot() {
+  const cur = getActiveDoc();
+  cur.days.forEach((_, j) => {
+    const el = $('gTable').querySelector(`[data-dtot="${j}"]`);
+    if (el) el.textContent = fmt(dayTot(cur, j));
+  });
+  $('tPaid').textContent = fmt(totPaid(cur));
+  $('tRem').textContent = fmt(totRem(cur));
+  $('tCnt').textContent = doneCount(cur) + ' / ' + cur.members.length;
+  $('tgt').textContent = fmt(targetOf(cur));
+}
+
+function markDirty() {
+  dirty = true;
+  $('gStatus').textContent = 'فيه تعديلات مش متحفوظة';
+}
+
+function closeAllDD() {
+  openDdIndex = null;
+  $('gTable').querySelectorAll('.rdd.open').forEach(d => d.classList.remove('open'));
+  const portal = $('rddPortal');
+  const backdrop = $('rddBackdrop');
+  if (portal) portal.classList.remove('show');
+  if (backdrop) backdrop.classList.remove('show');
+}
+
+function openRecvPortal(btn, i) {
+  const root = btn.closest('.rdd');
+  const portal = $('rddPortal');
+  const backdrop = $('rddBackdrop');
+  const wasSame = openDdIndex === i && portal.classList.contains('show');
+  closeAllDD();
+  if (wasSame) return;
+
+  openDdIndex = i;
+  root.classList.add('open');
+
+  const cur = getActiveDoc();
+  const m = cur.members[i];
+  const currentVal = m ? m.recv : 'لسه';
+
+  portal.innerHTML = `<div class="rdd-portal-title">حالة القبض${m && m.name ? ' — ' + esc(m.name) : ''}</div>` +
+    RECV_OPTS.map((o, k) =>
+      `<div class="dd-item${o === currentVal ? ' sel' : ''}" data-portal-i="${i}" data-v="${esc(o)}" style="--k:${k}"><span class="dd-t">${esc(o)}</span></div>`
+    ).join('');
+
+  portal.style.left = '';
+  portal.style.right = '';
+  portal.style.top = '';
+  portal.style.bottom = '';
+  portal.style.width = '';
+
+  if (window.innerWidth <= 760) {
+    backdrop.classList.add('show');
+    portal.classList.add('show');
+  } else {
+    portal.classList.add('show');
+    const rect = btn.getBoundingClientRect();
+    const pw = Math.max(rect.width, 132);
+    portal.style.width = pw + 'px';
+    const ph = portal.offsetHeight || 132;
+
+    let left = rect.left;
+    if (left + pw > window.innerWidth - 8) left = window.innerWidth - pw - 8;
+    if (left < 8) left = 8;
+
+    let top = rect.bottom + 6;
+    if (top + ph > window.innerHeight - 8 && rect.top - ph - 6 >= 8) {
+      top = rect.top - ph - 6;
+    }
+    portal.style.left = left + 'px';
+    portal.style.top = top + 'px';
+    portal.style.right = 'auto';
+  }
+}
+
+$('rddPortal').addEventListener('click', e => {
+  const item = e.target.closest('.dd-item');
+  if (!item) return;
+  const cur = getActiveDoc();
+  const i = Number(item.dataset.portalI);
+  const v = item.dataset.v;
+  if (cur.members[i]) {
+    cur.members[i].recv = v;
+    const root = $('gTable').querySelector(`.rdd[data-recv-dd="${i}"]`);
+    if (root) {
+      root.dataset.value = v;
+      root.querySelector('.dd-label').textContent = v;
+    }
+    markDirty();
+    refreshRow(i);
+  }
+  closeAllDD();
+});
+
+$('rddBackdrop').addEventListener('click', closeAllDD);
+
+$('gWrap').addEventListener('scroll', () => {
+  if (window.innerWidth > 760 && openDdIndex !== null) closeAllDD();
+}, { passive: true });
+
+window.addEventListener('resize', () => {
+  if (openDdIndex !== null) closeAllDD();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && openDdIndex !== null) closeAllDD();
+});
+
+$('gTable').addEventListener('input', e => {
+  const t = e.target;
+  const cur = getActiveDoc();
+  if (t.dataset.name !== undefined) {
+    cur.members[Number(t.dataset.name)].name = t.value;
+    markDirty();
+    renderPendingBar();
+    return;
+  }
+  if (t.dataset.pay) {
+    const [i, j] = t.dataset.pay.split(':').map(Number);
+    const v = sanitizeDecimal(t.value);
+    if (v !== t.value) t.value = v;
+    cur.members[i].pays[j] = v;
+    markDirty();
+    refreshRow(i);
+    refreshFoot();
+    return;
+  }
+  if (t.dataset.day !== undefined) {
+    const j = Number(t.dataset.day);
+    cur.days[j] = t.value;
+    markDirty();
+    render();
+  }
+});
+
+$('gTable').addEventListener('click', e => {
+  const badgeBtn = e.target.closest('[data-badge-day]');
+  if (badgeBtn) {
+    const j = Number(badgeBtn.dataset.badgeDay);
+    const inp = $('gTable').querySelector(`input[data-day="${j}"]`);
+    if (inp) {
+      if (typeof inp.showPicker === 'function') inp.showPicker();
+      else inp.click();
+    }
+    return;
+  }
+
+  const btn = e.target.closest('.rdd .dd-btn');
+  if (btn) {
+    e.stopPropagation();
+    const root = btn.closest('.rdd');
+    openRecvPortal(btn, Number(root.dataset.recvDd));
+    return;
+  }
+
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    const cur = getActiveDoc();
+    const i = Number(del.dataset.del);
+    const m = cur.members[i];
+    if (!m) return;
+    const hasAnyNum = m.pays.some(v => String(v || '').trim() !== '' && num(v) > 0);
+    if (!m.name.trim() && !hasAnyNum) {
+      if (!confirm('الصف ده فاضي بالكامل، عايز تشيله؟')) return;
+      cur.members.splice(i, 1);
+      markDirty();
+      render();
+      return;
+    }
+    if (!confirm(`متأكد إنك عايز تمسح أرقام الدفع بتاعة "${m.name || 'المشترك ده'}" فقط؟\nالاسم والصف هيفضلوا موجودين.`)) return;
+    m.pays = Array(N).fill('');
+    markDirty();
+    render();
+    const rowEl = $('gTable').querySelector(`tr[data-row="${i}"]`);
+    if (rowEl) rowEl.classList.add('row-cleared');
+    toast(`تم مسح أرقام ${m.name || 'الصف'}`, true);
+  }
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.rdd') && !e.target.closest('#rddPortal')) closeAllDD();
+});
+
+$('perAmt').addEventListener('input', e => {
+  const cur = getActiveDoc();
+  const v = sanitizeDecimal(e.target.value);
+  if (v !== e.target.value) e.target.value = v;
+  cur.perAmount = v;
+  markDirty();
+  render();
+  $('perAmt').focus();
+  const len = $('perAmt').value.length;
+  $('perAmt').setSelectionRange(len, len);
+});
+
+$('btnAddM').addEventListener('click', () => {
+  const cur = getActiveDoc();
+  cur.members.push({ name: '', pays: Array(N).fill(''), recv: 'لسه' });
+  markDirty();
+  render();
+  const last = cur.members.length - 1;
+  const inp = $('gTable').querySelector(`[data-name="${last}"]`);
+  if (inp) inp.focus();
+});
+
+$('btnSave').addEventListener('click', saveDoc);
+$('btnSaveTop').addEventListener('click', saveDoc);
+
+function findMainMemberMatch(pc) {
+  if (pc.turnMemberIdx >= 0 && doc.members[pc.turnMemberIdx] && (!pc.turnMemberName || doc.members[pc.turnMemberIdx].name === pc.turnMemberName)) {
+    return pc.turnMemberIdx;
+  }
+  if (pc.turnMemberName) {
+    return doc.members.findIndex(m => m.name === pc.turnMemberName);
+  }
+  return -1;
+}
+
+async function saveDoc() {
+  const btns = [$('btnSave'), $('btnSaveTop')];
+  btns.forEach(b => b.disabled = true);
+  try {
+    let centerTitle = 'تم حفظ جدول الجمعية';
+    let shouldSwap = false;
+
+    if (activePendingId) {
+      const pcIdx = (doc.pendingCycles || []).findIndex(x => x.id === activePendingId);
+      if (pcIdx !== -1) {
+        const pc = doc.pendingCycles[pcIdx];
+        if (allMembersPaid(pc)) {
+          const matchIdx = findMainMemberMatch(pc);
+          if (matchIdx !== -1) {
+            doc.members[matchIdx].recv = 'قبض';
+          }
+          doc.pendingCycles.splice(pcIdx, 1);
+          activePendingId = null;
+          shouldSwap = true;
+          centerTitle = `تم تقفيل دور "${pc.turnMemberName || 'السابق'}" → قبض`;
+        } else {
+          const unpaidCnt = pc.members.filter(m => !isDoneDoc(pc, m)).length;
+          centerTitle = `تم الحفظ (باقي ${unpaidCnt} مشتركين)`;
+        }
+      }
+    } else {
+      const lastDay = getCycleLastDate(doc);
+      const today = todayIso();
+      const hasTurn = findTurnMemberIdx(doc.members) !== -1;
+      if (hasTurn && targetOf(doc) > 0) {
+        if (allMembersPaid(doc) && (!lastDay || lastDay <= today)) {
+          const res = advanceMainCycle();
+          shouldSwap = true;
+          centerTitle = `تم تقفيل "${res.oldName}" → قبض وتحديث التواريخ`;
+        } else if (lastDay && lastDay < today) {
+          const res = advanceMainCycle();
+          shouldSwap = true;
+          centerTitle = `بدأ دور "${res.newName || 'جديد'}" مع إشعار للدور السابق`;
+        }
+      }
+    }
+
+    await call('saveGamiyaDoc', { data: JSON.stringify(doc) });
+    dirty = false;
+    render();
+    if (shouldSwap) swapAnimateTable();
+
+    $('gStatus').textContent = activePendingId
+      ? 'تم حفظ دفعات الدور القديم — كمّل الباقي عشان يتقفل تلقائي'
+      : 'اتحفظ الجدول بنجاح';
+    showSavedCenter(centerTitle);
+    btns.forEach(b => {
+      b.classList.add('saved');
+      b.textContent = '✅ تم الحفظ';
+    });
+    setTimeout(() => {
+      $('btnSave').classList.remove('saved');
+      $('btnSave').textContent = '💾 حفظ الجمعية';
+      $('btnSaveTop').classList.remove('saved');
+      $('btnSaveTop').textContent = '💾 حفظ';
+    }, 2000);
+  } catch (e) {
+    toast(e.message, false);
+  } finally {
+    btns.forEach(b => b.disabled = false);
+  }
+}
+
+document.querySelectorAll('.side a.nav-item').forEach(a => {
+  a.addEventListener('click', e => {
+    if (!dirty) return;
+    if (!confirm('فيه تعديلات في الجمعية مش متحفوظة.\nتحب تروح من غير ما تحفظ؟')) {
+      e.preventDefault();
+    } else {
+      dirty = false;
+    }
+  });
+});
+
+window.addEventListener('beforeunload', e => {
+  if (dirty) { e.preventDefault(); e.returnValue = ''; }
+});
+
+const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#f3f5f9"/><polygon points="0,0 108,0 0,68" fill="#0b1f5e"/><polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/><polygon points="200,200 92,200 200,132" fill="#0b1f5e"/><polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/><g transform="translate(0, 4)"><polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/><polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/><polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/><polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/><polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/><polygon points="147,50 167,44 167,62 147,68" fill="#081747"/><polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/><polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/><polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/><polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/><polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/><polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/><text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text><text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text><polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/></g></svg>`;
+
+const LIMITED_PAGES = ['profit.html', 'capital.html', 'car.html'];
+let isAdminUser = false;
+
+function updateUsersBadgeUI(count) {
+  const n = Number(count) || 0;
+  document.querySelectorAll('.side a.nav-item[href="users.html"]').forEach(a => {
+    let b = a.querySelector('.nav-badge');
+    if (n > 0) {
+      if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; a.appendChild(b); }
+      b.textContent = n;
+    } else if (b) { b.remove(); }
+  });
+  const mb = document.querySelector('.mob-menu-btn');
+  if (mb) {
+    let dot = mb.querySelector('.mob-badge-dot');
+    if (n > 0) {
+      if (!dot) { dot = document.createElement('span'); dot.className = 'mob-badge-dot'; mb.appendChild(dot); }
+      dot.textContent = n;
+    } else if (dot) { dot.remove(); }
+  }
+}
+
+async function refreshPendingBadge() {
+  if (!isAdminUser) return;
+  try {
+    const res = await call('getPendingUsersCount');
+    updateUsersBadgeUI(res && res.count);
+  } catch (e) {}
+}
+
+function initAuth() {
+  localStorage.removeItem('ektisah_user');
+  const raw = sessionStorage.getItem('ektisah_user');
+  if (raw) {
+    try {
+      const u = JSON.parse(raw);
+      isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      if (!(isAdminUser || u.access === 'all')) {
+        location.replace('profit.html');
+        return false;
+      }
+      const box = $('hdrActions');
+      const pill = document.createElement('div');
+      pill.className = 'user-pill';
+      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdminUser ? `<span class="admin-tag">Admin</span>` : '');
+      const out = document.createElement('button');
+      out.className = 'hbtn'; out.textContent = 'خروج';
+      out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
+      box.prepend(pill); box.appendChild(out);
+      if (isAdminUser) setTimeout(refreshPendingBadge, 50);
+      return true;
+    } catch (e) { sessionStorage.removeItem('ektisah_user'); }
+  }
+  let savedCreds = { username: '', password: '' };
+  try { const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}'); if (sc.username) savedCreds = sc; } catch (e) {}
+  const ov = document.createElement('div');
+  ov.id = 'authOverlay';
+  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><div id="loginStatusMsg" class="auth-status-msg"></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form><div id="fPendingBox" class="auth-pending-box" style="display:none"><div class="auth-pending-ico">⏳</div><h3>تم تعليق حسابك لحين موافقة الأدمن</h3><p>تم تسجيل طلب إنشاء الحساب بنجاح. أول ما الأدمن يوافق على حسابك هتقدر تسجل دخول على طول.</p><button type="button" class="btn full" id="bBackLogin">العودة لتسجيل الدخول</button></div></div>`;
+  document.body.appendChild(ov);
+  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fPendingBox').style.display = 'none'; $('loginStatusMsg').classList.remove('show'); $('fReg').style.display = 'block'; };
+  $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fPendingBox').style.display = 'none'; $('fLogin').style.display = 'block'; };
+  $('bBackLogin').onclick = () => {
+    $('fPendingBox').style.display = 'none'; $('fReg').style.display = 'none'; $('fLogin').style.display = 'block';
+    const msg = $('loginStatusMsg'); msg.textContent = '⏳ تم تعليق حسابك لحين موافقة الأدمن'; msg.classList.add('show');
+  };
+  $('fLogin').onsubmit = async e => {
+    e.preventDefault();
+    const username = $('lUser').value.trim(), password = $('lPass').value.trim();
+    const btn = $('bLogin'); btn.disabled = true; btn.textContent = 'جاري الدخول...';
+    try {
+      const user = await call('login', { username, password });
+      localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
+      sessionStorage.setItem('ektisah_user', JSON.stringify(user));
+      const isAdm = user.role === 'admin' || String(user.username).toLowerCase() === 'ibrahim';
+      if (!isAdm && user.access !== 'all') { location.replace('profit.html'); return; }
+      location.reload();
+    } catch (err) {
+      const msg = $('loginStatusMsg');
+      if (String(err.message || '').includes('تعليق') || String(err.message || '').includes('موافقة')) {
+        msg.textContent = '⏳ ' + err.message; msg.classList.add('show');
+      } else msg.classList.remove('show');
+      toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول';
+    }
+  };
+  $('fReg').onsubmit = async e => {
+    e.preventDefault();
+    const phone = $('rPhone').value.trim(), password = $('rPass').value.trim();
+    if (!/^01\d{9}$/.test(phone)) return toast('رقم الهاتف لازم يبدأ بـ 01 ويكون 11 رقم', false);
+    const btn = $('bReg'); btn.disabled = true;
+    try {
+      await call('register', { name: $('rName').value.trim(), phone, password });
+      localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
+      $('fReg').reset(); $('fReg').style.display = 'none'; $('fLogin').style.display = 'none';
+      $('loginStatusMsg').classList.remove('show'); $('fPendingBox').style.display = 'block';
+      $('lUser').value = phone; $('lPass').value = password;
+    } catch (err) { toast(err.message, false); } finally { btn.disabled = false; }
+  };
+  return false;
+}
+
+(async function init() {
+  const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const theme = dark ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', theme);
+  paintThemeBtn(theme);
+  if (!initAuth()) return;
+
+  try {
+    const d = await call('getGamiyaDoc');
+    doc = normDoc(d);
+    $('perAmt').value = doc.perAmount;
+    const lastDay = getCycleLastDate(doc);
+    const today = todayIso();
+    if (doc.members.length && findTurnMemberIdx(doc.members) !== -1 && targetOf(doc) > 0 && lastDay && lastDay < today) {
+      const res = advanceMainCycle();
+      try {
+        await call('saveGamiyaDoc', { data: JSON.stringify(doc) });
+        if (res.archivedPending) {
+          $('gStatus').textContent = `انتهت أيام "${res.oldName}" وتفتح الدور الجديد — افتح العلامة فوق الجدول لتقفيل القديم`;
+          toast(`انتهت أيام "${res.oldName}" ولسه في ناس مدفعتش — اضغط فوق الجدول لتقفيله`, false);
+        } else {
+          $('gStatus').textContent = `خلص دور "${res.oldName}" بالكامل → قبض وبدأ الدور الجديد`;
+          toast(`🎉 خلص دور "${res.oldName}" بالكامل واتعمله قبض وتم تحديث التواريخ!`, true);
+        }
+      } catch (saveErr) {
+        dirty = true;
+        toast('بدأ دور جديد تلقائياً بس فشل الحفظ: ' + saveErr.message, false);
+      }
+    } else {
+      $('gStatus').textContent = doc.members.length ? 'الجدول محمّل' : 'مفيش مشتركين لسه، ضيف أول واحد';
+    }
+  } catch (e) {
+    toast('تعذر تحميل الجمعية: ' + e.message, false);
+  }
+  render();
+})();
+</script>
+<script>
+(function setupMobileNav(){
+  const hdr = document.querySelector('header'), side = document.querySelector('.side');
+  if (!hdr || !side) return;
+  const h1 = hdr.querySelector('h1'), menuBtn = document.createElement('button');
+  menuBtn.type = 'button'; menuBtn.className = 'mob-menu-btn'; menuBtn.textContent = '☰';
+  if (h1) h1.prepend(menuBtn);
+  const sideTitle = side.querySelector('.side-title');
+  if (sideTitle && !sideTitle.querySelector('.side-close')) {
+    const closeBtn = document.createElement('button'); closeBtn.type = 'button'; closeBtn.className = 'side-close'; closeBtn.textContent = '✕';
+    closeBtn.onclick = closeNav; sideTitle.appendChild(closeBtn);
+  }
+  const backdrop = document.createElement('div'); backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
+  function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
+  function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
+  menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
+  backdrop.onclick = closeNav;
+  side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
+})();
+</script>
+</body>
+</html>
+
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
