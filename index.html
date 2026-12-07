@@ -1568,7 +1568,10 @@ function openRepExcelModal(i) {
       </div>
 
       <div class="xm-modal-foot">
-        <button type="button" class="btn" id="xmReupload" style="padding:10px 14px">📤 ${meta ? 'رفع شيت جديد' : 'Upload Excel'}</button>
+        <div class="xm-foot-acts">
+          <button type="button" class="btn" id="xmReupload" style="padding:10px 14px">📤 ${meta ? 'رفع شيت جديد' : 'Upload Excel'}</button>
+          <button type="button" class="btn xm-dl-btn" id="xmDownloadImg" style="padding:10px 16px">🖼️ تنزيل صورة التفاصيل</button>
+        </div>
         <button type="button" class="btn ghost" id="xmCloseBtn" style="padding:10px 18px">إغلاق</button>
       </div>
     </div>`;
@@ -1578,6 +1581,7 @@ function openRepExcelModal(i) {
   ov.querySelector('#xmCloseX').onclick = closeExcelModal;
   ov.querySelector('#xmCloseBtn').onclick = closeExcelModal;
   ov.querySelector('#xmReupload').onclick = () => { closeExcelModal(); triggerRepExcelUpload(i); };
+  ov.querySelector('#xmDownloadImg').onclick = () => downloadRepSummaryImage(i, ov.querySelector('#xmDownloadImg'));
   const stFilters = ov.querySelector('#xmStatusFilters');
   const shipsBody = ov.querySelector('#xmShipsBody');
   if (stFilters && shipsBody) {
@@ -1587,6 +1591,380 @@ function openRepExcelModal(i) {
       stFilters.querySelectorAll('.xm-st-pill').forEach(p => p.classList.toggle('on', p === pill));
       shipsBody.innerHTML = renderShipsRows(pill.dataset.stFilter || '');
     });
+  }
+}
+
+async function downloadRepSummaryImage(i, btn) {
+  const r = reps[i];
+  if (!r) return;
+  const origTxt = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري التجهيز...'; }
+  try {
+    if (document.fonts && document.fonts.ready) {
+      await Promise.race([document.fonts.ready, new Promise(res => setTimeout(res, 1200))]);
+    }
+    const repName = r.name;
+    const s = state[repName] || BLANK();
+    const c = calcOf(repName);
+    const meta = getRepExcel(repName);
+    const enteredTotal = Number(s.total) || 0;
+    const paid = (Number(s.cash) || 0) + (Number(s.insta) || 0) + (Number(s.voda) || 0);
+
+    const sheetByKey = {};
+    const unmatched = [];
+    if (meta && Array.isArray(meta.senderStats)) {
+      meta.senderStats.forEach(st => {
+        const k = st.matchedKey || matchCompanyKey(st.sender);
+        const cnt = Number(st.countAll) || 0;
+        if (k) sheetByKey[k] = (sheetByKey[k] || 0) + cnt;
+        else unmatched.push({ name: st.sender, cnt });
+      });
+    }
+    const coRows = CO.map(k => {
+      const zi = Number(s['zi_' + k]) || 0;
+      const zo = OUT_CO.includes(k) ? (Number(s['zo_' + k]) || 0) : 0;
+      const shCnt = meta ? (sheetByKey[k] || 0) : null;
+      const tot = zi + zo;
+      return { name: CN[k] || k, shCnt, zi, zo, tot, comm: tot * r.rate };
+    }).filter(x => x.tot > 0 || (x.shCnt && x.shCnt > 0));
+    unmatched.forEach(u => coRows.push({ name: u.name + ' (غير مضافة)', shCnt: u.cnt, zi: 0, zo: 0, tot: 0, comm: 0 }));
+
+    let totSh = 0, totIn = 0, totOut = 0;
+    coRows.forEach(x => { if (x.shCnt) totSh += x.shCnt; totIn += x.zi; totOut += x.zo; });
+
+    const ships = (meta && Array.isArray(meta.shipments)) ? meta.shipments : [];
+    const statuses = (meta && Array.isArray(meta.statuses)) ? meta.statuses : [];
+    const FONT_FAM = "'Cairo', Tahoma, Arial, sans-serif";
+
+    // حساب الارتفاع الكلي للصورة بدقة
+    const W = 1080, PAD = 28, CW = W - PAD * 2;
+    const HDR_H = 112;
+    const KPI_H = 176; // صفين × 3 بطاقات
+    const CO_HDR_H = 42, CO_TH_H = 38, CO_ROW_H = 38;
+    const coBodyCount = Math.max(1, coRows.length);
+    const CO_SEC_H = CO_HDR_H + CO_TH_H + coBodyCount * CO_ROW_H + CO_ROW_H + 14;
+    const PAY_SEC_H = 108;
+
+    const stLinesCount = statuses.length ? Math.max(1, Math.ceil(statuses.length / 3)) : 0;
+    const SHIPS_HDR_H = 44 + (stLinesCount ? stLinesCount * 36 + 10 : 0);
+    const SHIP_TH_H = 38, SHIP_ROW_H = 44;
+    const shipBodyCount = ships.length ? ships.length : 1;
+    const SHIPS_SEC_H = ships.length || meta
+      ? (SHIPS_HDR_H + SHIP_TH_H + shipBodyCount * SHIP_ROW_H + (ships.length ? SHIP_ROW_H : 0) + 16)
+      : 72;
+    const FOOT_H = 46;
+
+    const TOTAL_H = HDR_H + 18 + KPI_H + 16 + CO_SEC_H + 14 + PAY_SEC_H + 18 + SHIPS_SEC_H + 14 + FOOT_H;
+    let SCALE = 2;
+    if (TOTAL_H * SCALE > 15000) SCALE = Math.max(1, Math.floor((15000 / TOTAL_H) * 10) / 10);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(W * SCALE);
+    canvas.height = Math.round(TOTAL_H * SCALE);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(SCALE, SCALE);
+
+    function rrect(x, y, w, h, rad) {
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(x, y, w, h, rad);
+      } else {
+        const rd = Math.min(rad, w / 2, h / 2);
+        ctx.moveTo(x + rd, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rd);
+        ctx.arcTo(x + w, y + h, x, y + h, rd);
+        ctx.arcTo(x, y + h, x, y, rd);
+        ctx.arcTo(x, y, x + w, y, rd);
+        ctx.closePath();
+      }
+    }
+    function fitTxt(txt, maxW) {
+      const str = String(txt == null ? '' : txt);
+      if (ctx.measureText(str).width <= maxW) return str;
+      let out = str;
+      while (out.length > 1 && ctx.measureText(out + '…').width > maxW) out = out.slice(0, -1);
+      return out + '…';
+    }
+    function drawCell(txt, x, y, w, h, { align = 'center', dir = 'rtl', font = `700 13.5px ${FONT_FAM}`, color = '#142347' } = {}) {
+      ctx.save();
+      ctx.font = font;
+      ctx.fillStyle = color;
+      ctx.direction = dir;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = align;
+      const safeTxt = fitTxt(txt, Math.max(20, w - 14));
+      const tx = align === 'right' ? x + w - 10 : align === 'left' ? x + 10 : x + w / 2;
+      ctx.fillText(safeTxt, tx, y + h / 2 + 1);
+      ctx.restore();
+    }
+
+    // خلفية عامة
+    ctx.fillStyle = '#eceff5';
+    ctx.fillRect(0, 0, W, TOTAL_H);
+
+    // الهيدر العلوي
+    const hg = ctx.createLinearGradient(0, 0, W, HDR_H);
+    hg.addColorStop(0, '#0b1736');
+    hg.addColorStop(1, '#1d356b');
+    ctx.fillStyle = hg;
+    ctx.fillRect(0, 0, W, HDR_H);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(0, HDR_H - 4, W, 4);
+
+    drawCell('اكتساح اكسبريس  —  كشف حساب وتفاصيل الشحنات', PAD + CW * 0.30, 14, CW * 0.70, 34, {
+      align: 'right', dir: 'rtl', font: `900 22px ${FONT_FAM}`, color: '#ffffff'
+    });
+    const repSub = `المندوب: ${repName}  (${c.isWeekly ? 'أسبوعي' : 'يومي'})   •   📅 ${dmy(currentDate)}   •   عمولة الشحنة: ${r.rate}`;
+    drawCell(repSub, PAD + CW * 0.30, 54, CW * 0.70, 34, {
+      align: 'right', dir: 'rtl', font: `700 14.5px ${FONT_FAM}`, color: '#fde68a'
+    });
+    drawCell('EKTISAH EXPRESS', PAD, 16, CW * 0.28, 30, {
+      align: 'left', dir: 'ltr', font: `900 14px ${FONT_FAM}`, color: '#facc15'
+    });
+    if (meta && meta.fileName) {
+      drawCell(meta.fileName, PAD, 54, CW * 0.28, 30, {
+        align: 'left', dir: 'rtl', font: `700 12px ${FONT_FAM}`, color: '#cbd5e1'
+      });
+    }
+
+    // 1) بطاقات الملخص العلوية (فوق: تفاصيل حسابه وعمولته)
+    let curY = HDR_H + 18;
+    const kpiData = [
+      { t: 'الإجمالي', v: fmt(enteredTotal), sub: meta ? (Math.abs(enteredTotal - meta.sheetTotal) < 0.01 ? 'مطابق للشيت' : 'الشيت: ' + fmt(meta.sheetTotal)) : 'من الحسابات', bg: '#f8f9fc', bd: '#dce3f0', vc: '#142347' },
+      { t: 'عدد الشحنات', v: String(c.count), sub: `داخل: ${totIn}  •  خارج: ${totOut}` + (meta && meta.noCommCount ? `  • بدون عمولة: ${meta.noCommCount}` : ''), bg: '#f8f9fc', bd: '#dce3f0', vc: '#142347' },
+      { t: c.isWeekly ? 'العمولة (أسبوعي)' : 'عمولة المندوب', v: fmt(c.commission), sub: `${c.count} × ${r.rate}`, bg: '#f8f9fc', bd: '#dce3f0', vc: '#1d4ed8' },
+      { t: c.isWeekly ? 'المطلوب (قبل العمولة)' : 'الصافي المطلوب', v: fmt(c.net), sub: c.isWeekly ? 'أسبوعي' : `${fmt(enteredTotal)} - ${fmt(c.commission)}`, bg: '#f8f9fc', bd: '#dce3f0', vc: '#142347' },
+      { t: 'إجمالي المدفوع', v: fmt(paid), sub: `كاش ${fmt(s.cash)} • انستا ${fmt(s.insta)} • فودافون ${fmt(s.voda)}`, bg: '#f8f9fc', bd: '#dce3f0', vc: '#142347' },
+      { t: 'الباقي', v: fmt(c.rem), sub: c.rem === 0 ? 'الحساب مقفول ✓' : c.rem > 0 ? 'لسه عليه' : 'زيادة عند المندوب', bg: c.rem === 0 ? '#ecfdf5' : c.rem < 0 ? '#fef2f2' : '#fffbeb', bd: c.rem === 0 ? '#86efac' : c.rem < 0 ? '#fca5a5' : '#fcd34d', vc: c.rem === 0 ? '#15803d' : c.rem < 0 ? '#b91c1c' : '#b45309' }
+    ];
+    const kpiGap = 12, kpiW = (CW - kpiGap * 2) / 3, kpiH = 82;
+    kpiData.forEach((k, idx) => {
+      const col = idx % 3;
+      const row = Math.floor(idx / 3);
+      // RTL: أول عنصر يبدأ من اليمين
+      const x = PAD + (2 - col) * (kpiW + kpiGap);
+      const y = curY + row * (kpiH + 12);
+      rrect(x, y, kpiW, kpiH, 14);
+      ctx.fillStyle = k.bg;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = k.bd;
+      ctx.stroke();
+
+      drawCell(k.t, x, y + 6, kpiW, 22, { align: 'right', font: `800 13px ${FONT_FAM}`, color: '#5a6987' });
+      drawCell(k.v, x, y + 26, kpiW, 30, { align: 'right', dir: 'ltr', font: `900 22px Consolas, Tahoma, sans-serif`, color: k.vc });
+      drawCell(k.sub, x, y + 56, kpiW, 20, { align: 'right', font: `700 11.5px ${FONT_FAM}`, color: '#64748b' });
+    });
+
+    // 2) جدول الشركات والعمولات
+    curY += KPI_H + 16;
+    rrect(PAD, curY, CW, CO_SEC_H, 16);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#dce3f0';
+    ctx.stroke();
+
+    drawCell('🏢 تفاصيل الشركات والعمولات', PAD + 14, curY + 6, CW - 28, 30, {
+      align: 'right', font: `900 15.5px ${FONT_FAM}`, color: '#142347'
+    });
+    const coCols = meta
+      ? [
+          { t: 'الشركة', w: 254, al: 'right', key: 'name' },
+          { t: 'في الشيت', w: 130, al: 'center', key: 'shCnt' },
+          { t: 'داخل الزون', w: 140, al: 'center', key: 'zi' },
+          { t: 'خارج الزون', w: 140, al: 'center', key: 'zo' },
+          { t: 'الإجمالي', w: 160, al: 'center', key: 'tot' },
+          { t: 'عمولة المندوب', w: 200, al: 'center', key: 'comm' }
+        ]
+      : [
+          { t: 'الشركة', w: 344, al: 'right', key: 'name' },
+          { t: 'داخل الزون', w: 160, al: 'center', key: 'zi' },
+          { t: 'خارج الزون', w: 160, al: 'center', key: 'zo' },
+          { t: 'الإجمالي', w: 160, al: 'center', key: 'tot' },
+          { t: 'عمولة المندوب', w: 200, al: 'center', key: 'comm' }
+        ];
+
+    function drawTableHeader(cols, startX, y, h) {
+      ctx.fillStyle = '#142347';
+      ctx.fillRect(startX, y, CW, h);
+      let rx = startX + CW;
+      cols.forEach(col => {
+        rx -= col.w;
+        col.x = rx;
+        drawCell(col.t, col.x, y, col.w, h, { align: col.al === 'right' ? 'right' : 'center', font: `800 13px ${FONT_FAM}`, color: '#fde68a' });
+      });
+    }
+
+    let ty = curY + CO_HDR_H;
+    drawTableHeader(coCols, PAD, ty, CO_TH_H);
+    ty += CO_TH_H;
+
+    if (!coRows.length) {
+      drawCell('مفيش شحنات متسجلة للشركات', PAD, ty, CW, CO_ROW_H, { align: 'center', font: `700 13.5px ${FONT_FAM}`, color: '#64748b' });
+      ty += CO_ROW_H;
+    } else {
+      coRows.forEach((rw, ix) => {
+        if (ix % 2 === 1) { ctx.fillStyle = '#f8fafc'; ctx.fillRect(PAD, ty, CW, CO_ROW_H); }
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(PAD, ty); ctx.lineTo(PAD + CW, ty); ctx.stroke();
+        coCols.forEach(col => {
+          const val = col.key === 'comm' ? fmt(rw.comm) : String(rw[col.key] ?? 0);
+          drawCell(val, col.x, ty, col.w, CO_ROW_H, {
+            align: col.al, dir: col.key === 'name' ? 'rtl' : 'ltr',
+            font: `800 13.5px ${FONT_FAM}`, color: col.key === 'tot' ? '#15803d' : '#142347'
+          });
+        });
+        ty += CO_ROW_H;
+      });
+    }
+    ctx.fillStyle = '#eef2f8';
+    ctx.fillRect(PAD, ty, CW, CO_ROW_H);
+    ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.moveTo(PAD, ty); ctx.lineTo(PAD + CW, ty); ctx.stroke();
+    coCols.forEach(col => {
+      const val = col.key === 'name' ? 'الإجمالي'
+        : col.key === 'shCnt' ? String(totSh)
+        : col.key === 'zi' ? String(totIn)
+        : col.key === 'zo' ? String(totOut)
+        : col.key === 'tot' ? String(c.count)
+        : fmt(c.commission);
+      drawCell(val, col.x, ty, col.w, CO_ROW_H, {
+        align: col.al, dir: col.key === 'name' ? 'rtl' : 'ltr', font: `900 14px ${FONT_FAM}`, color: '#142347'
+      });
+    });
+
+    // 3) شريط تفاصيل التحصيل
+    curY += CO_SEC_H + 14;
+    rrect(PAD, curY, CW, PAY_SEC_H, 16);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.strokeStyle = '#dce3f0'; ctx.lineWidth = 1.5; ctx.stroke();
+    drawCell('💳 تفاصيل التحصيل', PAD + 14, curY + 6, CW - 28, 28, { align: 'right', font: `900 15px ${FONT_FAM}`, color: '#142347' });
+    const payBoxes = [
+      { t: 'المتحصل كاش', v: fmt(s.cash), sub: '' },
+      { t: 'انستاباي', v: fmt(s.insta), sub: s.instaRecv || '' },
+      { t: 'فودافون كاش', v: fmt(s.voda), sub: s.vodaRecv || '' },
+      { t: 'إجمالي المدفوع', v: fmt(paid), sub: '' }
+    ];
+    const pbGap = 10, pbW = (CW - 28 - pbGap * 3) / 4;
+    payBoxes.forEach((pb, ix) => {
+      const px = PAD + 14 + (3 - ix) * (pbW + pbGap);
+      const py = curY + 38;
+      rrect(px, py, pbW, 58, 11);
+      ctx.fillStyle = ix === 3 ? '#eff6ff' : '#f8fafc'; ctx.fill();
+      ctx.strokeStyle = ix === 3 ? '#bfdbfe' : '#e2e8f0'; ctx.stroke();
+      drawCell(pb.t, px, py + 4, pbW, 18, { align: 'center', font: `800 12px ${FONT_FAM}`, color: '#5a6987' });
+      drawCell(pb.v + (pb.sub ? ' — ' + pb.sub : ''), px, py + 24, pbW, 28, { align: 'center', font: `800 14px ${FONT_FAM}`, color: '#142347' });
+    });
+
+    // 4) القسم السفلي: تفاصيل الشحنات بتاعت المندوب
+    curY += PAY_SEC_H + 18;
+    rrect(PAD, curY, CW, SHIPS_SEC_H, 16);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.strokeStyle = '#dce3f0'; ctx.lineWidth = 1.5; ctx.stroke();
+
+    if (!meta && !ships.length) {
+      drawCell('📦 تفاصيل الشحنات: لم يتم رفع شيت إكسيل لهذا المندوب في يوم ' + dmy(currentDate), PAD + 14, curY + 18, CW - 28, 36, {
+        align: 'right', font: `800 14px ${FONT_FAM}`, color: '#64748b'
+      });
+    } else {
+      const shTitle = `📦 تفاصيل شحنات المندوب (${ships.length} شحنة — ${dmy(meta.filterDate || currentDate)})`;
+      drawCell(shTitle, PAD + 14, curY + 8, CW - 28, 30, { align: 'right', font: `900 15.5px ${FONT_FAM}`, color: '#142347' });
+
+      let sy = curY + 42;
+      if (statuses.length) {
+        const pillGap = 8, pillW = (CW - 28 - pillGap * 2) / 3;
+        statuses.forEach((st, ix) => {
+          const col = ix % 3, row = Math.floor(ix / 3);
+          const px = PAD + 14 + (2 - col) * (pillW + pillGap);
+          const py = sy + row * 36;
+          rrect(px, py, pillW, 30, 999);
+          ctx.fillStyle = '#f1f5f9'; ctx.fill();
+          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.stroke();
+          drawCell(`${st.name}: ${st.count}  (${fmt(st.codSum)})`, px, py, pillW, 30, {
+            align: 'center', font: `800 12px ${FONT_FAM}`, color: '#1e293b'
+          });
+        });
+        sy += stLinesCount * 36 + 10;
+      }
+
+      const shipCols = [
+        { t: '#', w: 48, al: 'center' },
+        { t: 'الوقت', w: 96, al: 'center' },
+        { t: 'البوليصة', w: 154, al: 'center' },
+        { t: 'الشركة', w: 120, al: 'center' },
+        { t: 'العميل والمنطقة', w: 314, al: 'right' },
+        { t: 'الحالة', w: 184, al: 'center' },
+        { t: 'التحصيل', w: 108, al: 'center' }
+      ];
+      drawTableHeader(shipCols, PAD, sy, SHIP_TH_H);
+      sy += SHIP_TH_H;
+
+      let totShipsCod = 0;
+      if (!ships.length) {
+        drawCell('لا توجد تفاصيل صفوف محفوظة — أعد رفع شيت الإكسيل', PAD, sy, CW, SHIP_ROW_H, { align: 'center', font: `700 13px ${FONT_FAM}`, color: '#64748b' });
+        sy += SHIP_ROW_H;
+      } else {
+        ships.forEach((sh, ix) => {
+          totShipsCod += Number(sh.cod) || 0;
+          if (ix % 2 === 1) { ctx.fillStyle = '#f8fafc'; ctx.fillRect(PAD, sy, CW, SHIP_ROW_H); }
+          ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(PAD, sy); ctx.lineTo(PAD + CW, sy); ctx.stroke();
+
+          drawCell(String(ix + 1), shipCols[0].x, sy, shipCols[0].w, SHIP_ROW_H, { align: 'center', dir: 'ltr', font: `800 12.5px ${FONT_FAM}`, color: '#64748b' });
+          drawCell(sh.t || '-', shipCols[1].x, sy, shipCols[1].w, SHIP_ROW_H, { align: 'center', dir: 'ltr', font: `700 12px ${FONT_FAM}`, color: '#475569' });
+          drawCell(sh.a || '-', shipCols[2].x, sy, shipCols[2].w, SHIP_ROW_H, { align: 'center', dir: 'ltr', font: `700 12px Consolas, Tahoma, sans-serif`, color: '#1e293b' });
+          drawCell(sh.s || '-', shipCols[3].x, sy, shipCols[3].w, SHIP_ROW_H, { align: 'center', font: `800 12.5px ${FONT_FAM}`, color: '#142347' });
+
+          const custLine = [sh.c, sh.r, sh.p].filter(Boolean).join(' • ') || '-';
+          drawCell(custLine, shipCols[4].x, sy, shipCols[4].w, SHIP_ROW_H, { align: 'right', font: `700 12.5px ${FONT_FAM}`, color: '#1e293b' });
+          const stTxt = sh.st + (sh.hc === 0 ? ' (بدون عمولة)' : '');
+          drawCell(stTxt, shipCols[5].x, sy, shipCols[5].w, SHIP_ROW_H, {
+            align: 'center', font: `800 12px ${FONT_FAM}`, color: sh.hc === 0 ? '#b91c1c' : '#0f766e'
+          });
+          drawCell(fmt(sh.cod), shipCols[6].x, sy, shipCols[6].w, SHIP_ROW_H, {
+            align: 'center', dir: 'ltr', font: `900 13px Consolas, Tahoma, sans-serif`, color: '#142347'
+          });
+          sy += SHIP_ROW_H;
+        });
+
+        ctx.fillStyle = '#eef2f8';
+        ctx.fillRect(PAD, sy, CW, SHIP_ROW_H);
+        ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.moveTo(PAD, sy); ctx.lineTo(PAD + CW, sy); ctx.stroke();
+        drawCell(`إجمالي الشحنات: ${ships.length}`, PAD + shipCols[6].w, sy, CW - shipCols[6].w - 14, SHIP_ROW_H, {
+          align: 'right', font: `900 14px ${FONT_FAM}`, color: '#142347'
+        });
+        drawCell(fmt(totShipsCod), shipCols[6].x, sy, shipCols[6].w, SHIP_ROW_H, {
+          align: 'center', dir: 'ltr', font: `900 14.5px Consolas, Tahoma, sans-serif`, color: '#15803d'
+        });
+      }
+    }
+
+    // الفوتر
+    drawCell(`تم استخراج الكشف من اكتساح اكسبريس  •  ${new Date().toLocaleString('en-GB')}`, PAD, TOTAL_H - FOOT_H + 6, CW, 30, {
+      align: 'center', font: `700 12px ${FONT_FAM}`, color: '#64748b'
+    });
+
+    const safeName = repName.replace(/[\\/:*?"<>|]/g, '_');
+    const fileName = `كشف_${safeName}_${currentDate || 'sheet'}.png`;
+    await new Promise((resolve, reject) => {
+      canvas.toBlob(blob => {
+        if (!blob) return reject(new Error('تعذر إنشاء الصورة'));
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        resolve();
+      }, 'image/png');
+    });
+    toast('تم تنزيل صورة كشف الحساب والتفاصيل ✓', true);
+  } catch (err) {
+    toast('تعذر إنشاء الصورة: ' + (err && err.message ? err.message : String(err)), false);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = origTxt; }
   }
 }
 document.addEventListener('keydown', e => {
