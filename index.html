@@ -28,7 +28,7 @@
   <aside class="side">
     <div class="side-title">القايمة</div>
     <a class="nav-item on" href="index.html"><span class="ni">📊</span> حسابات المناديب</a>
-    <a class="nav-item" href="manage.html"><span class="ni">👥</span> المناديب</a>
+    <a class="nav-item" href="manage.html"><span class="ni">👥</span><span>المناديب&amp;الشركات</span></a>
     <a class="nav-item" href="transfers.html"><span class="ni">💸</span> التحويلات</a>
     <a class="nav-item" href="profit.html"><span class="ni">📈</span> أرباح الشركة</a>
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span> حساب الأسبوعي</a>
@@ -56,6 +56,7 @@
     </div>
 
     <div id="list"></div>
+    <input type="file" id="repExcelInput" accept=".xlsx,.xls,.csv,.tsv,.txt" style="display:none">
 
     <div class="savebar">
       <button id="btnSave" onclick="saveDay()">💾 حفظ اليوم</button>
@@ -73,12 +74,21 @@ document.addEventListener('keydown', e => {
   if (e.target && e.target.type === 'number' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault();
 });
 
-let CO = [], OUT_CO = [], CN = {};
+let CO = [], OUT_CO = [], CN = {}, CO_PRICES = { inZone: {}, outZone: {} };
 let reps = [], recvList = [], state = {}, openSet = new Set();
+let selCoByRep = {};
+let excelMap = {};
+const EXCEL_LS_KEY = 'ektisah_excel_v1';
+let pendingUploadRepIdx = -1;
 let currentDate = '', dirty = false, savedDaysList = [];
 let dismissedAlerts = { empty: false, unsettled: false };
 let lastAlertSig = '';
 const $ = id => document.getElementById(id);
+
+try { excelMap = JSON.parse(localStorage.getItem(EXCEL_LS_KEY) || '{}') || {}; } catch (e) { excelMap = {}; }
+function saveExcelLS() { try { localStorage.setItem(EXCEL_LS_KEY, JSON.stringify(excelMap)); } catch (e) {} }
+function excelKey(repName) { return (currentDate || '') + '::' + String(repName || ''); }
+function getRepExcel(repName) { return excelMap[excelKey(repName)] || null; }
 
 const BLANK = () => {
   const b = { total:'', cash:'', insta:'', instaRecv:'', voda:'', vodaRecv:'' };
@@ -89,7 +99,7 @@ const BLANK = () => {
 function repOf(n) { return reps.find(x => x.name === n) || { name: n, rate: 27, payType: 'daily' }; }
 function rateOf(n) { return repOf(n).rate; }
 function ensureState() { reps.forEach(r => { if (!state[r.name]) state[r.name] = BLANK(); }); }
-function resetState() { state = {}; ensureState(); }
+function resetState() { state = {}; selCoByRep = {}; ensureState(); }
 
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
@@ -358,6 +368,38 @@ function setDdValue(id, v) {
   root.classList.toggle('empty', !item);
   items.forEach(x => x.classList.toggle('sel', x === item));
 }
+function activeCoFor(repName) {
+  const saved = selCoByRep[repName];
+  if (saved && CO.includes(saved)) return saved;
+  const s = state[repName] || {};
+  const withData = CO.find(k => (Number(s['zi_' + k]) || 0) > 0 || (Number(s['zo_' + k]) || 0) > 0);
+  const pick = withData || CO[0] || '';
+  if (pick) selCoByRep[repName] = pick;
+  return pick;
+}
+function coItemBadge(s, k) {
+  const zi = Number(s['zi_' + k]) || 0;
+  const zo = OUT_CO.includes(k) ? (Number(s['zo_' + k]) || 0) : 0;
+  if (!zi && !zo) return '';
+  const parts = [];
+  if (zi) parts.push(zi + ' داخل');
+  if (zo) parts.push(zo + ' خارج');
+  return parts.join(' • ');
+}
+function coDdHTML(i, repName, selKey) {
+  const s = state[repName] || {};
+  const curName = selKey && CN[selKey] ? CN[selKey] : '-- اختر الشركة --';
+  const items = CO.map((k, idx) => {
+    const sub = coItemBadge(s, k);
+    return `<div class="dd-item${k === selKey ? ' sel' : ''}" data-v="${esc(k)}" style="--k:${idx}">
+      <span class="dd-t">${esc(CN[k] || k)}</span>
+      ${sub ? `<span class="badge">${esc(sub)}</span>` : ''}
+    </div>`;
+  }).join('');
+  return `<div class="dd${selKey ? '' : ' empty'}" data-co-rep="${i}" data-value="${esc(selKey)}">
+    <button type="button" class="dd-btn"><span class="dd-label">${esc(curName)}</span><span class="dd-chev">▾</span></button>
+    <div class="dd-menu">${items}</div></div>`;
+}
 function pickDd(item) {
   const root = item.closest('.dd');
   const v = item.dataset.v;
@@ -366,7 +408,9 @@ function pickDd(item) {
   root.classList.toggle('empty', v === '');
   root.querySelectorAll('.dd-item').forEach(x => x.classList.toggle('sel', x === item && v !== ''));
   root.classList.remove('open');
-  if (root.dataset.key) {
+  if (root.dataset.coRep !== undefined) {
+    selectRepCompany(Number(root.dataset.coRep), v);
+  } else if (root.dataset.key) {
     const i = Number(root.dataset.i);
     state[reps[i].name][root.dataset.key] = v;
     dirty = true;
@@ -409,11 +453,69 @@ function calcOf(name) {
   return { count, commission, net, rem: net - paid, isWeekly };
 }
 function remCls(v) { return v < 0 ? ' neg' : v === 0 ? ' zero' : ''; }
-function zoneInputs(i, prefix) {
-  const s = state[reps[i].name];
-  const keys = prefix === 'zi' ? CO : OUT_CO;
-  return keys.map(k => `<div><label>${esc(CN[k])}</label>
-    <input type="number" inputmode="numeric" min="0" placeholder="0" data-i="${i}" data-key="${prefix}_${k}" value="${sv(s[prefix + '_' + k])}"></div>`).join('');
+function zoneNoteText(repName, k) {
+  if (!k) return '';
+  const parts = [];
+  const inP = Number(CO_PRICES.inZone && CO_PRICES.inZone[k]) || 0;
+  const outAllowed = OUT_CO.includes(k);
+  const outP = Number(CO_PRICES.outZone && CO_PRICES.outZone[k]) || 0;
+  parts.push('داخل: ' + fmt(inP));
+  parts.push(outAllowed ? ('خارج: ' + fmt(outP)) : 'خارج: داخل الزون فقط');
+  return parts.join(' | ');
+}
+function coChipsHTML(i, repName, selKey) {
+  const s = state[repName] || {};
+  return CO.map(k => {
+    const zi = Number(s['zi_' + k]) || 0;
+    const zo = OUT_CO.includes(k) ? (Number(s['zo_' + k]) || 0) : 0;
+    if (!zi && !zo) return '';
+    const detail = [zi ? zi + ' داخل' : '', zo ? zo + ' خارج' : ''].filter(Boolean).join(' + ');
+    return `<button type="button" class="co-chip${k === selKey ? ' on' : ''}" data-co-chip="${i}" data-co-k="${esc(k)}">${esc(CN[k] || k)}: <b>${esc(detail)}</b></button>`;
+  }).join('');
+}
+function selectRepCompany(i, k) {
+  const r = reps[i];
+  if (!r || !k || !CO.includes(k)) return;
+  selCoByRep[r.name] = k;
+  const s = state[r.name] || {};
+  const ziEl = $('zi-inp-' + i);
+  const zoEl = $('zo-inp-' + i);
+  const noteEl = $('co-sum-note-' + i);
+  const chipsEl = $('co-chips-' + i);
+  const ddRoot = listEl.querySelector(`.dd[data-co-rep="${i}"]`);
+  const outAllowed = OUT_CO.includes(k);
+  if (ziEl) ziEl.value = sv(s['zi_' + k]);
+  if (zoEl) {
+    zoEl.disabled = !outAllowed;
+    zoEl.placeholder = outAllowed ? '0' : 'داخل فقط';
+    zoEl.value = outAllowed ? sv(s['zo_' + k]) : '';
+  }
+  if (noteEl) noteEl.textContent = zoneNoteText(r.name, k);
+  if (chipsEl) chipsEl.innerHTML = coChipsHTML(i, r.name, k);
+  if (ddRoot) {
+    ddRoot.dataset.value = k;
+    ddRoot.classList.remove('empty');
+    ddRoot.querySelector('.dd-label').textContent = CN[k] || k;
+    ddRoot.querySelectorAll('.dd-item').forEach(it => it.classList.toggle('sel', it.dataset.v === k));
+  }
+}
+function refreshCoDropdownBadges(i) {
+  const r = reps[i];
+  if (!r) return;
+  const s = state[r.name] || {};
+  const ddRoot = listEl.querySelector(`.dd[data-co-rep="${i}"]`);
+  if (!ddRoot) return;
+  ddRoot.querySelectorAll('.dd-item').forEach(it => {
+    const k = it.dataset.v;
+    const sub = coItemBadge(s, k);
+    let badge = it.querySelector('.badge');
+    if (sub) {
+      if (!badge) { badge = document.createElement('span'); badge.className = 'badge'; it.appendChild(badge); }
+      badge.textContent = sub;
+    } else if (badge) {
+      badge.remove();
+    }
+  });
 }
 function netLabelText(c) {
   return c.isWeekly ? 'الإجمالي قبل خصم العمولة' : 'الإجمالي بعد خصم العمولة';
@@ -423,15 +525,22 @@ function render() {
   $('list').innerHTML = reps.map((r, i) => {
     const s = state[r.name];
     const c = calcOf(r.name);
+    const curCo = activeCoFor(r.name);
+    const outAllowed = OUT_CO.includes(curCo);
+    const hasEx = !!getRepExcel(r.name);
     const wTag = c.isWeekly ? `<span class="badge" style="background:rgba(217,119,6,.16);color:#b45309">أسبوعي</span>` : '';
     return `
     <div class="card rep-card${openSet.has(i) ? ' open' : ''}" data-rep-idx="${i}">
       <div class="head">
-        <button class="rep-head" data-toggle="${i}">
-          <span><span class="arrow">‹</span> <span class="rep-name">${esc(r.name)}</span>${wTag}</span>
-          <span class="rate">عمولة الشحنة: ${r.rate}</span>
+        <button type="button" class="rep-head" data-toggle="${i}">
+          <span class="rep-title-wrap"><span class="arrow">‹</span> <span class="rep-name">${esc(r.name)}</span>${wTag}</span>
         </button>
-        <button class="del" data-clear="${i}" title="مسح بيانات المندوب">🗑️</button>
+        <div class="rep-excel-actions">
+          <button type="button" class="xbtn up" data-upload-excel="${i}" title="رفع شيت إكسيل للمندوب">📤 Upload Excel</button>
+          <button type="button" class="xbtn view${hasEx ? ' has-data' : ''}" data-view-excel="${i}" title="عرض ملخص الشيت والحساب">📊 View Excel</button>
+        </div>
+        <span class="rate" data-toggle="${i}">عمولة الشحنة: ${r.rate}</span>
+        <button type="button" class="del" data-clear="${i}" title="مسح بيانات المندوب">🗑️</button>
       </div>
       <div class="panel">
         <div class="grid">
@@ -440,8 +549,27 @@ function render() {
           <div><label>${c.isWeekly ? 'العمولة (أسبوعي)' : 'العمولة'}</label><input type="text" id="comm-${i}" readonly value="${fmt(c.commission)}"></div>
           <div><label>الباقي</label><div class="rembox${remCls(c.rem)}" id="rem-${i}">${fmt(c.rem)}</div></div>
         </div>
-        <div class="zone"><div class="zt">📍 داخل الزون</div><div class="g3">${zoneInputs(i, 'zi')}</div></div>
-        <div class="zone out"><div class="zt">🚚 خارج الزون</div><div class="g3">${zoneInputs(i, 'zo')}</div></div>
+        <div class="zone zone-co">
+          <div class="zt">
+            <span>🏢 الشركات والشحنات</span>
+            <span class="zone-field-note" id="co-sum-note-${i}">${esc(zoneNoteText(r.name, curCo))}</span>
+          </div>
+          <div class="zone-pick-grid">
+            <div class="zone-co-dd-col">
+              <label>الشركة</label>
+              ${coDdHTML(i, r.name, curCo)}
+            </div>
+            <div>
+              <label>📍 داخل الزون</label>
+              <input type="number" id="zi-inp-${i}" inputmode="numeric" min="0" placeholder="0" data-i="${i}" data-zone-side="zi" value="${curCo ? sv(s['zi_' + curCo]) : ''}">
+            </div>
+            <div>
+              <label>🚚 خارج الزون</label>
+              <input type="number" id="zo-inp-${i}" inputmode="numeric" min="0" placeholder="${outAllowed ? '0' : 'داخل فقط'}" data-i="${i}" data-zone-side="zo" value="${outAllowed && curCo ? sv(s['zo_' + curCo]) : ''}" ${outAllowed ? '' : 'disabled'}>
+            </div>
+          </div>
+          <div class="co-chips" id="co-chips-${i}">${coChipsHTML(i, r.name, curCo)}</div>
+        </div>
         <div class="grid" style="margin-top:12px">
           <div class="full"><label>المتحصل كاش</label><input type="number" inputmode="decimal" min="0" data-i="${i}" data-key="cash" value="${sv(s.cash)}"></div>
           <div class="full"><label>انستاباي</label><div class="pair">
@@ -552,6 +680,12 @@ function updSummary(i) {
 
 const listEl = $('list');
 listEl.addEventListener('click', e => {
+  const up = e.target.closest('[data-upload-excel]');
+  if (up) { e.stopPropagation(); triggerRepExcelUpload(Number(up.dataset.uploadExcel)); return; }
+  const vw = e.target.closest('[data-view-excel]');
+  if (vw) { e.stopPropagation(); openRepExcelModal(Number(vw.dataset.viewExcel)); return; }
+  const chip = e.target.closest('[data-co-chip]');
+  if (chip) { e.stopPropagation(); selectRepCompany(Number(chip.dataset.coChip), chip.dataset.coK); return; }
   const clr = e.target.closest('[data-clear]');
   if (clr) { clearRep(Number(clr.dataset.clear)); return; }
   const b = e.target.closest('[data-toggle]');
@@ -562,9 +696,23 @@ listEl.addEventListener('click', e => {
 });
 listEl.addEventListener('input', e => {
   const el = e.target;
-  if (el.dataset.i === undefined || !el.dataset.key) return;
+  if (el.dataset.i === undefined) return;
   const i = Number(el.dataset.i);
-  state[reps[i].name][el.dataset.key] = el.value;
+  const repName = reps[i].name;
+  if (el.dataset.zoneSide) {
+    const k = activeCoFor(repName);
+    if (!k) return;
+    if (el.dataset.zoneSide === 'zo' && !OUT_CO.includes(k)) return;
+    state[repName][el.dataset.zoneSide + '_' + k] = el.value;
+    dirty = true;
+    const chipsEl = $('co-chips-' + i);
+    if (chipsEl) chipsEl.innerHTML = coChipsHTML(i, repName, k);
+    refreshCoDropdownBadges(i);
+    updSummary(i);
+    return;
+  }
+  if (!el.dataset.key) return;
+  state[repName][el.dataset.key] = el.value;
   dirty = true;
   updSummary(i);
 });
@@ -682,11 +830,624 @@ async function clearRep(i) {
   const name = reps[i].name;
   if (!confirm('متأكد إنك عايز تمسح بيانات ' + name + ' لليوم ده؟\nهتتمسح من الشيت كمان.')) return;
   state[name] = BLANK();
+  delete excelMap[excelKey(name)];
+  saveExcelLS();
   render();
   if (!currentDate) return;
   try { await persistDay(); toast('اتمسحت بيانات ' + name, true); }
   catch (e) { dirty = true; toast(e.message, false); }
 }
+
+// ============ رفع ومعالجة شيت الإكسيل + View Excel ============
+const SENDER_ALIASES = {
+  oz: ['اوت زون', 'اوتزون', 'outzone', 'out zone', 'ozn', 'otx'],
+  tl: ['تلا', 'tala', 'tela'],
+  mq: ['مصطفي q', 'مصطفى q', 'مصطفي كيو', 'mostafa q', 'mustafa q', 'mq'],
+  ox: ['omex', 'اوميكس', 'اومكس', 'omx'],
+  sg: ['سيزما', 'sezma', 'siezma', 'cizma', 'sesma', 'sezmah']
+};
+
+function normArText(s) {
+  return String(s == null ? '' : s)
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function normCompact(s) {
+  return normArText(s).replace(/[\s_\-.,:/\\]+/g, '');
+}
+
+function matchCompanyKey(sender) {
+  const ns = normArText(sender);
+  const cs = normCompact(sender);
+  if (!ns) return '';
+  for (const k of CO) {
+    if (normArText(CN[k]) === ns) return k;
+  }
+  for (const k of CO) {
+    if (normCompact(CN[k]) === cs) return k;
+  }
+  for (const k of CO) {
+    const aliases = SENDER_ALIASES[k] || [];
+    if (aliases.some(a => normArText(a) === ns || normCompact(a) === cs)) return k;
+  }
+  const partialMatches = CO.filter(k => {
+    const cn = normCompact(CN[k]);
+    return cn.length >= 2 && (cs.includes(cn) || cn.includes(cs));
+  });
+  return partialMatches.length === 1 ? partialMatches[0] : '';
+}
+
+function parseSheetNum(val) {
+  if (typeof val === 'number') return isFinite(val) ? val : 0;
+  let s = String(val == null ? '' : val).trim();
+  if (!s) return 0;
+  const arNums = '٠١٢٣٤٥٦٧٨٩';
+  s = s.replace(/[٠-٩]/g, d => arNums.indexOf(d));
+  s = s.replace(/[,\s٬،]/g, '');
+  const m = s.match(/-?\d+(?:\.\d+)?/);
+  return m ? Number(m[0]) : 0;
+}
+
+function parseDelimitedText(text) {
+  const clean = String(text || '').replace(/^\uFEFF/, '');
+  const firstLines = clean.split(/\r?\n/).slice(0, 5).join('\n');
+  const counts = [',', ';', '\t'].map(d => ({ d, n: (firstLines.split(d).length - 1) }));
+  counts.sort((a, b) => b.n - a.n);
+  const sep = counts[0].n > 0 ? counts[0].d : ',';
+  const rows = [];
+  let row = [], cur = '', inQ = false;
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    if (inQ) {
+      if (ch === '"' && clean[i + 1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') inQ = false;
+      else cur += ch;
+    } else {
+      if (ch === '"') inQ = true;
+      else if (ch === sep) { row.push(cur.trim()); cur = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && clean[i + 1] === '\n') i++;
+        row.push(cur.trim());
+        if (row.some(c => c !== '')) rows.push(row);
+        row = []; cur = '';
+      } else cur += ch;
+    }
+  }
+  if (cur !== '' || row.length) {
+    row.push(cur.trim());
+    if (row.some(c => c !== '')) rows.push(row);
+  }
+  return rows;
+}
+
+function colRefToIdx(ref) {
+  const m = String(ref || '').match(/^([A-Za-z]+)/);
+  if (!m) return -1;
+  const s = m[1].toUpperCase();
+  let idx = 0;
+  for (let i = 0; i < s.length; i++) idx = idx * 26 + (s.charCodeAt(i) - 64);
+  return idx - 1;
+}
+
+let sheetJsPromise = null;
+function loadSheetJS() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  if (sheetJsPromise) return sheetJsPromise;
+  sheetJsPromise = new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    sc.onload = () => window.XLSX ? resolve(window.XLSX) : reject(new Error('تعذر تحميل مكتبة Excel'));
+    sc.onerror = () => reject(new Error('تعذر تحميل مكتبة Excel لملف xls القديم، احفظ الملف بصيغة xlsx أو csv'));
+    document.head.appendChild(sc);
+  });
+  return sheetJsPromise;
+}
+
+async function readZipEntries(bytes) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd === -1) throw new Error('ملف XLSX غير صالح');
+  const cdCount = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const td = new TextDecoder('utf-8');
+  const map = {};
+  for (let n = 0; n < cdCount && off + 46 <= bytes.length; n++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const compSize = dv.getUint32(off + 20, true);
+    const fnLen = dv.getUint16(off + 28, true);
+    const exLen = dv.getUint16(off + 30, true);
+    const cmLen = dv.getUint16(off + 32, true);
+    const lOff = dv.getUint32(off + 42, true);
+    const name = td.decode(bytes.subarray(off + 46, off + 46 + fnLen));
+    off += 46 + fnLen + exLen + cmLen;
+    map[name] = { method, compSize, lOff };
+  }
+  async function extractText(entryName) {
+    const ent = map[entryName];
+    if (!ent) return null;
+    const lFn = dv.getUint16(ent.lOff + 26, true);
+    const lEx = dv.getUint16(ent.lOff + 28, true);
+    const start = ent.lOff + 30 + lFn + lEx;
+    const slice = bytes.subarray(start, start + ent.compSize);
+    if (ent.method === 0) return td.decode(slice);
+    if (ent.method === 8 && typeof DecompressionStream !== 'undefined') {
+      const ds = new DecompressionStream('deflate-raw');
+      const ab = await new Response(new Blob([slice]).stream().pipeThrough(ds)).arrayBuffer();
+      return td.decode(ab);
+    }
+    throw new Error('NEED_SHEETJS');
+  }
+  return { names: Object.keys(map), extractText };
+}
+
+async function parseNativeXlsx(bytes) {
+  const zip = await readZipEntries(bytes);
+  const parser = new DOMParser();
+  const strings = [];
+  const ssXmlStr = await zip.extractText('xl/sharedStrings.xml');
+  if (ssXmlStr) {
+    const doc = parser.parseFromString(ssXmlStr, 'application/xml');
+    doc.querySelectorAll('si').forEach(si => {
+      const ts = [...si.querySelectorAll(':scope > t, :scope > r > t')].map(t => t.textContent || '').join('');
+      strings.push(ts);
+    });
+  }
+  let sheetPath = 'xl/worksheets/sheet1.xml';
+  const wbStr = await zip.extractText('xl/workbook.xml');
+  const relStr = await zip.extractText('xl/_rels/workbook.xml.rels');
+  if (wbStr && relStr) {
+    const wbDoc = parser.parseFromString(wbStr, 'application/xml');
+    const relDoc = parser.parseFromString(relStr, 'application/xml');
+    const firstSh = wbDoc.querySelector('sheet');
+    const rid = firstSh && (firstSh.getAttribute('r:id') || firstSh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'));
+    if (rid) {
+      const rel = [...relDoc.querySelectorAll('Relationship')].find(r => r.getAttribute('Id') === rid);
+      const tgt = rel && rel.getAttribute('Target');
+      if (tgt) sheetPath = tgt.startsWith('/') ? tgt.slice(1) : (tgt.startsWith('xl/') ? tgt : 'xl/' + tgt);
+    }
+  }
+  if (!zip.names.includes(sheetPath)) {
+    sheetPath = zip.names.find(n => /^xl\/worksheets\/sheet\d+\.xml$/i.test(n)) || sheetPath;
+  }
+  const shStr = await zip.extractText(sheetPath);
+  if (!shStr) throw new Error('الشيت فاضي أو غير مقروء');
+  const shDoc = parser.parseFromString(shStr, 'application/xml');
+  const rows = [];
+  shDoc.querySelectorAll('sheetData > row').forEach(rEl => {
+    const rowArr = [];
+    let seq = 0;
+    [...rEl.children].forEach(cEl => {
+      if (cEl.localName !== 'c') return;
+      const refIdx = colRefToIdx(cEl.getAttribute('r'));
+      const ci = refIdx >= 0 ? refIdx : seq;
+      seq = ci + 1;
+      const t = cEl.getAttribute('t') || '';
+      let val = '';
+      if (t === 's') {
+        const vEl = cEl.querySelector('v');
+        val = vEl ? (strings[Number(vEl.textContent)] ?? '') : '';
+      } else if (t === 'inlineStr') {
+        val = [...cEl.querySelectorAll('is t')].map(x => x.textContent || '').join('');
+      } else {
+        const vEl = cEl.querySelector('v');
+        val = vEl ? (vEl.textContent || '') : '';
+      }
+      while (rowArr.length <= ci) rowArr.push('');
+      rowArr[ci] = String(val).trim();
+    });
+    if (rowArr.some(c => c !== '')) rows.push(rowArr);
+  });
+  return rows;
+}
+
+async function parseRepSpreadsheet(file) {
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  // ZIP / OOXML (.xlsx)
+  if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4B && bytes[2] === 0x03 && bytes[3] === 0x04) {
+    try { return await parseNativeXlsx(bytes); }
+    catch (err) {
+      if (err && err.message !== 'NEED_SHEETJS') throw err;
+      const XLSX = await loadSheetJS();
+      const wb = XLSX.read(buf, { type: 'array' });
+      return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+    }
+  }
+  // Legacy BIFF (.xls)
+  if (bytes.length >= 4 && bytes[0] === 0xD0 && bytes[1] === 0xCF && bytes[2] === 0x11 && bytes[3] === 0xE0) {
+    const XLSX = await loadSheetJS();
+    const wb = XLSX.read(buf, { type: 'array' });
+    return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+  }
+  // UTF-16 or UTF-8 text (.csv / .tsv / HTML .xls)
+  const enc = (bytes[0] === 0xFF && bytes[1] === 0xFE) ? 'utf-16le'
+    : (bytes[0] === 0xFE && bytes[1] === 0xFF) ? 'utf-16be' : 'utf-8';
+  const txt = new TextDecoder(enc).decode(bytes);
+  if (/^\s*</.test(txt) && /<tr[\s>]/i.test(txt)) {
+    const doc = new DOMParser().parseFromString(txt, 'text/html');
+    const rows = [];
+    doc.querySelectorAll('tr').forEach(tr => {
+      const cells = [...tr.querySelectorAll('th,td')].map(td => td.textContent.trim());
+      if (cells.some(c => c !== '')) rows.push(cells);
+    });
+    return rows;
+  }
+  return parseDelimitedText(txt);
+}
+
+function analyzeRepRows(rows) {
+  if (!Array.isArray(rows) || rows.length < 2) {
+    throw new Error('الشيت فاضي أو مفهوش صفوف كفاية');
+  }
+  const HDR_WORDS = {
+    sender: ['الراسل', 'اسم الراسل', 'الشركه', 'شركه الشحن', 'التاجر', 'sender', 'company', 'merchant'],
+    status: ['حاله الشحنه', 'الحاله', 'حاله', 'status'],
+    cod:    ['مبلغ التحصيل', 'اجمالي التحصيل', 'التحصيل', 'المبلغ المطلوب', 'cod', 'collection', 'amount'],
+    awb:    ['رقم البوليصه', 'البوليصه', 'رقم الشحنه', 'awb', 'tracking']
+  };
+  let hdrIdx = -1, bestScore = 0, cols = { sender: -1, status: -1, cod: -1, awb: -1 };
+  const limit = Math.min(rows.length, 15);
+  for (let r = 0; r < limit; r++) {
+    const cur = { sender: -1, status: -1, cod: -1, awb: -1 };
+    let score = 0;
+    (rows[r] || []).forEach((cell, c) => {
+      const n = normArText(cell);
+      if (!n) return;
+      Object.keys(HDR_WORDS).forEach(role => {
+        if (cur[role] !== -1) return;
+        if (HDR_WORDS[role].some(w => n === w || n.includes(w))) {
+          cur[role] = c;
+          score += role === 'sender' ? 3 : 2;
+        }
+      });
+    });
+    if (score > bestScore && cur.sender !== -1) {
+      bestScore = score;
+      hdrIdx = r;
+      cols = cur;
+    }
+  }
+  if (hdrIdx === -1 || cols.sender === -1) {
+    throw new Error('مش لاقي عمود "الراسل" أو "الشركة" في الشيت');
+  }
+
+  let summaryTotal = null, sumCodAll = 0;
+  let totalRows = 0, refusedCount = 0;
+  const senderMap = {};
+  const statusMap = {};
+
+  for (let r = hdrIdx + 1; r < rows.length; r++) {
+    const row = rows[r] || [];
+    if (!row.some(c => String(c == null ? '' : c).trim() !== '')) continue;
+
+    const firstFew = row.slice(0, Math.min(4, row.length)).map(normArText);
+    const isTotalRow = firstFew.some(v => v === 'الاجمالي' || v === 'اجمالي' || v === 'total');
+    if (isTotalRow) {
+      const codCell = cols.cod !== -1 ? row[cols.cod] : row[row.length - 1];
+      const num = parseSheetNum(codCell);
+      if (num > 0 || summaryTotal === null) summaryTotal = num;
+      continue;
+    }
+
+    const sender = String(row[cols.sender] == null ? '' : row[cols.sender]).trim();
+    if (!sender || HDR_WORDS.sender.some(w => normArText(sender) === w)) continue;
+
+    const status = cols.status !== -1 ? String(row[cols.status] == null ? '' : row[cols.status]).trim() : '';
+    const cod = cols.cod !== -1 ? parseSheetNum(row[cols.cod]) : 0;
+    const ns = normArText(status);
+    const isRefused = /(رفض|مرفوض|ملغ|لم يتم التسليم)/.test(ns) && !/تم دفع الشحن/.test(ns);
+
+    totalRows++;
+    sumCodAll += cod;
+    if (isRefused) refusedCount++;
+
+    const stKey = status || 'غير محدد';
+    statusMap[stKey] = (statusMap[stKey] || 0) + 1;
+
+    if (!senderMap[sender]) {
+      senderMap[sender] = {
+        sender,
+        matchedKey: matchCompanyKey(sender),
+        countAll: 0,
+        countValid: 0,
+        codSum: 0
+      };
+    }
+    senderMap[sender].countAll++;
+    if (!isRefused) senderMap[sender].countValid++;
+    senderMap[sender].codSum += cod;
+  }
+
+  if (!totalRows) throw new Error('مفيش شحنات مقروءة في الشيت ده');
+
+  const senderStats = Object.values(senderMap).sort((a, b) => b.countAll - a.countAll);
+  const statuses = Object.keys(statusMap).map(name => ({
+    name,
+    count: statusMap[name],
+    isRefused: /(رفض|مرفوض|ملغ|لم يتم التسليم)/.test(normArText(name)) && !/تم دفع الشحن/.test(normArText(name))
+  }));
+
+  return {
+    sheetTotal: summaryTotal !== null ? summaryTotal : Math.round(sumCodAll * 100) / 100,
+    totalRows,
+    refusedCount,
+    excludeRefused: false,
+    senderStats,
+    statuses
+  };
+}
+
+function applyExcelToRepState(i, meta) {
+  const repName = reps[i].name;
+  const s = state[repName];
+  s.total = String(meta.sheetTotal);
+  CO.forEach(k => { s['zi_' + k] = ''; });
+  OUT_CO.forEach(k => { s['zo_' + k] = ''; });
+
+  const byKey = {};
+  (meta.senderStats || []).forEach(st => {
+    const k = st.matchedKey || matchCompanyKey(st.sender);
+    st.matchedKey = k;
+    if (!k) return;
+    const n = meta.excludeRefused ? st.countValid : st.countAll;
+    byKey[k] = (byKey[k] || 0) + n;
+  });
+  Object.keys(byKey).forEach(k => {
+    if (byKey[k] > 0) s['zi_' + k] = String(byKey[k]);
+  });
+
+  const topCo = CO.find(k => byKey[k] > 0) || CO[0] || '';
+  if (topCo) selCoByRep[repName] = topCo;
+  dirty = true;
+}
+
+function triggerRepExcelUpload(i) {
+  pendingUploadRepIdx = i;
+  const inp = $('repExcelInput');
+  inp.value = '';
+  inp.click();
+}
+
+$('repExcelInput').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  const i = pendingUploadRepIdx;
+  e.target.value = '';
+  if (!file || i < 0 || !reps[i]) return;
+  try {
+    const rows = await parseRepSpreadsheet(file);
+    const meta = analyzeRepRows(rows);
+    meta.fileName = file.name;
+    meta.uploadedAt = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+    const repName = reps[i].name;
+    applyExcelToRepState(i, meta);
+    excelMap[excelKey(repName)] = meta;
+    saveExcelLS();
+    openSet.add(i);
+    render();
+
+    const unmatched = meta.senderStats.filter(x => !x.matchedKey).map(x => x.sender);
+    let msg = `تم استيراد ${meta.totalRows} شحنة لـ ${repName} — الإجمالي ${fmt(meta.sheetTotal)}`;
+    if (meta.refusedCount > 0) msg += ` (منهم ${meta.refusedCount} مرفوض تقدر تستبعده من View Excel)`;
+    if (unmatched.length) msg += ` | شركات مش متعرفة: ${unmatched.join('، ')}`;
+    toast(msg, true);
+  } catch (err) {
+    toast(err && err.message ? err.message : 'حصل خطأ في قراءة الشيت', false);
+  }
+});
+
+function closeExcelModal() {
+  document.querySelectorAll('.excel-modal-backdrop').forEach(el => el.remove());
+}
+
+function openRepExcelModal(i) {
+  const r = reps[i];
+  if (!r) return;
+  closeExcelModal();
+
+  const repName = r.name;
+  const s = state[repName] || BLANK();
+  const c = calcOf(repName);
+  const meta = getRepExcel(repName);
+  const paid = (Number(s.cash) || 0) + (Number(s.insta) || 0) + (Number(s.voda) || 0);
+  const enteredTotal = Number(s.total) || 0;
+
+  // تجميع الشركات من الحساب الحالي + الشيت المرفوع
+  const sheetByKey = {};
+  const unmatchedRows = [];
+  if (meta && Array.isArray(meta.senderStats)) {
+    meta.senderStats.forEach(st => {
+      const k = st.matchedKey || matchCompanyKey(st.sender);
+      const cnt = meta.excludeRefused ? st.countValid : st.countAll;
+      if (k) sheetByKey[k] = (sheetByKey[k] || 0) + cnt;
+      else unmatchedRows.push({ name: st.sender, cnt });
+    });
+  }
+
+  const coRowsData = CO.map(k => {
+    const zi = Number(s['zi_' + k]) || 0;
+    const zo = OUT_CO.includes(k) ? (Number(s['zo_' + k]) || 0) : 0;
+    const shCnt = meta ? (sheetByKey[k] || 0) : null;
+    const tot = zi + zo;
+    const comm = tot * r.rate;
+    return { k, name: CN[k] || k, shCnt, zi, zo, tot, comm };
+  }).filter(x => x.tot > 0 || (x.shCnt && x.shCnt > 0));
+
+  let totSh = 0, totIn = 0, totOut = 0;
+  coRowsData.forEach(x => { if (x.shCnt) totSh += x.shCnt; totIn += x.zi; totOut += x.zo; });
+
+  const tableRowsHTML = coRowsData.length ? coRowsData.map(x => `
+    <tr>
+      <td class="name">${esc(x.name)}</td>
+      ${meta ? `<td><span class="pill">${x.shCnt || 0}</span></td>` : ''}
+      <td><span class="pill">${x.zi}</span></td>
+      <td><span class="pill">${x.zo}</span></td>
+      <td><span class="pill pos">${x.tot}</span></td>
+      <td class="amt">${fmt(x.comm)}</td>
+    </tr>`).join('') : `<tr><td colspan="${meta ? 6 : 5}" class="muted">مفيش شحنات متسجلة للشركات لحد دلوقتي</td></tr>`;
+
+  const unmatchedHTML = unmatchedRows.map(u => `
+    <tr>
+      <td class="name">${esc(u.name)} <span class="badge" style="background:rgba(220,38,38,.12);color:#b91c1c">غير مضافة</span></td>
+      <td><span class="pill">${u.cnt}</span></td>
+      <td colspan="4" class="muted" style="font-size:12px">ضيفها من صفحة المناديب&amp;الشركات لو عايز تحسبها</td>
+    </tr>`).join('');
+
+  const totalDiff = meta ? (enteredTotal - meta.sheetTotal) : 0;
+  const remClass = c.rem === 0 ? 'ok' : c.rem < 0 ? 'bad' : 'warn';
+
+  const statusesHTML = meta ? meta.statuses.map(st =>
+    `<span class="xm-st-pill${st.isRefused ? ' ref' : ''}">${esc(st.name)}: <b>${st.count}</b></span>`
+  ).join('') : '';
+
+  const ov = document.createElement('div');
+  ov.className = 'excel-modal-backdrop';
+  ov.innerHTML = `
+    <div class="excel-modal" role="dialog" aria-modal="true">
+      <div class="excel-modal-head">
+        <div class="excel-modal-title">
+          <h3>📊 ملخص حساب ${esc(repName)} ${c.isWeekly ? '<span class="badge" style="background:rgba(250,204,21,.22);color:#fde047">أسبوعي</span>' : ''}</h3>
+          <div class="excel-modal-sub">
+            <span>📅 ${dmy(currentDate)}</span>
+            <span>• عمولة الشحنة: ${r.rate}</span>
+            ${meta ? `<span>• 📄 ${esc(meta.fileName)} (${esc(meta.uploadedAt)})</span>` : '<span>• لم يتم رفع شيت إكسيل بعد</span>'}
+          </div>
+        </div>
+        <button type="button" class="excel-modal-x" id="xmCloseX" title="إغلاق">✕</button>
+      </div>
+
+      <div class="excel-modal-body">
+        ${meta && meta.refusedCount > 0 ? `
+          <div class="xm-banner">
+            <span>⚠️ الشيت فيه <b>${meta.refusedCount}</b> شحنة رفض استلام ودفع (${meta.excludeRefused ? 'مستبعدة حالياً من العدد' : 'محسوبة حالياً في العدد'})</span>
+            <button type="button" class="btn" id="xmToggleRefused" style="padding:7px 12px;font-size:12.5px">
+              ${meta.excludeRefused ? 'تضمين الكل (' + meta.totalRows + ')' : 'استبعاد المرفوض (' + (meta.totalRows - meta.refusedCount) + ')'}
+            </button>
+          </div>` : ''}
+
+        <div class="xm-kpis">
+          <div class="xm-kpi">
+            <span>الإجمالي</span>
+            <b>${fmt(enteredTotal)}</b>
+            <small>${meta ? (Math.abs(totalDiff) < 0.01 ? 'مطابق لإجمالي الشيت' : 'الشيت: ' + fmt(meta.sheetTotal)) : 'من واجهة الحسابات'}</small>
+          </div>
+          <div class="xm-kpi">
+            <span>عدد الشحنات</span>
+            <b>${c.count}</b>
+            <small>${meta ? 'في الشيت: ' + (meta.excludeRefused ? (meta.totalRows - meta.refusedCount) : meta.totalRows) + ' شحنة' : 'داخل: ' + totIn + ' • خارج: ' + totOut}</small>
+          </div>
+          <div class="xm-kpi">
+            <span>عمولة المندوب</span>
+            <b>${fmt(c.commission)}</b>
+            <small>${c.count} × ${r.rate} ${c.isWeekly ? '(أسبوعي)' : ''}</small>
+          </div>
+          <div class="xm-kpi">
+            <span>${c.isWeekly ? 'المطلوب (قبل العمولة)' : 'الصافي المطلوب'}</span>
+            <b>${fmt(c.net)}</b>
+            <small>${c.isWeekly ? 'العمولة بتتحسب أسبوعي' : fmt(enteredTotal) + ' - ' + fmt(c.commission)}</small>
+          </div>
+          <div class="xm-kpi">
+            <span>إجمالي المدفوع</span>
+            <b>${fmt(paid)}</b>
+            <small>كاش ${fmt(s.cash)} • انستا ${fmt(s.insta)} • فودافون ${fmt(s.voda)}</small>
+          </div>
+          <div class="xm-kpi ${remClass}">
+            <span>الباقي</span>
+            <b>${fmt(c.rem)}</b>
+            <small>${c.rem === 0 ? 'الحساب مقفول ✓' : c.rem > 0 ? 'لسه عليه' : 'زيادة عند المندوب'}</small>
+          </div>
+        </div>
+
+        <div>
+          <div class="xm-sec-title">
+            <span>🏢 جدول الشركات والشحنات (${meta ? 'دمج الشيت + حساب المندوب' : 'حساب المندوب'})</span>
+          </div>
+          <div class="tbl-box"><div class="tscroll">
+            <table style="min-width:460px">
+              <thead>
+                <tr>
+                  <th>الشركة</th>
+                  ${meta ? '<th>في الشيت</th>' : ''}
+                  <th>داخل الزون</th>
+                  <th>خارج الزون</th>
+                  <th>الإجمالي</th>
+                  <th>عمولة المندوب</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${tableRowsHTML}
+                ${unmatchedHTML}
+                <tr class="tot">
+                  <td class="name">الإجمالي</td>
+                  ${meta ? `<td><span class="pill">${totSh}</span></td>` : ''}
+                  <td><span class="pill">${totIn}</span></td>
+                  <td><span class="pill">${totOut}</span></td>
+                  <td><span class="pill pos">${c.count}</span></td>
+                  <td class="amt">${fmt(c.commission)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div></div>
+        </div>
+
+        <div>
+          <div class="xm-sec-title"><span>💳 تفاصيل التحصيل</span></div>
+          <div class="tbl-box"><div class="tscroll">
+            <table style="min-width:360px">
+              <thead><tr><th>كاش</th><th>انستاباي</th><th>فودافون كاش</th><th>إجمالي المدفوع</th></tr></thead>
+              <tbody><tr>
+                <td class="amt">${fmt(s.cash)}</td>
+                <td class="amt">${fmt(s.insta)}${s.instaRecv ? `<div class="muted" style="font-size:11px">${esc(s.instaRecv)}</div>` : ''}</td>
+                <td class="amt">${fmt(s.voda)}${s.vodaRecv ? `<div class="muted" style="font-size:11px">${esc(s.vodaRecv)}</div>` : ''}</td>
+                <td class="amt"><b>${fmt(paid)}</b></td>
+              </tr></tbody>
+            </table>
+          </div></div>
+        </div>
+
+        ${meta ? `
+        <div>
+          <div class="xm-sec-title"><span>📦 حالات الشحنات في الشيت (${meta.totalRows} شحنة)</span></div>
+          <div class="xm-statuses">${statusesHTML}</div>
+        </div>` : ''}
+      </div>
+
+      <div class="xm-modal-foot">
+        <button type="button" class="btn" id="xmReupload" style="padding:10px 14px">📤 ${meta ? 'رفع شيت جديد' : 'Upload Excel'}</button>
+        <button type="button" class="btn ghost" id="xmCloseBtn" style="padding:10px 18px">إغلاق</button>
+      </div>
+    </div>`;
+
+  document.body.appendChild(ov);
+  ov.addEventListener('click', ev => { if (ev.target === ov) closeExcelModal(); });
+  ov.querySelector('#xmCloseX').onclick = closeExcelModal;
+  ov.querySelector('#xmCloseBtn').onclick = closeExcelModal;
+  ov.querySelector('#xmReupload').onclick = () => { closeExcelModal(); triggerRepExcelUpload(i); };
+  const refBtn = ov.querySelector('#xmToggleRefused');
+  if (refBtn && meta) {
+    refBtn.onclick = () => {
+      meta.excludeRefused = !meta.excludeRefused;
+      applyExcelToRepState(i, meta);
+      excelMap[excelKey(repName)] = meta;
+      saveExcelLS();
+      render();
+      openRepExcelModal(i);
+    };
+  }
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeExcelModal();
+});
 
 (async function init() {
   const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -698,9 +1459,10 @@ async function clearRep(i) {
 
   try {
     const p = await call('getPrices');
-    CO = p.keys;
-    CN = p.names;
-    OUT_CO = p.outKeys || CO.filter(k => p.prices && p.prices.outZone && p.prices.outZone[k] != null);
+    CO = p.keys || [];
+    CN = p.names || {};
+    OUT_CO = p.outKeys || CO.filter(k => p.prices && p.prices.outZone && p.prices.outZone[k] > 0);
+    CO_PRICES = (p && p.prices) || { inZone: {}, outZone: {} };
     await loadReps();
     await loadRecv();
   } catch (e) { toast('تعذر تحميل البيانات: ' + e.message, false); }
