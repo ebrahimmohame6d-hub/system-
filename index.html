@@ -1085,20 +1085,52 @@ async function parseRepSpreadsheet(file) {
   return parseDelimitedText(txt);
 }
 
-function analyzeRepRows(rows) {
+function parseSheetRowDateISO(val) {
+  if (typeof val === 'number' && isFinite(val) && val > 30000 && val < 80000) {
+    const dt = new Date(Math.round((Math.floor(val) - 25569) * 86400000));
+    return dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1) + '-' + pad(dt.getUTCDate());
+  }
+  const arNums = '٠١٢٣٤٥٦٧٨٩';
+  const s = String(val == null ? '' : val).trim().replace(/[٠-٩]/g, d => arNums.indexOf(d));
+  if (!s) return '';
+  if (/^\d{5}(?:\.\d+)?$/.test(s)) {
+    const num = Number(s);
+    if (num > 30000 && num < 80000) {
+      const dt = new Date(Math.round((Math.floor(num) - 25569) * 86400000));
+      return dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1) + '-' + pad(dt.getUTCDate());
+    }
+  }
+  let m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:\D|$)/);
+  if (m) {
+    const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return y + '-' + pad(mo) + '-' + pad(d);
+  }
+  m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:\D|$)/);
+  if (m) {
+    let d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+    if (y < 100) y += 2000;
+    if (mo > 12 && d <= 12) { const t = d; d = mo; mo = t; }
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return y + '-' + pad(mo) + '-' + pad(d);
+  }
+  return '';
+}
+
+function analyzeRepRows(rows, targetDate = '') {
   if (!Array.isArray(rows) || rows.length < 2) {
     throw new Error('الشيت فاضي أو مفهوش صفوف كفاية');
   }
   const HDR_WORDS = {
+    date:   ['التاريخ', 'تاريخ الشحنه', 'تاريخ الطلب', 'تاريخ', 'date', 'created at', 'created_at'],
     sender: ['الراسل', 'اسم الراسل', 'الشركه', 'شركه الشحن', 'التاجر', 'sender', 'company', 'merchant'],
     status: ['حاله الشحنه', 'الحاله', 'حاله', 'status'],
+    comm:   ['العموله', 'عموله', 'عموله المندوب', 'commission', 'comm'],
     cod:    ['مبلغ التحصيل', 'اجمالي التحصيل', 'التحصيل', 'المبلغ المطلوب', 'cod', 'collection', 'amount'],
     awb:    ['رقم البوليصه', 'البوليصه', 'رقم الشحنه', 'awb', 'tracking']
   };
-  let hdrIdx = -1, bestScore = 0, cols = { sender: -1, status: -1, cod: -1, awb: -1 };
+  let hdrIdx = -1, bestScore = 0, cols = { date: -1, sender: -1, status: -1, comm: -1, cod: -1, awb: -1 };
   const limit = Math.min(rows.length, 15);
   for (let r = 0; r < limit; r++) {
-    const cur = { sender: -1, status: -1, cod: -1, awb: -1 };
+    const cur = { date: -1, sender: -1, status: -1, comm: -1, cod: -1, awb: -1 };
     let score = 0;
     (rows[r] || []).forEach((cell, c) => {
       const n = normArText(cell);
@@ -1121,10 +1153,9 @@ function analyzeRepRows(rows) {
     throw new Error('مش لاقي عمود "الراسل" أو "الشركة" في الشيت');
   }
 
-  let summaryTotal = null, sumCodAll = 0;
-  let totalRows = 0, refusedCount = 0;
-  const senderMap = {};
-  const statusMap = {};
+  let summaryTotal = null;
+  const parsedRows = [];
+  const dateCounts = {};
 
   for (let r = hdrIdx + 1; r < rows.length; r++) {
     const row = rows[r] || [];
@@ -1144,44 +1175,73 @@ function analyzeRepRows(rows) {
 
     const status = cols.status !== -1 ? String(row[cols.status] == null ? '' : row[cols.status]).trim() : '';
     const cod = cols.cod !== -1 ? parseSheetNum(row[cols.cod]) : 0;
-    const ns = normArText(status);
-    const isRefused = /(رفض|مرفوض|ملغ|لم يتم التسليم)/.test(ns) && !/تم دفع الشحن/.test(ns);
+    const commVal = cols.comm !== -1 ? parseSheetNum(row[cols.comm]) : null;
+    const hasComm = cols.comm === -1 || (commVal !== null && commVal > 0);
+    const rowISO = cols.date !== -1 ? parseSheetRowDateISO(row[cols.date]) : '';
+    if (rowISO) dateCounts[rowISO] = (dateCounts[rowISO] || 0) + 1;
 
-    totalRows++;
-    sumCodAll += cod;
-    if (isRefused) refusedCount++;
+    parsedRows.push({ sender, status, cod, hasComm, rowISO });
+  }
 
-    const stKey = status || 'غير محدد';
+  if (!parsedRows.length) throw new Error('مفيش شحنات مقروءة في الشيت ده');
+
+  const hasDates = cols.date !== -1 && Object.keys(dateCounts).length > 0;
+  const dateFiltered = Boolean(targetDate && hasDates);
+  const activeRows = dateFiltered ? parsedRows.filter(x => x.rowISO === targetDate) : parsedRows;
+  const skippedOtherDates = dateFiltered ? (parsedRows.length - activeRows.length) : 0;
+
+  if (dateFiltered && !activeRows.length) {
+    const avail = Object.keys(dateCounts).sort().reverse()
+      .map(d => dmy(d) + ' (' + dateCounts[d] + ')').join('، ');
+    throw new Error('الشيت مفهوش شحنات بتاريخ ' + dmy(targetDate) + (avail ? ' — التواريخ الموجودة: ' + avail : ''));
+  }
+
+  let sumCod = 0, countedRows = 0, noCommCount = 0;
+  const senderMap = {};
+  const statusMap = {};
+
+  activeRows.forEach(item => {
+    sumCod += item.cod;
+    const stKey = item.status || 'غير محدد';
     statusMap[stKey] = (statusMap[stKey] || 0) + 1;
 
-    if (!senderMap[sender]) {
-      senderMap[sender] = {
-        sender,
-        matchedKey: matchCompanyKey(sender),
+    if (!item.hasComm) {
+      noCommCount++;
+      return;
+    }
+
+    countedRows++;
+    if (!senderMap[item.sender]) {
+      senderMap[item.sender] = {
+        sender: item.sender,
+        matchedKey: matchCompanyKey(item.sender),
         countAll: 0,
-        countValid: 0,
         codSum: 0
       };
     }
-    senderMap[sender].countAll++;
-    if (!isRefused) senderMap[sender].countValid++;
-    senderMap[sender].codSum += cod;
-  }
-
-  if (!totalRows) throw new Error('مفيش شحنات مقروءة في الشيت ده');
+    senderMap[item.sender].countAll++;
+    senderMap[item.sender].codSum += item.cod;
+  });
 
   const senderStats = Object.values(senderMap).sort((a, b) => b.countAll - a.countAll);
   const statuses = Object.keys(statusMap).map(name => ({
     name,
-    count: statusMap[name],
-    isRefused: /(رفض|مرفوض|ملغ|لم يتم التسليم)/.test(normArText(name)) && !/تم دفع الشحن/.test(normArText(name))
+    count: statusMap[name]
   }));
 
+  const sheetTotal = (!dateFiltered || skippedOtherDates === 0) && summaryTotal !== null
+    ? summaryTotal
+    : Math.round(sumCod * 100) / 100;
+
   return {
-    sheetTotal: summaryTotal !== null ? summaryTotal : Math.round(sumCodAll * 100) / 100,
-    totalRows,
-    refusedCount,
-    excludeRefused: false,
+    sheetTotal,
+    totalRows: countedRows,
+    dayRowsTotal: activeRows.length,
+    noCommCount,
+    allSheetRows: parsedRows.length,
+    skippedOtherDates,
+    dateFiltered,
+    filterDate: dateFiltered ? targetDate : '',
     senderStats,
     statuses
   };
@@ -1199,7 +1259,7 @@ function applyExcelToRepState(i, meta) {
     const k = st.matchedKey || matchCompanyKey(st.sender);
     st.matchedKey = k;
     if (!k) return;
-    const n = meta.excludeRefused ? st.countValid : st.countAll;
+    const n = Number(st.countAll) || 0;
     byKey[k] = (byKey[k] || 0) + n;
   });
   Object.keys(byKey).forEach(k => {
@@ -1225,7 +1285,7 @@ $('repExcelInput').addEventListener('change', async e => {
   if (!file || i < 0 || !reps[i]) return;
   try {
     const rows = await parseRepSpreadsheet(file);
-    const meta = analyzeRepRows(rows);
+    const meta = analyzeRepRows(rows, currentDate);
     meta.fileName = file.name;
     meta.uploadedAt = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
@@ -1237,8 +1297,10 @@ $('repExcelInput').addEventListener('change', async e => {
     render();
 
     const unmatched = meta.senderStats.filter(x => !x.matchedKey).map(x => x.sender);
-    let msg = `تم استيراد ${meta.totalRows} شحنة لـ ${repName} — الإجمالي ${fmt(meta.sheetTotal)}`;
-    if (meta.refusedCount > 0) msg += ` (منهم ${meta.refusedCount} مرفوض تقدر تستبعده من View Excel)`;
+    let msg = meta.dateFiltered
+      ? `تم استيراد ${meta.totalRows} شحنة بعمولة ليوم ${dmy(currentDate)} لـ ${repName} (من أصل ${meta.allSheetRows} في الشيت) — الإجمالي ${fmt(meta.sheetTotal)}`
+      : `تم استيراد ${meta.totalRows} شحنة بعمولة لـ ${repName} — الإجمالي ${fmt(meta.sheetTotal)}`;
+    if (meta.noCommCount > 0) msg += ` | شحنات بدون عمولة لم تُحسب: ${meta.noCommCount}`;
     if (unmatched.length) msg += ` | شركات مش متعرفة: ${unmatched.join('، ')}`;
     toast(msg, true);
   } catch (err) {
@@ -1268,7 +1330,7 @@ function openRepExcelModal(i) {
   if (meta && Array.isArray(meta.senderStats)) {
     meta.senderStats.forEach(st => {
       const k = st.matchedKey || matchCompanyKey(st.sender);
-      const cnt = meta.excludeRefused ? st.countValid : st.countAll;
+      const cnt = Number(st.countAll) || 0;
       if (k) sheetByKey[k] = (sheetByKey[k] || 0) + cnt;
       else unmatchedRows.push({ name: st.sender, cnt });
     });
@@ -1307,7 +1369,7 @@ function openRepExcelModal(i) {
   const remClass = c.rem === 0 ? 'ok' : c.rem < 0 ? 'bad' : 'warn';
 
   const statusesHTML = meta ? meta.statuses.map(st =>
-    `<span class="xm-st-pill${st.isRefused ? ' ref' : ''}">${esc(st.name)}: <b>${st.count}</b></span>`
+    `<span class="xm-st-pill">${esc(st.name)}: <b>${st.count}</b></span>`
   ).join('') : '';
 
   const ov = document.createElement('div');
@@ -1327,12 +1389,9 @@ function openRepExcelModal(i) {
       </div>
 
       <div class="excel-modal-body">
-        ${meta && meta.refusedCount > 0 ? `
-          <div class="xm-banner">
-            <span>⚠️ الشيت فيه <b>${meta.refusedCount}</b> شحنة رفض استلام ودفع (${meta.excludeRefused ? 'مستبعدة حالياً من العدد' : 'محسوبة حالياً في العدد'})</span>
-            <button type="button" class="btn" id="xmToggleRefused" style="padding:7px 12px;font-size:12.5px">
-              ${meta.excludeRefused ? 'تضمين الكل (' + meta.totalRows + ')' : 'استبعاد المرفوض (' + (meta.totalRows - meta.refusedCount) + ')'}
-            </button>
+        ${meta && meta.dateFiltered ? `
+          <div class="xm-banner" style="background:rgba(21,128,61,.09);border-color:rgba(21,128,61,.32)">
+            <span>📅 مفلتر على تاريخ <b>${dmy(meta.filterDate || currentDate)}</b> فقط: <b>${meta.dayRowsTotal ?? meta.totalRows}</b> شحنة${meta.skippedOtherDates > 0 ? ` (تم تجاهل ${meta.skippedOtherDates} شحنة بتواريخ أخرى من أصل ${meta.allSheetRows} في الشيت)` : ''}</span>
           </div>` : ''}
 
         <div class="xm-kpis">
@@ -1344,7 +1403,7 @@ function openRepExcelModal(i) {
           <div class="xm-kpi">
             <span>عدد الشحنات</span>
             <b>${c.count}</b>
-            <small>${meta ? 'في الشيت: ' + (meta.excludeRefused ? (meta.totalRows - meta.refusedCount) : meta.totalRows) + ' شحنة' : 'داخل: ' + totIn + ' • خارج: ' + totOut}</small>
+            <small>${meta ? ('أوردرات الشيت بعمولة: ' + meta.totalRows + (meta.noCommCount ? ' • بدون عمولة: ' + meta.noCommCount : '')) : 'داخل: ' + totIn + ' • خارج: ' + totOut}</small>
           </div>
           <div class="xm-kpi">
             <span>عمولة المندوب</span>
@@ -1417,7 +1476,7 @@ function openRepExcelModal(i) {
 
         ${meta ? `
         <div>
-          <div class="xm-sec-title"><span>📦 حالات الشحنات في الشيت (${meta.totalRows} شحنة)</span></div>
+          <div class="xm-sec-title"><span>📦 حالات الشحنات في الشيت (${meta.dayRowsTotal ?? meta.totalRows} شحنة)</span></div>
           <div class="xm-statuses">${statusesHTML}</div>
         </div>` : ''}
       </div>
@@ -1433,17 +1492,6 @@ function openRepExcelModal(i) {
   ov.querySelector('#xmCloseX').onclick = closeExcelModal;
   ov.querySelector('#xmCloseBtn').onclick = closeExcelModal;
   ov.querySelector('#xmReupload').onclick = () => { closeExcelModal(); triggerRepExcelUpload(i); };
-  const refBtn = ov.querySelector('#xmToggleRefused');
-  if (refBtn && meta) {
-    refBtn.onclick = () => {
-      meta.excludeRefused = !meta.excludeRefused;
-      applyExcelToRepState(i, meta);
-      excelMap[excelKey(repName)] = meta;
-      saveExcelLS();
-      render();
-      openRepExcelModal(i);
-    };
-  }
 }
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeExcelModal();
