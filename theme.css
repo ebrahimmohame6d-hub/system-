@@ -385,6 +385,12 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
   padding:11px 18px;background:var(--surface2);border-top:1px solid var(--line);
 }
+.xm-foot-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn.xm-dl-btn{
+  background:linear-gradient(135deg,#15803d,#166534);
+  border-color:rgba(134,239,172,.5);
+  box-shadow:0 8px 20px rgba(21,128,61,.26);
+}
 .rembox{width:100%;min-height:44px;padding:9px 12px;display:flex;align-items:center;justify-content:center;border-radius:12px;color:#fff;font-family:Consolas,'Courier New',monospace;font-size:17px;font-weight:800;background:linear-gradient(135deg,#d97706,#b45309);animation:remGlow 2.4s ease-in-out infinite}
 .rembox.zero{background:linear-gradient(135deg,#6f9e8b,#5a8a77);animation:remGlowOk 2.4s ease-in-out infinite}
 .rembox.neg{background:linear-gradient(135deg,#b07272,#9c5d5d);animation:remGlowBad 1.6s ease-in-out infinite}
