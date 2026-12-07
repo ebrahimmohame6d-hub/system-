@@ -86,7 +86,21 @@ let lastAlertSig = '';
 const $ = id => document.getElementById(id);
 
 try { excelMap = JSON.parse(localStorage.getItem(EXCEL_LS_KEY) || '{}') || {}; } catch (e) { excelMap = {}; }
-function saveExcelLS() { try { localStorage.setItem(EXCEL_LS_KEY, JSON.stringify(excelMap)); } catch (e) {} }
+function saveExcelLS() {
+  try { localStorage.setItem(EXCEL_LS_KEY, JSON.stringify(excelMap)); }
+  catch (e) {
+    // في حال امتلاء المساحة نحتفظ بملخص آخر 5 أيام أو نحفظ بدون صفوف التفاصيل القديمة
+    try {
+      const lite = {};
+      Object.keys(excelMap).slice(-12).forEach(k => {
+        const m = excelMap[k];
+        if (!m) return;
+        lite[k] = k === Object.keys(excelMap).slice(-1)[0] ? m : { ...m, shipments: undefined };
+      });
+      localStorage.setItem(EXCEL_LS_KEY, JSON.stringify(lite));
+    } catch (e2) {}
+  }
+}
 function excelKey(repName) { return (currentDate || '') + '::' + String(repName || ''); }
 function getRepExcel(repName) { return excelMap[excelKey(repName)] || null; }
 
@@ -1125,12 +1139,15 @@ function analyzeRepRows(rows, targetDate = '') {
     status: ['حاله الشحنه', 'الحاله', 'حاله', 'status'],
     comm:   ['العموله', 'عموله', 'عموله المندوب', 'commission', 'comm'],
     cod:    ['مبلغ التحصيل', 'اجمالي التحصيل', 'التحصيل', 'المبلغ المطلوب', 'cod', 'collection', 'amount'],
-    awb:    ['رقم البوليصه', 'البوليصه', 'رقم الشحنه', 'awb', 'tracking']
+    awb:    ['رقم البوليصه', 'البوليصه', 'رقم الشحنه', 'awb', 'tracking'],
+    cust:   ['المرسل اليه', 'العميل', 'اسم العميل', 'المستلم', 'customer', 'recipient', 'client'],
+    phone:  ['رقم الموبيل', 'الموبيل', 'الموبايل', 'الهاتف', 'التليفون', 'phone', 'mobile'],
+    area:   ['المنطقه', 'العنوان', 'area', 'zone', 'address']
   };
-  let hdrIdx = -1, bestScore = 0, cols = { date: -1, sender: -1, status: -1, comm: -1, cod: -1, awb: -1 };
+  let hdrIdx = -1, bestScore = 0, cols = { date: -1, sender: -1, status: -1, comm: -1, cod: -1, awb: -1, cust: -1, phone: -1, area: -1 };
   const limit = Math.min(rows.length, 15);
   for (let r = 0; r < limit; r++) {
-    const cur = { date: -1, sender: -1, status: -1, comm: -1, cod: -1, awb: -1 };
+    const cur = { date: -1, sender: -1, status: -1, comm: -1, cod: -1, awb: -1, cust: -1, phone: -1, area: -1 };
     let score = 0;
     (rows[r] || []).forEach((cell, c) => {
       const n = normArText(cell);
@@ -1177,10 +1194,18 @@ function analyzeRepRows(rows, targetDate = '') {
     const cod = cols.cod !== -1 ? parseSheetNum(row[cols.cod]) : 0;
     const commVal = cols.comm !== -1 ? parseSheetNum(row[cols.comm]) : null;
     const hasComm = cols.comm === -1 || (commVal !== null && commVal > 0);
+    const dateRaw = cols.date !== -1 ? String(row[cols.date] == null ? '' : row[cols.date]).trim() : '';
     const rowISO = cols.date !== -1 ? parseSheetRowDateISO(row[cols.date]) : '';
     if (rowISO) dateCounts[rowISO] = (dateCounts[rowISO] || 0) + 1;
 
-    parsedRows.push({ sender, status, cod, hasComm, rowISO });
+    const tmMatch = dateRaw.match(/(\d{1,2}:\d{2}(?:\s*[APap][Mm])?)/);
+    const time = tmMatch ? tmMatch[1].trim() : '';
+    const awb = cols.awb !== -1 ? String(row[cols.awb] == null ? '' : row[cols.awb]).trim() : '';
+    const cust = cols.cust !== -1 ? String(row[cols.cust] == null ? '' : row[cols.cust]).trim() : '';
+    const phone = cols.phone !== -1 ? String(row[cols.phone] == null ? '' : row[cols.phone]).replace(/^0=/, '').trim() : '';
+    const area = cols.area !== -1 ? String(row[cols.area] == null ? '' : row[cols.area]).trim() : '';
+
+    parsedRows.push({ sender, status, cod, hasComm, rowISO, time, awb, cust, phone, area });
   }
 
   if (!parsedRows.length) throw new Error('مفيش شحنات مقروءة في الشيت ده');
@@ -1199,11 +1224,27 @@ function analyzeRepRows(rows, targetDate = '') {
   let sumCod = 0, countedRows = 0, noCommCount = 0;
   const senderMap = {};
   const statusMap = {};
+  const shipments = [];
 
   activeRows.forEach(item => {
     sumCod += item.cod;
     const stKey = item.status || 'غير محدد';
-    statusMap[stKey] = (statusMap[stKey] || 0) + 1;
+    if (!statusMap[stKey]) statusMap[stKey] = { count: 0, codSum: 0, commCount: 0 };
+    statusMap[stKey].count++;
+    statusMap[stKey].codSum += item.cod;
+    if (item.hasComm) statusMap[stKey].commCount++;
+
+    shipments.push({
+      t: item.time,
+      a: item.awb,
+      s: item.sender,
+      c: item.cust,
+      p: item.phone,
+      r: item.area,
+      st: stKey,
+      cod: item.cod,
+      hc: item.hasComm ? 1 : 0
+    });
 
     if (!item.hasComm) {
       noCommCount++;
@@ -1226,7 +1267,9 @@ function analyzeRepRows(rows, targetDate = '') {
   const senderStats = Object.values(senderMap).sort((a, b) => b.countAll - a.countAll);
   const statuses = Object.keys(statusMap).map(name => ({
     name,
-    count: statusMap[name]
+    count: statusMap[name].count,
+    codSum: Math.round(statusMap[name].codSum * 100) / 100,
+    commCount: statusMap[name].commCount
   }));
 
   const sheetTotal = (!dateFiltered || skippedOtherDates === 0) && summaryTotal !== null
@@ -1243,7 +1286,8 @@ function analyzeRepRows(rows, targetDate = '') {
     dateFiltered,
     filterDate: dateFiltered ? targetDate : '',
     senderStats,
-    statuses
+    statuses,
+    shipments
   };
 }
 
@@ -1368,9 +1412,33 @@ function openRepExcelModal(i) {
   const totalDiff = meta ? (enteredTotal - meta.sheetTotal) : 0;
   const remClass = c.rem === 0 ? 'ok' : c.rem < 0 ? 'bad' : 'warn';
 
-  const statusesHTML = meta ? meta.statuses.map(st =>
-    `<span class="xm-st-pill">${esc(st.name)}: <b>${st.count}</b></span>`
-  ).join('') : '';
+  const ships = (meta && Array.isArray(meta.shipments)) ? meta.shipments : [];
+  const totalDayCod = meta ? (meta.statuses || []).reduce((a, x) => a + (Number(x.codSum) || 0), 0) : 0;
+  const statusesHTML = meta ? (
+    `<button type="button" class="xm-st-pill on" data-st-filter="">الكل: <b>${meta.dayRowsTotal ?? meta.totalRows}</b> <span class="st-cod">(${fmt(totalDayCod || meta.sheetTotal)})</span></button>` +
+    meta.statuses.map(st =>
+      `<button type="button" class="xm-st-pill" data-st-filter="${esc(st.name)}">${esc(st.name)}: <b>${st.count}</b>${st.codSum != null ? ` <span class="st-cod">(${fmt(st.codSum)})</span>` : ''}</button>`
+    ).join('')
+  ) : '';
+
+  function renderShipsRows(filterSt) {
+    if (!ships.length) {
+      return `<tr><td colspan="6" class="muted">ارفع الشيت من جديد لعرض جدول تفاصيل كل شحنة</td></tr>`;
+    }
+    const list = filterSt ? ships.filter(sh => sh.st === filterSt) : ships;
+    if (!list.length) {
+      return `<tr><td colspan="6" class="muted">مفيش شحنات في الحالة دي</td></tr>`;
+    }
+    return list.map((sh, idx) => `
+      <tr>
+        <td class="amt">${idx + 1}${sh.t ? `<div class="xm-subcell">${esc(sh.t)}</div>` : ''}</td>
+        <td class="amt">${esc(sh.a || '-')}</td>
+        <td class="name">${esc(sh.s)}</td>
+        <td class="name">${esc(sh.c || '-')}${sh.r || sh.p ? `<div class="xm-subcell">${esc([sh.r, sh.p].filter(Boolean).join(' • '))}</div>` : ''}</td>
+        <td><span class="badge" style="margin:0">${esc(sh.st)}</span>${sh.hc === 0 ? '<div class="xm-subcell" style="color:var(--bad)">بدون عمولة</div>' : ''}</td>
+        <td class="amt">${fmt(sh.cod)}</td>
+      </tr>`).join('');
+  }
 
   const ov = document.createElement('div');
   ov.className = 'excel-modal-backdrop';
@@ -1398,12 +1466,12 @@ function openRepExcelModal(i) {
           <div class="xm-kpi">
             <span>الإجمالي</span>
             <b>${fmt(enteredTotal)}</b>
-            <small>${meta ? (Math.abs(totalDiff) < 0.01 ? 'مطابق لإجمالي الشيت' : 'الشيت: ' + fmt(meta.sheetTotal)) : 'من واجهة الحسابات'}</small>
+            <small>${meta ? (Math.abs(totalDiff) < 0.01 ? 'مطابق للشيت' : 'الشيت: ' + fmt(meta.sheetTotal)) : 'من الواجهة'}</small>
           </div>
           <div class="xm-kpi">
             <span>عدد الشحنات</span>
             <b>${c.count}</b>
-            <small>${meta ? ('أوردرات الشيت بعمولة: ' + meta.totalRows + (meta.noCommCount ? ' • بدون عمولة: ' + meta.noCommCount : '')) : 'داخل: ' + totIn + ' • خارج: ' + totOut}</small>
+            <small>${meta ? ('الشيت بعمولة: ' + meta.totalRows + (meta.noCommCount ? ' • بدون عمولة: ' + meta.noCommCount : '')) : 'داخل: ' + totIn + ' • خارج: ' + totOut}</small>
           </div>
           <div class="xm-kpi">
             <span>عمولة المندوب</span>
@@ -1413,7 +1481,7 @@ function openRepExcelModal(i) {
           <div class="xm-kpi">
             <span>${c.isWeekly ? 'المطلوب (قبل العمولة)' : 'الصافي المطلوب'}</span>
             <b>${fmt(c.net)}</b>
-            <small>${c.isWeekly ? 'العمولة بتتحسب أسبوعي' : fmt(enteredTotal) + ' - ' + fmt(c.commission)}</small>
+            <small>${c.isWeekly ? 'أسبوعي' : fmt(enteredTotal) + ' - ' + fmt(c.commission)}</small>
           </div>
           <div class="xm-kpi">
             <span>إجمالي المدفوع</span>
@@ -1427,7 +1495,7 @@ function openRepExcelModal(i) {
           </div>
         </div>
 
-        <div>
+        <div class="xm-sec-card">
           <div class="xm-sec-title">
             <span>🏢 جدول الشركات والشحنات (${meta ? 'دمج الشيت + حساب المندوب' : 'حساب المندوب'})</span>
           </div>
@@ -1459,7 +1527,31 @@ function openRepExcelModal(i) {
           </div></div>
         </div>
 
-        <div>
+        ${meta ? `
+        <div class="xm-sec-card">
+          <div class="xm-sec-title">
+            <span>📦 حالات الشحنات وتفاصيلها (${meta.dayRowsTotal ?? meta.totalRows} شحنة)</span>
+            <small class="muted" style="font-size:11.5px">اضغط على أي حالة لتصفية التفاصيل</small>
+          </div>
+          <div class="xm-statuses" id="xmStatusFilters">${statusesHTML}</div>
+          <div class="xm-ships-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th># / الوقت</th>
+                  <th>البوليصة</th>
+                  <th>الشركة</th>
+                  <th>العميل والمنطقة</th>
+                  <th>الحالة</th>
+                  <th>التحصيل</th>
+                </tr>
+              </thead>
+              <tbody id="xmShipsBody">${renderShipsRows('')}</tbody>
+            </table>
+          </div>
+        </div>` : ''}
+
+        <div class="xm-sec-card">
           <div class="xm-sec-title"><span>💳 تفاصيل التحصيل</span></div>
           <div class="tbl-box"><div class="tscroll">
             <table style="min-width:360px">
@@ -1473,12 +1565,6 @@ function openRepExcelModal(i) {
             </table>
           </div></div>
         </div>
-
-        ${meta ? `
-        <div>
-          <div class="xm-sec-title"><span>📦 حالات الشحنات في الشيت (${meta.dayRowsTotal ?? meta.totalRows} شحنة)</span></div>
-          <div class="xm-statuses">${statusesHTML}</div>
-        </div>` : ''}
       </div>
 
       <div class="xm-modal-foot">
@@ -1492,6 +1578,16 @@ function openRepExcelModal(i) {
   ov.querySelector('#xmCloseX').onclick = closeExcelModal;
   ov.querySelector('#xmCloseBtn').onclick = closeExcelModal;
   ov.querySelector('#xmReupload').onclick = () => { closeExcelModal(); triggerRepExcelUpload(i); };
+  const stFilters = ov.querySelector('#xmStatusFilters');
+  const shipsBody = ov.querySelector('#xmShipsBody');
+  if (stFilters && shipsBody) {
+    stFilters.addEventListener('click', ev => {
+      const pill = ev.target.closest('.xm-st-pill');
+      if (!pill) return;
+      stFilters.querySelectorAll('.xm-st-pill').forEach(p => p.classList.toggle('on', p === pill));
+      shipsBody.innerHTML = renderShipsRows(pill.dataset.stFilter || '');
+    });
+  }
 }
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeExcelModal();
