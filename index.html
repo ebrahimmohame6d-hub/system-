@@ -1133,41 +1133,46 @@ function analyzeRepRows(rows, targetDate = '') {
   if (!Array.isArray(rows) || rows.length < 2) {
     throw new Error('الشيت فاضي أو مفهوش صفوف كفاية');
   }
-  const HDR_WORDS = {
-    date:   ['التاريخ', 'تاريخ الشحنه', 'تاريخ الطلب', 'تاريخ', 'date', 'created at', 'created_at'],
-    sender: ['الراسل', 'اسم الراسل', 'الشركه', 'شركه الشحن', 'التاجر', 'sender', 'company', 'merchant'],
-    status: ['حاله الشحنه', 'الحاله', 'حاله', 'status'],
-    comm:   ['العموله', 'عموله', 'عموله المندوب', 'commission', 'comm'],
-    cod:    ['مبلغ التحصيل', 'اجمالي التحصيل', 'التحصيل', 'المبلغ المطلوب', 'cod', 'collection', 'amount'],
-    awb:    ['رقم البوليصه', 'البوليصه', 'رقم الشحنه', 'awb', 'tracking'],
-    cust:   ['المرسل اليه', 'العميل', 'اسم العميل', 'المستلم', 'customer', 'recipient', 'client'],
-    phone:  ['رقم الموبيل', 'الموبيل', 'الموبايل', 'الهاتف', 'التليفون', 'phone', 'mobile'],
-    area:   ['المنطقه', 'العنوان', 'area', 'zone', 'address']
+  const HDR_RULES = {
+    date:   { exact: ['التاريخ', 'تاريخ الاضافه', 'تاريخ الشحنه', 'تاريخ الطلب', 'تاريخ', 'date', 'created at', 'created_at'], part: ['تاريخ الاضافه', 'تاريخ الشحنه', 'created_at'] },
+    sender: { exact: ['من', 'الراسل', 'اسم الراسل', 'الشركه', 'شركه الشحن', 'التاجر', 'from', 'sender', 'company', 'merchant'], part: ['اسم الراسل', 'شركه الشحن', 'company', 'merchant'] },
+    status: { exact: ['حاله الشحنه', 'نوع العمليه', 'الحاله', 'حاله', 'status'], part: ['حاله الشحنه', 'نوع العمليه', 'status'] },
+    comm:   { exact: ['العموله', 'عموله', 'عموله المندوب', 'commission', 'comm'], part: ['عموله المندوب', 'commission'] },
+    cod:    { exact: ['مبلغ التحصيل', 'قيمه', 'القيمه', 'اجمالي التحصيل', 'التحصيل', 'المبلغ المطلوب', 'cod', 'collection', 'amount'], part: ['مبلغ التحصيل', 'اجمالي التحصيل', 'collection'] },
+    awb:    { exact: ['رقم البوليصه', 'البوليصه', 'رقم الشحنه', 'awb', 'tracking'], part: ['رقم البوليصه', 'رقم الشحنه', 'tracking'] },
+    cust:   { exact: ['المرسل اليه', 'العميل', 'اسم العميل', 'المستلم', 'customer', 'recipient', 'client'], part: ['المرسل اليه', 'اسم العميل', 'recipient', 'customer'] },
+    phone:  { exact: ['رقم الموبيل', 'الموبيل', 'الموبايل', 'الهاتف', 'التليفون', 'phone', 'mobile'], part: ['رقم الموبيل', 'mobile', 'phone'] },
+    area:   { exact: ['المنطقه', 'العنوان', 'area', 'zone', 'address'], part: [] },
+    admin:  { exact: ['الادمن', 'admin'], part: [] }
   };
-  let hdrIdx = -1, bestScore = 0, cols = { date: -1, sender: -1, status: -1, comm: -1, cod: -1, awb: -1, cust: -1, phone: -1, area: -1 };
+  let hdrIdx = -1, bestScore = 0, cols = { date: -1, sender: -1, status: -1, comm: -1, cod: -1, awb: -1, cust: -1, phone: -1, area: -1, admin: -1 };
   const limit = Math.min(rows.length, 15);
   for (let r = 0; r < limit; r++) {
-    const cur = { date: -1, sender: -1, status: -1, comm: -1, cod: -1, awb: -1, cust: -1, phone: -1, area: -1 };
-    let score = 0;
+    const cur = { date: -1, sender: -1, status: -1, comm: -1, cod: -1, awb: -1, cust: -1, phone: -1, area: -1, admin: -1 };
+    let score = 0, matchedRoles = 0;
     (rows[r] || []).forEach((cell, c) => {
       const n = normArText(cell);
-      if (!n) return;
-      Object.keys(HDR_WORDS).forEach(role => {
+      if (!n || n.length > 32) return;
+      Object.keys(HDR_RULES).forEach(role => {
         if (cur[role] !== -1) return;
-        if (HDR_WORDS[role].some(w => n === w || n.includes(w))) {
+        const rule = HDR_RULES[role];
+        const isExact = rule.exact.includes(n);
+        const isPart = !isExact && rule.part.some(w => n.includes(w));
+        if (isExact || isPart) {
           cur[role] = c;
-          score += role === 'sender' ? 3 : 2;
+          matchedRoles++;
+          score += (isExact ? 4 : 2) + (role === 'sender' ? 2 : 0);
         }
       });
     });
-    if (score > bestScore && cur.sender !== -1) {
+    if (matchedRoles >= 2 && cur.sender !== -1 && score > bestScore) {
       bestScore = score;
       hdrIdx = r;
       cols = cur;
     }
   }
   if (hdrIdx === -1 || cols.sender === -1) {
-    throw new Error('مش لاقي عمود "الراسل" أو "الشركة" في الشيت');
+    throw new Error('مش لاقي أعمدة الشيت (الراسل / من)');
   }
 
   let summaryTotal = null;
@@ -1188,19 +1193,31 @@ function analyzeRepRows(rows, targetDate = '') {
     }
 
     const sender = String(row[cols.sender] == null ? '' : row[cols.sender]).trim();
-    if (!sender || HDR_WORDS.sender.some(w => normArText(sender) === w)) continue;
+    const nsSender = normArText(sender);
+    if (!sender || HDR_RULES.sender.exact.includes(nsSender)) continue;
 
     const status = cols.status !== -1 ? String(row[cols.status] == null ? '' : row[cols.status]).trim() : '';
-    const cod = cols.cod !== -1 ? parseSheetNum(row[cols.cod]) : 0;
+    const nsStatus = normArText(status);
+    const awb = cols.awb !== -1 ? String(row[cols.awb] == null ? '' : row[cols.awb]).trim() : '';
+    const adminVal = cols.admin !== -1 ? String(row[cols.admin] == null ? '' : row[cols.admin]).trim() : '';
     const commVal = cols.comm !== -1 ? parseSheetNum(row[cols.comm]) : null;
     const hasComm = cols.comm === -1 || (commVal !== null && commVal > 0);
+
+    // تجاهل صفوف التسوية المالية في كشف الحركات (مثل كاش / عمولات مناديب)
+    const isSettlementRow = Boolean(
+      adminVal !== '' ||
+      /^(كاش|عمولات مناديب|عمولات|تحصيل من المندوب|سلفه|دفعه|خصم|اضافه)/.test(nsStatus) ||
+      (cols.awb !== -1 && !awb && !hasComm)
+    );
+    if (isSettlementRow) continue;
+
+    const cod = cols.cod !== -1 ? parseSheetNum(row[cols.cod]) : 0;
     const dateRaw = cols.date !== -1 ? String(row[cols.date] == null ? '' : row[cols.date]).trim() : '';
     const rowISO = cols.date !== -1 ? parseSheetRowDateISO(row[cols.date]) : '';
     if (rowISO) dateCounts[rowISO] = (dateCounts[rowISO] || 0) + 1;
 
     const tmMatch = dateRaw.match(/(\d{1,2}:\d{2}(?:\s*[APap][Mm])?)/);
     const time = tmMatch ? tmMatch[1].trim() : '';
-    const awb = cols.awb !== -1 ? String(row[cols.awb] == null ? '' : row[cols.awb]).trim() : '';
     const cust = cols.cust !== -1 ? String(row[cols.cust] == null ? '' : row[cols.cust]).trim() : '';
     const phone = cols.phone !== -1 ? String(row[cols.phone] == null ? '' : row[cols.phone]).replace(/^0=/, '').trim() : '';
     const area = cols.area !== -1 ? String(row[cols.area] == null ? '' : row[cols.area]).trim() : '';
@@ -1345,7 +1362,10 @@ $('repExcelInput').addEventListener('change', async e => {
       ? `تم استيراد ${meta.totalRows} شحنة بعمولة ليوم ${dmy(currentDate)} لـ ${repName} (من أصل ${meta.allSheetRows} في الشيت) — الإجمالي ${fmt(meta.sheetTotal)}`
       : `تم استيراد ${meta.totalRows} شحنة بعمولة لـ ${repName} — الإجمالي ${fmt(meta.sheetTotal)}`;
     if (meta.noCommCount > 0) msg += ` | شحنات بدون عمولة لم تُحسب: ${meta.noCommCount}`;
-    if (unmatched.length) msg += ` | شركات مش متعرفة: ${unmatched.join('، ')}`;
+    if (unmatched.length) {
+      const preview = unmatched.slice(0, 4).join('، ') + (unmatched.length > 4 ? ` (+${unmatched.length - 4} أخرى)` : '');
+      msg += ` | شركات مش متعرفة: ${preview}`;
+    }
     toast(msg, true);
   } catch (err) {
     toast(err && err.message ? err.message : 'حصل خطأ في قراءة الشيت', false);
