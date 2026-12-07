@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>المناديب</title>
+<title>المناديب&amp;الشركات</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
 <link rel="icon" type="image/png" href="icon.png">
@@ -13,25 +13,58 @@
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
 <style>
+@keyframes coRowIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes coDrawerIn{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}
 .card:has(.dd.open){z-index:40}
 .wkbtn{border:0;border-radius:10px;padding:6px 10px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;color:var(--muted);background:var(--surface2);margin-right:8px}
 .wkbtn.on{color:#fff;background:#8a6d3b}
 .m-add-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
 .m-add-grid>*{min-width:0}
 .m-add-grid .btn{grid-column:1/-1;width:100%}
+.co-add-grid{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:14px}
+.co-add-grid>*{min-width:0}
+.co-hint{font-size:12px;color:var(--muted);font-weight:700;margin:-6px 0 12px}
+.co-zone-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.co-zone-pill{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;
+  font-size:12px;font-weight:800;background:rgba(44,74,125,.12);color:var(--navy2);
+  border:1px solid rgba(44,74,125,.18)
+}
+[data-theme="dark"] .co-zone-pill{background:rgba(96,165,250,.15);color:#bfdbfe;border-color:rgba(96,165,250,.28)}
+.co-zone-pill.out{background:rgba(217,119,6,.13);color:#b45309;border-color:rgba(217,119,6,.28)}
+[data-theme="dark"] .co-zone-pill.out{background:rgba(245,158,11,.16);color:#fde68a;border-color:rgba(250,204,21,.3)}
+.co-zone-pill.off{background:var(--surface);color:var(--muted);border-color:var(--line)}
+.reprow{animation:coRowIn .32s cubic-bezier(.22,1,.36,1) both}
+.editform{animation:coDrawerIn .24s cubic-bezier(.22,1,.36,1) both}
+.co-edit-grid{display:grid;grid-template-columns:1.8fr 1fr 1fr auto auto;gap:8px;align-items:end;width:100%}
+.co-edit-grid>*{min-width:0}
+.sec-sub-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.co-cnt-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;
+  font-size:12.5px;font-weight:800;background:rgba(245,158,11,.15);color:var(--ink);
+  border:1px solid rgba(245,158,11,.35)
+}
 @media(min-width:960px){
   .m-add-grid{grid-template-columns:2fr 1fr 1.2fr auto}
   .m-add-grid .btn{grid-column:auto;width:auto}
 }
+@media(max-width:860px){
+  .co-add-grid{grid-template-columns:1fr 1fr}
+  .co-add-grid .co-name-col{grid-column:1/-1}
+  .co-add-grid .btn{grid-column:1/-1;width:100%}
+  .co-edit-grid{grid-template-columns:1fr 1fr}
+  .co-edit-grid .co-edit-name{grid-column:1/-1}
+}
 @media(max-width:760px){
   .m-add-grid{grid-template-columns:1fr}
+  .co-add-grid,.co-edit-grid{grid-template-columns:1fr!important}
 }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>👥 المناديب</h1>
+  <h1>👥 المناديب&amp;الشركات</h1>
   <div style="display:flex;align-items:center;gap:8px" id="hdrActions">
     <button class="hbtn theme" id="themeBtn" onclick="toggleTheme(this)" title="تبديل الوضع">🌙</button>
   </div>
@@ -43,7 +76,7 @@
   <aside class="side">
     <div class="side-title">القايمة</div>
     <a class="nav-item" href="index.html"><span class="ni">📊</span><span>حسابات المناديب</span></a>
-    <a class="nav-item on" href="manage.html"><span class="ni">👥</span><span>المناديب</span></a>
+    <a class="nav-item on" href="manage.html"><span class="ni">👥</span><span>المناديب&amp;الشركات</span></a>
     <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
     <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
     <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
@@ -77,6 +110,30 @@
       <h2 class="sec">القايمة الحالية</h2>
       <div id="repsList"><div class="muted">جاري التحميل...</div></div>
     </div>
+
+    <div class="card" id="companiesCard">
+      <div class="sec-sub-bar">
+        <h2 class="sec" style="margin:0">🏢 الشركات والعمولات</h2>
+        <span class="co-cnt-pill" id="coCountBadge">0 شركة</span>
+      </div>
+      <div class="co-add-grid">
+        <div class="co-name-col">
+          <label>اسم الشركة</label>
+          <input type="text" id="newCoName" placeholder="مثال: اوت زون" onkeydown="if(event.key==='Enter')addNewCompany()">
+        </div>
+        <div>
+          <label>عمولة داخل الزون</label>
+          <input type="number" id="newCoIn" inputmode="decimal" min="0" step="any" value="35" onkeydown="if(event.key==='Enter')addNewCompany()">
+        </div>
+        <div>
+          <label>عمولة خارج الزون</label>
+          <input type="number" id="newCoOut" inputmode="decimal" min="0" step="any" value="45" onkeydown="if(event.key==='Enter')addNewCompany()">
+        </div>
+        <button class="btn" id="btnAddCo" onclick="addNewCompany()">+ إضافة شركة</button>
+      </div>
+      <div class="co-hint">💡 لو الشركة بتشتغل داخل الزون فقط اكتب 0 في خانة خارج الزون</div>
+      <div id="companiesList"><div class="muted">جاري التحميل...</div></div>
+    </div>
   </main>
 </div>
 
@@ -93,6 +150,8 @@ document.addEventListener('keydown', e => {
 
 let reps = [];
 let editingName = '';
+let companies = [];
+let editingCoKey = '';
 const $ = id => document.getElementById(id);
 
 function call(action, params = {}) {
@@ -429,6 +488,62 @@ function showLoadError(msg) {
   $('repsList').innerHTML = `<div class="muted" style="color:var(--bad)">⚠️ ${esc(msg)}</div>`;
 }
 
+function fmtPrice(v) {
+  return Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+
+function renderCompanies() {
+  const box = $('companiesList');
+  const badge = $('coCountBadge');
+  if (badge) badge.textContent = companies.length + ' شركة';
+  if (!box) return;
+  if (!companies.length) {
+    box.innerHTML = '<div class="muted">مفيش شركات حالياً، ضيف شركة من فوق</div>';
+    return;
+  }
+  box.innerHTML = companies.map((c, i) => {
+    const editing = editingCoKey === c.key;
+    const outPill = Number(c.outZone) > 0
+      ? `<span class="co-zone-pill out">🚚 خارج الزون: ${fmtPrice(c.outZone)}</span>`
+      : `<span class="co-zone-pill off">🚚 خارج الزون: داخل فقط</span>`;
+    return `
+      <div class="reprow" style="flex-wrap:wrap;animation-delay:${i * 28}ms">
+        <div class="meta">
+          <b>${esc(c.name)}</b>
+          <div class="co-zone-badges">
+            <span class="co-zone-pill">📍 داخل الزون: ${fmtPrice(c.inZone)}</span>
+            ${outPill}
+          </div>
+        </div>
+        <div class="acts">
+          <button class="editbtn" data-co-edit="${i}" title="تعديل الشركة">✏️</button>
+          <button class="del" data-co-del="${i}" title="حذف الشركة">🗑️</button>
+        </div>
+        ${editing ? `
+          <div class="editform co-edit-grid">
+            <div class="co-edit-name">
+              <label>اسم الشركة</label>
+              <input type="text" id="editCoName" value="${esc(c.name)}">
+            </div>
+            <div>
+              <label>داخل الزون</label>
+              <input type="number" id="editCoIn" inputmode="decimal" min="0" step="any" value="${c.inZone}">
+            </div>
+            <div>
+              <label>خارج الزون</label>
+              <input type="number" id="editCoOut" inputmode="decimal" min="0" step="any" value="${c.outZone}">
+            </div>
+            <button class="btn" data-co-save="${esc(c.key)}">حفظ</button>
+            <button class="btn ghost" data-co-cancel="1">إلغاء</button>
+          </div>` : ''}
+      </div>`;
+  }).join('');
+  if (editingCoKey) {
+    const inp = $('editCoIn');
+    if (inp) { inp.focus(); inp.select(); }
+  }
+}
+
 $('repsList').addEventListener('click', async e => {
   const ed = e.target.closest('[data-edit]');
   if (ed) {
@@ -444,12 +559,105 @@ $('repsList').addEventListener('click', async e => {
   if (dl) { await removeRep(reps[Number(dl.dataset.del)].name); }
 });
 
+$('companiesList').addEventListener('click', async e => {
+  const ed = e.target.closest('[data-co-edit]');
+  if (ed) {
+    const c = companies[Number(ed.dataset.coEdit)];
+    editingCoKey = editingCoKey === c.key ? '' : c.key;
+    renderCompanies();
+    return;
+  }
+  if (e.target.closest('[data-co-cancel]')) { editingCoKey = ''; renderCompanies(); return; }
+  const sv = e.target.closest('[data-co-save]');
+  if (sv) { await saveCompanyEdit(sv.dataset.coSave); return; }
+  const dl = e.target.closest('[data-co-del]');
+  if (dl) { await removeCompany(companies[Number(dl.dataset.coDel)]); }
+});
+
+async function loadCompaniesData() {
+  try {
+    companies = (await call('getCompanies')) || [];
+    renderCompanies();
+  } catch (err) {
+    try {
+      const p = await call('getPrices');
+      companies = (p && p.list) || (p && p.keys ? p.keys.map(k => ({
+        key: k,
+        name: (p.names && p.names[k]) || k,
+        inZone: Number(p.prices && p.prices.inZone && p.prices.inZone[k]) || 0,
+        outZone: Number(p.prices && p.prices.outZone && p.prices.outZone[k]) || 0
+      })) : []);
+      renderCompanies();
+    } catch (e2) {
+      $('companiesList').innerHTML = `<div class="muted" style="color:var(--bad)">⚠️ تعذر تحميل الشركات: ${esc(err.message)}</div>`;
+    }
+  }
+}
+
 async function load() {
   try {
     reps = (await call('getReps')) || [];
     render();
   } catch (e) {
     showLoadError('تعذر تحميل المناديب: ' + e.message);
+    toast(e.message, false);
+  }
+  loadCompaniesData();
+}
+
+async function addNewCompany() {
+  const name = $('newCoName').value.trim();
+  const inZone = Number($('newCoIn').value);
+  const outRaw = $('newCoOut').value.trim();
+  const outZone = outRaw === '' ? 0 : Number(outRaw);
+  if (!name) return toast('اكتب اسم الشركة', false);
+  if (!isFinite(inZone) || inZone < 0) return toast('اكتب سعر صحيح لداخل الزون', false);
+  if (!isFinite(outZone) || outZone < 0) return toast('اكتب سعر صحيح لخارج الزون', false);
+
+  const btn = $('btnAddCo');
+  btn.disabled = true;
+  try {
+    await call('addCompany', { name, inZone, outZone });
+    $('newCoName').value = '';
+    $('newCoIn').value = '35';
+    $('newCoOut').value = '45';
+    showSavedCenter('تم إضافة شركة ' + name);
+    await loadCompaniesData();
+  } catch (e) {
+    toast(e.message, false);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function saveCompanyEdit(key) {
+  const name = $('editCoName').value.trim();
+  const inZone = Number($('editCoIn').value);
+  const outRaw = $('editCoOut').value.trim();
+  const outZone = outRaw === '' ? 0 : Number(outRaw);
+  if (!name) return toast('اكتب اسم الشركة', false);
+  if (!isFinite(inZone) || inZone < 0) return toast('اكتب سعر صحيح لداخل الزون', false);
+  if (!isFinite(outZone) || outZone < 0) return toast('اكتب سعر صحيح لخارج الزون', false);
+
+  try {
+    await call('updateCompany', { key, name, inZone, outZone });
+    editingCoKey = '';
+    showSavedCenter('تم تعديل ' + name);
+    await loadCompaniesData();
+  } catch (e) {
+    toast(e.message, false);
+  }
+}
+
+async function removeCompany(co) {
+  if (!co) return;
+  if (!confirm('متأكد إنك عايز تمسح شركة ' + co.name + '؟\nالحسابات المحفوظة قبل كده مش هتتأثر.')) return;
+  try {
+    await call('deleteCompany', { key: co.key });
+    if (editingCoKey === co.key) editingCoKey = '';
+    toast('تم حذف شركة ' + co.name, true);
+    await loadCompaniesData();
+  } catch (e) {
     toast(e.message, false);
   }
 }
