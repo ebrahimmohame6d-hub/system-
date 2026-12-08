@@ -468,14 +468,33 @@ function calcOf(name) {
   return { count, commission, net, rem: net - paid, isWeekly };
 }
 function remCls(v) { return v < 0 ? ' neg' : v === 0 ? ' zero' : ''; }
+let CO_HIST = {};
+function priceAtDate(k, isoDate) {
+  const hist = CO_HIST && CO_HIST[k];
+  if (Array.isArray(hist) && hist.length) {
+    const d = String(isoDate || '').slice(0, 10);
+    let chosen = hist[0];
+    if (d) {
+      for (let i = 0; i < hist.length; i++) {
+        if (hist[i].from <= d) chosen = hist[i];
+      }
+    } else {
+      chosen = hist[hist.length - 1];
+    }
+    return { inZone: Number(chosen.inZone) || 0, outZone: Number(chosen.outZone) || 0 };
+  }
+  return {
+    inZone: Number(CO_PRICES.inZone && CO_PRICES.inZone[k]) || 0,
+    outZone: Number(CO_PRICES.outZone && CO_PRICES.outZone[k]) || 0
+  };
+}
 function zoneNoteText(repName, k) {
   if (!k) return '';
+  const pr = priceAtDate(k, currentDate);
   const parts = [];
-  const inP = Number(CO_PRICES.inZone && CO_PRICES.inZone[k]) || 0;
-  const outAllowed = OUT_CO.includes(k);
-  const outP = Number(CO_PRICES.outZone && CO_PRICES.outZone[k]) || 0;
-  parts.push('داخل: ' + fmt(inP));
-  parts.push(outAllowed ? ('خارج: ' + fmt(outP)) : 'خارج: داخل الزون فقط');
+  const outAllowed = OUT_CO.includes(k) || pr.outZone > 0;
+  parts.push('داخل: ' + fmt(pr.inZone));
+  parts.push(outAllowed ? ('خارج: ' + fmt(pr.outZone)) : 'خارج: داخل الزون فقط');
   return parts.join(' | ');
 }
 function coChipsHTML(i, repName, selKey) {
@@ -1995,6 +2014,7 @@ document.addEventListener('keydown', e => {
     CN = p.names || {};
     OUT_CO = p.outKeys || CO.filter(k => p.prices && p.prices.outZone && p.prices.outZone[k] > 0);
     CO_PRICES = (p && p.prices) || { inZone: {}, outZone: {} };
+    CO_HIST = (p && p.history) || {};
     await loadReps();
     await loadRecv();
   } catch (e) { toast('تعذر تحميل البيانات: ' + e.message, false); }
