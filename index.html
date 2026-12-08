@@ -1201,13 +1201,13 @@ function analyzeRepRows(rows, targetDate = '') {
     const awb = cols.awb !== -1 ? String(row[cols.awb] == null ? '' : row[cols.awb]).trim() : '';
     const adminVal = cols.admin !== -1 ? String(row[cols.admin] == null ? '' : row[cols.admin]).trim() : '';
     const commVal = cols.comm !== -1 ? parseSheetNum(row[cols.comm]) : null;
-    const hasComm = cols.comm === -1 || (commVal !== null && commVal > 0);
+    const hasSheetComm = cols.comm === -1 || (commVal !== null && commVal > 0);
 
     // تجاهل صفوف التسوية المالية في كشف الحركات (مثل كاش / عمولات مناديب)
     const isSettlementRow = Boolean(
       adminVal !== '' ||
       /^(كاش|عمولات مناديب|عمولات|تحصيل من المندوب|سلفه|دفعه|خصم|اضافه)/.test(nsStatus) ||
-      (cols.awb !== -1 && !awb && !hasComm)
+      (cols.awb !== -1 && !awb && !hasSheetComm)
     );
     if (isSettlementRow) continue;
 
@@ -1222,7 +1222,7 @@ function analyzeRepRows(rows, targetDate = '') {
     const phone = cols.phone !== -1 ? String(row[cols.phone] == null ? '' : row[cols.phone]).replace(/^0=/, '').trim() : '';
     const area = cols.area !== -1 ? String(row[cols.area] == null ? '' : row[cols.area]).trim() : '';
 
-    parsedRows.push({ sender, status, cod, hasComm, rowISO, time, awb, cust, phone, area });
+    parsedRows.push({ sender, status, cod, rowISO, time, awb, cust, phone, area });
   }
 
   if (!parsedRows.length) throw new Error('مفيش شحنات مقروءة في الشيت ده');
@@ -1238,7 +1238,7 @@ function analyzeRepRows(rows, targetDate = '') {
     throw new Error('الشيت مفهوش شحنات بتاريخ ' + dmy(targetDate) + (avail ? ' — التواريخ الموجودة: ' + avail : ''));
   }
 
-  let sumCod = 0, countedRows = 0, noCommCount = 0;
+  let sumCod = 0, countedRows = 0;
   const senderMap = {};
   const statusMap = {};
   const shipments = [];
@@ -1246,10 +1246,9 @@ function analyzeRepRows(rows, targetDate = '') {
   activeRows.forEach(item => {
     sumCod += item.cod;
     const stKey = item.status || 'غير محدد';
-    if (!statusMap[stKey]) statusMap[stKey] = { count: 0, codSum: 0, commCount: 0 };
+    if (!statusMap[stKey]) statusMap[stKey] = { count: 0, codSum: 0 };
     statusMap[stKey].count++;
     statusMap[stKey].codSum += item.cod;
-    if (item.hasComm) statusMap[stKey].commCount++;
 
     shipments.push({
       t: item.time,
@@ -1259,14 +1258,8 @@ function analyzeRepRows(rows, targetDate = '') {
       p: item.phone,
       r: item.area,
       st: stKey,
-      cod: item.cod,
-      hc: item.hasComm ? 1 : 0
+      cod: item.cod
     });
-
-    if (!item.hasComm) {
-      noCommCount++;
-      return;
-    }
 
     countedRows++;
     if (!senderMap[item.sender]) {
@@ -1285,8 +1278,7 @@ function analyzeRepRows(rows, targetDate = '') {
   const statuses = Object.keys(statusMap).map(name => ({
     name,
     count: statusMap[name].count,
-    codSum: Math.round(statusMap[name].codSum * 100) / 100,
-    commCount: statusMap[name].commCount
+    codSum: Math.round(statusMap[name].codSum * 100) / 100
   }));
 
   const sheetTotal = (!dateFiltered || skippedOtherDates === 0) && summaryTotal !== null
@@ -1297,7 +1289,6 @@ function analyzeRepRows(rows, targetDate = '') {
     sheetTotal,
     totalRows: countedRows,
     dayRowsTotal: activeRows.length,
-    noCommCount,
     allSheetRows: parsedRows.length,
     skippedOtherDates,
     dateFiltered,
@@ -1359,9 +1350,8 @@ $('repExcelInput').addEventListener('change', async e => {
 
     const unmatched = meta.senderStats.filter(x => !x.matchedKey).map(x => x.sender);
     let msg = meta.dateFiltered
-      ? `تم استيراد ${meta.totalRows} شحنة بعمولة ليوم ${dmy(currentDate)} لـ ${repName} (من أصل ${meta.allSheetRows} في الشيت) — الإجمالي ${fmt(meta.sheetTotal)}`
-      : `تم استيراد ${meta.totalRows} شحنة بعمولة لـ ${repName} — الإجمالي ${fmt(meta.sheetTotal)}`;
-    if (meta.noCommCount > 0) msg += ` | شحنات بدون عمولة لم تُحسب: ${meta.noCommCount}`;
+      ? `تم استيراد ${meta.totalRows} شحنة ليوم ${dmy(currentDate)} لـ ${repName} (من أصل ${meta.allSheetRows} في الشيت) — الإجمالي ${fmt(meta.sheetTotal)}`
+      : `تم استيراد ${meta.totalRows} شحنة لـ ${repName} — الإجمالي ${fmt(meta.sheetTotal)}`;
     if (unmatched.length) {
       const preview = unmatched.slice(0, 4).join('، ') + (unmatched.length > 4 ? ` (+${unmatched.length - 4} أخرى)` : '');
       msg += ` | شركات مش متعرفة: ${preview}`;
@@ -1455,7 +1445,7 @@ function openRepExcelModal(i) {
         <td class="amt">${esc(sh.a || '-')}</td>
         <td class="name">${esc(sh.s)}</td>
         <td class="name">${esc(sh.c || '-')}${sh.r || sh.p ? `<div class="xm-subcell">${esc([sh.r, sh.p].filter(Boolean).join(' • '))}</div>` : ''}</td>
-        <td><span class="badge" style="margin:0">${esc(sh.st)}</span>${sh.hc === 0 ? '<div class="xm-subcell" style="color:var(--bad)">بدون عمولة</div>' : ''}</td>
+        <td><span class="badge" style="margin:0">${esc(sh.st)}</span></td>
         <td class="amt">${fmt(sh.cod)}</td>
       </tr>`).join('');
   }
@@ -1491,7 +1481,7 @@ function openRepExcelModal(i) {
           <div class="xm-kpi">
             <span>عدد الشحنات</span>
             <b>${c.count}</b>
-            <small>${meta ? ('الشيت بعمولة: ' + meta.totalRows + (meta.noCommCount ? ' • بدون عمولة: ' + meta.noCommCount : '')) : 'داخل: ' + totIn + ' • خارج: ' + totOut}</small>
+            <small>${meta ? ('شحنات الشيت: ' + meta.totalRows) : 'داخل: ' + totIn + ' • خارج: ' + totOut}</small>
           </div>
           <div class="xm-kpi">
             <span>عمولة المندوب</span>
@@ -1751,7 +1741,7 @@ async function downloadRepSummaryImage(i, btn) {
     let curY = HDR_H + 18;
     const kpiData = [
       { t: 'الإجمالي', v: fmt(enteredTotal), sub: meta ? (Math.abs(enteredTotal - meta.sheetTotal) < 0.01 ? 'مطابق للشيت' : 'الشيت: ' + fmt(meta.sheetTotal)) : 'من الحسابات', bg: '#f8f9fc', bd: '#dce3f0', vc: '#142347' },
-      { t: 'عدد الشحنات', v: String(c.count), sub: `داخل: ${totIn}  •  خارج: ${totOut}` + (meta && meta.noCommCount ? `  • بدون عمولة: ${meta.noCommCount}` : ''), bg: '#f8f9fc', bd: '#dce3f0', vc: '#142347' },
+      { t: 'عدد الشحنات', v: String(c.count), sub: `داخل: ${totIn}  •  خارج: ${totOut}`, bg: '#f8f9fc', bd: '#dce3f0', vc: '#142347' },
       { t: c.isWeekly ? 'العمولة (أسبوعي)' : 'عمولة المندوب', v: fmt(c.commission), sub: `${c.count} × ${r.rate}`, bg: '#f8f9fc', bd: '#dce3f0', vc: '#1d4ed8' },
       { t: c.isWeekly ? 'المطلوب (قبل العمولة)' : 'الصافي المطلوب', v: fmt(c.net), sub: c.isWeekly ? 'أسبوعي' : `${fmt(enteredTotal)} - ${fmt(c.commission)}`, bg: '#f8f9fc', bd: '#dce3f0', vc: '#142347' },
       { t: 'إجمالي المدفوع', v: fmt(paid), sub: `كاش ${fmt(s.cash)} • انستا ${fmt(s.insta)} • فودافون ${fmt(s.voda)}`, bg: '#f8f9fc', bd: '#dce3f0', vc: '#142347' },
@@ -1937,9 +1927,8 @@ async function downloadRepSummaryImage(i, btn) {
 
           const custLine = [sh.c, sh.r, sh.p].filter(Boolean).join(' • ') || '-';
           drawCell(custLine, shipCols[4].x, sy, shipCols[4].w, SHIP_ROW_H, { align: 'right', font: `700 12.5px ${FONT_FAM}`, color: '#1e293b' });
-          const stTxt = sh.st + (sh.hc === 0 ? ' (بدون عمولة)' : '');
-          drawCell(stTxt, shipCols[5].x, sy, shipCols[5].w, SHIP_ROW_H, {
-            align: 'center', font: `800 12px ${FONT_FAM}`, color: sh.hc === 0 ? '#b91c1c' : '#0f766e'
+          drawCell(sh.st || '-', shipCols[5].x, sy, shipCols[5].w, SHIP_ROW_H, {
+            align: 'center', font: `800 12px ${FONT_FAM}`, color: '#0f766e'
           });
           drawCell(fmt(sh.cod), shipCols[6].x, sy, shipCols[6].w, SHIP_ROW_H, {
             align: 'center', dir: 'ltr', font: `900 13px Consolas, Tahoma, sans-serif`, color: '#142347'
