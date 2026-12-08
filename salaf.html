@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سلف</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
+<meta name="theme-color" content="#0b1736">
+<style>
+@keyframes salafIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes salafDrawer{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}
+
+.salaf-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.salaf-stats .stat{margin:0}
+.salaf-stats .stat small{display:block;font-size:11.5px;opacity:.85;margin-top:2px;font-weight:700}
+
+.salaf-add-grid{display:grid;grid-template-columns:1.6fr 1fr auto;gap:10px;align-items:end}
+.salaf-add-grid>*{min-width:0}
+
+.salaf-people{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.salaf-people:empty{display:none}
+.salaf-person-chip{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;
+  font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;
+  background:var(--surface2);border:1.5px solid var(--line);color:var(--ink);
+  animation:pop .24s cubic-bezier(.22,1,.36,1) both;
+  transition:transform .16s,border-color .2s,background .2s,color .2s;
+}
+.salaf-person-chip:hover{transform:translateY(-1.5px);border-color:#f59e0b}
+.salaf-person-chip.on{background:var(--navy2);color:#fff;border-color:rgba(250,204,21,.6)}
+.salaf-person-chip b{font-family:Consolas,'Courier New',monospace;color:#b45309}
+[data-theme="dark"] .salaf-person-chip b{color:#fde047}
+.salaf-person-chip.on b{color:#facc15}
+
+.salaf-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.salaf-tools-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.salaf-search{max-width:230px;padding:9px 12px;font-size:13.5px}
+
+.salaf-list{display:flex;flex-direction:column;gap:9px}
+.salaf-item{
+  display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:14px;
+  background:var(--surface2);border:1.5px solid var(--line);
+  animation:salafIn .3s cubic-bezier(.22,1,.36,1) both;
+  transition:transform .18s,border-color .2s,box-shadow .2s,opacity .2s;
+}
+.salaf-item:hover{transform:translateY(-1px);border-color:rgba(245,158,11,.42);box-shadow:0 8px 18px rgba(11,23,54,.07)}
+.salaf-item.paid{opacity:.82;background:rgba(22,163,74,.05);border-color:rgba(22,163,74,.25)}
+.salaf-row-main{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.salaf-meta{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.salaf-name-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.salaf-name-line b{font-size:16px;font-weight:800;color:var(--ink)}
+.salaf-item.paid .salaf-name-line b{text-decoration:line-through;opacity:.8}
+.salaf-date{font-size:12px;font-weight:700;color:var(--muted)}
+.salaf-st-pill{
+  display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;
+  font-size:11.5px;font-weight:800;background:rgba(217,119,6,.15);color:#b45309;
+  border:1px solid rgba(217,119,6,.3);
+}
+[data-theme="dark"] .salaf-st-pill{color:#fde047}
+.salaf-st-pill.paid{background:rgba(22,163,74,.14);color:#15803d;border-color:rgba(22,163,74,.32)}
+[data-theme="dark"] .salaf-st-pill.paid{color:#86efac}
+
+.salaf-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.salaf-amt{
+  padding:6px 13px;border-radius:11px;font-family:Consolas,'Courier New',monospace;
+  font-size:17px;font-weight:900;background:var(--surface);border:1.5px solid var(--line);color:var(--navy2);
+}
+[data-theme="dark"] .salaf-amt{color:#facc15}
+.salaf-item.paid .salaf-amt{color:#15803d;border-color:rgba(22,163,74,.3)}
+[data-theme="dark"] .salaf-item.paid .salaf-amt{color:#86efac}
+
+.salaf-pay-btn{
+  height:36px;padding:0 11px;border:0;border-radius:10px;cursor:pointer;
+  font-family:inherit;font-size:12.5px;font-weight:800;
+  background:rgba(22,163,74,.14);color:#15803d;
+  transition:background .2s,color .2s,transform .15s;
+}
+[data-theme="dark"] .salaf-pay-btn{color:#86efac}
+.salaf-pay-btn:hover{background:#16a34a;color:#fff;transform:translateY(-1px)}
+.salaf-pay-btn.undo{background:rgba(217,119,6,.16);color:#b45309}
+[data-theme="dark"] .salaf-pay-btn.undo{color:#fde047}
+.salaf-pay-btn.undo:hover{background:#d97706;color:#fff}
+
+.salaf-edit-drawer{
+  display:grid;grid-template-columns:1.5fr 1fr auto auto;gap:8px;align-items:end;
+  padding-top:10px;border-top:1px dashed var(--line);
+  animation:salafDrawer .24s cubic-bezier(.22,1,.36,1) both;
+}
+.salaf-edit-drawer>*{min-width:0}
+
+@media(max-width:760px){
+  .salaf-stats{grid-template-columns:1fr 1fr}
+  .salaf-stats .stat:last-child{grid-column:1/-1}
+  .salaf-add-grid{grid-template-columns:1fr}
+  .salaf-search{max-width:none;width:100%}
+  .salaf-edit-drawer{grid-template-columns:1fr 1fr}
+  .salaf-edit-drawer .salaf-ed-name{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💵 سلف</h1>
+  <div style="display:flex;align-items:center;gap:8px" id="hdrActions">
+    <button class="hbtn theme" id="themeBtn" onclick="toggleTheme(this)" title="تبديل الوضع">🌙</button>
+  </div>
+</header>
+
+<div id="toasts"></div>
+
+<div class="wrap">
+  <aside class="side">
+    <div class="side-title">القايمة</div>
+    <a class="nav-item" href="index.html"><span class="ni">📊</span><span>حسابات المناديب</span></a>
+    <a class="nav-item" href="manage.html"><span class="ni">👥</span><span>المناديب&amp;الشركات</span></a>
+    <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
+    <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
+    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
+    <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
+    <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
+    <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>مصاريف&amp;car</span></a>
+    <a class="nav-item on" href="salaf.html"><span class="ni">💵</span><span>سلف</span></a>
+    <a class="nav-item" href="users.html"><span class="ni">🔐</span><span>اليوزرات</span></a>
+  </aside>
+
+  <main class="content">
+    <div class="card">
+      <div class="salaf-stats">
+        <div class="stat s-voda">⏳ السلف القائمة<b id="stActive">0</b><small id="stActiveCnt">0 سلفة</small></div>
+        <div class="stat s-cash">✅ السلف المسددة<b id="stPaid">0</b><small id="stPaidCnt">0 سلفة</small></div>
+        <div class="stat s-all">📊 الإجمالي الكلي<b id="stAll">0</b><small id="stAllCnt">0 سلفة</small></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec">تسجيل سلفة جديدة</h2>
+      <div class="salaf-add-grid">
+        <div>
+          <label for="loanName">الاسم</label>
+          <input type="text" id="loanName" list="repNamesList" placeholder="اكتب الاسم..." onkeydown="if(event.key==='Enter')$('loanAmt').focus()">
+          <datalist id="repNamesList"></datalist>
+        </div>
+        <div>
+          <label for="loanAmt">الرقم / المبلغ</label>
+          <input type="number" id="loanAmt" inputmode="decimal" min="1" step="any" placeholder="0" onkeydown="if(event.key==='Enter')addNewLoan()">
+        </div>
+        <button type="button" class="btn" id="btnAddLoan" onclick="addNewLoan()">+ إضافة سلفة</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="salaf-toolbar">
+        <h2 class="sec" style="margin:0">سجل السلف</h2>
+        <div class="salaf-tools-right">
+          <input type="text" id="loanSearch" class="salaf-search" placeholder="🔍 بحث بالاسم..." oninput="searchQuery=this.value;render()">
+          <div class="seg">
+            <button type="button" id="fltActive" class="on" onclick="setFilter('active')">قائمة</button>
+            <button type="button" id="fltAll" onclick="setFilter('all')">الكل</button>
+            <button type="button" id="fltPaid" onclick="setFilter('paid')">مسددة</button>
+          </div>
+          <button type="button" class="btn ghost" style="padding:8px 12px;font-size:13px" onclick="loadAll()">🔄 تحديث</button>
+        </div>
+      </div>
+
+      <div class="salaf-people" id="peopleSummary"></div>
+      <div id="loansList" class="salaf-list" style="margin-top:12px">
+        <div class="muted">جاري التحميل...</div>
+      </div>
+
+      <div class="sum-bar" style="margin-top:14px">
+        <span id="filteredSumLbl">إجمالي المعروض</span>
+        <b id="filteredSumVal">0</b>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
+
+document.addEventListener('wheel', () => {
+  if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur();
+}, { passive: true });
+document.addEventListener('keydown', e => {
+  if (e.target && e.target.type === 'number' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault();
+});
+
+const $ = id => document.getElementById(id);
+let loans = [];
+let statusFilter = 'active';
+let searchQuery = '';
+let selectedPerson = '';
+let editingId = '';
+
+function call(action, params = {}) {
+  return new Promise((resolve, reject) => {
+    const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+    const qs = new URLSearchParams({ ...params, action, callback: cbName });
+    const script = document.createElement('script');
+    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال، جرب تاني')); }, 20000);
+    function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
+    window[cbName] = res => { cleanup(); if (res && res.ok) resolve(res.data); else reject(new Error((res && res.error) || 'حصل خطأ')); };
+    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر، اتأكد من اللينك والنشر')); };
+    script.src = API_URL + '?' + qs.toString();
+    document.body.appendChild(script);
+  });
+}
+
+function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function todayISO() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function dmy(iso) { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
+function timeFromIso(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+}
+
+function toast(text, ok) {
+  const t = document.createElement('div');
+  t.className = 'toast ' + (ok ? 'ok' : 'err');
+  t.textContent = text;
+  $('toasts').appendChild(t);
+  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000);
+}
+function showSavedCenter(sub = '') {
+  document.querySelectorAll('.center-save-wrap').forEach(el => el.remove());
+  const wrap = document.createElement('div');
+  wrap.className = 'center-save-wrap';
+  wrap.innerHTML = `<div class="center-save-box">
+    <div class="center-save-ico">✓</div>
+    <div class="center-save-title">تم الحفظ</div>
+    ${sub ? `<div class="center-save-sub">${esc(sub)}</div>` : ''}
+  </div>`;
+  document.body.appendChild(wrap);
+  const box = wrap.firstElementChild;
+  setTimeout(() => { box.classList.add('out'); setTimeout(() => wrap.remove(), 300); }, 1400);
+}
+function paintThemeBtn(th) { const b = $('themeBtn'); if (b) b.textContent = th === 'dark' ? '☀️' : '🌙'; }
+function toggleTheme(btn) {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  paintThemeBtn(next);
+  if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
+}
+
+const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#f3f5f9"/><polygon points="0,0 108,0 0,68" fill="#0b1f5e"/><polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/><polygon points="200,200 92,200 200,132" fill="#0b1f5e"/><polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/><g transform="translate(0, 4)"><polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/><polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/><polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/><polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/><polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/><polygon points="147,50 167,44 167,62 147,68" fill="#081747"/><polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/><polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/><polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/><polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/><polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/><polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/><text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text><text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text><polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/></g></svg>`;
+
+let isAdminUser = false;
+function updateUsersBadgeUI(count) {
+  const n = Number(count) || 0;
+  document.querySelectorAll('.side a.nav-item[href="users.html"]').forEach(a => {
+    let b = a.querySelector('.nav-badge');
+    if (n > 0) { if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; a.appendChild(b); } b.textContent = n; }
+    else if (b) b.remove();
+  });
+  const mb = document.querySelector('.mob-menu-btn');
+  if (mb) {
+    let dot = mb.querySelector('.mob-badge-dot');
+    if (n > 0) { if (!dot) { dot = document.createElement('span'); dot.className = 'mob-badge-dot'; mb.appendChild(dot); } dot.textContent = n; }
+    else if (dot) dot.remove();
+  }
+}
+async function refreshPendingBadge() {
+  if (!isAdminUser) return;
+  try { const res = await call('getPendingUsersCount'); updateUsersBadgeUI(res && res.count); } catch (e) {}
+}
+
+function initAuth() {
+  localStorage.removeItem('ektisah_user');
+  const raw = sessionStorage.getItem('ektisah_user');
+  if (raw) {
+    try {
+      const u = JSON.parse(raw);
+      isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      if (!(isAdminUser || u.access === 'all')) { location.replace('profit.html'); return false; }
+      const box = $('hdrActions');
+      const pill = document.createElement('div');
+      pill.className = 'user-pill';
+      pill.innerHTML = `<span>👤 ${esc(u.name)}</span>` + (isAdminUser ? `<span class="admin-tag">Admin</span>` : '');
+      const out = document.createElement('button');
+      out.className = 'hbtn'; out.textContent = 'خروج';
+      out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
+      box.prepend(pill); box.appendChild(out);
+      if (isAdminUser) setTimeout(refreshPendingBadge, 50);
+      return true;
+    } catch (e) { sessionStorage.removeItem('ektisah_user'); }
+  }
+  let savedCreds = { username: '', password: '' };
+  try { const sc = JSON.parse(localStorage.getItem('ektisah_saved_creds') || '{}'); if (sc.username) savedCreds = sc; } catch (e) {}
+  const ov = document.createElement('div');
+  ov.id = 'authOverlay';
+  ov.innerHTML = `<div class="auth-bg-fx"><div class="auth-orb o1"></div><div class="auth-orb o2"></div><div class="auth-orb o3"></div><div class="auth-streak s1"></div><div class="auth-streak s2"></div><div class="auth-streak s3"></div></div><div class="auth-box"><div class="brand-wrap"><div class="logo-circle">${LOGO_SVG}</div><h2 class="company-title">اكتساح اكسبريس</h2><div class="company-sub">EKTISAH EXPRESS</div></div><div id="loginStatusMsg" class="auth-status-msg"></div><form id="fLogin"><div class="auth-field"><label>اسم المستخدم أو رقم الهاتف</label><input type="text" id="lUser" value="${esc(savedCreds.username)}" autocomplete="username" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="lPass" value="${esc(savedCreds.password)}" autocomplete="current-password" required></div><button type="submit" class="btn full auth-submit" id="bLogin">تسجيل الدخول</button><div class="auth-switch">ليس لديك حساب؟ <a id="toReg">إنشاء حساب</a></div></form><form id="fReg" style="display:none"><div class="auth-field"><label>الاسم</label><input type="text" id="rName" required></div><div class="auth-field"><label>رقم الهاتف (اليوزر)</label><input type="tel" id="rPhone" inputmode="numeric" maxlength="11" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)" required></div><div class="auth-field"><label>كلمة المرور</label><input type="password" id="rPass" required></div><button type="submit" class="btn full auth-submit" id="bReg">إنشاء الحساب</button><div class="auth-switch">لديك حساب بالفعل؟ <a id="toLogin">تسجيل الدخول</a></div></form><div id="fPendingBox" class="auth-pending-box" style="display:none"><div class="auth-pending-ico">⏳</div><h3>تم تعليق حسابك لحين موافقة الأدمن</h3><p>تم تسجيل طلب إنشاء الحساب بنجاح. أول ما الأدمن يوافق على حسابك هتقدر تسجل دخول على طول.</p><button type="button" class="btn full" id="bBackLogin">العودة لتسجيل الدخول</button></div></div>`;
+  document.body.appendChild(ov);
+  $('toReg').onclick = () => { $('fLogin').style.display = 'none'; $('fPendingBox').style.display = 'none'; $('loginStatusMsg').classList.remove('show'); $('fReg').style.display = 'block'; };
+  $('toLogin').onclick = () => { $('fReg').style.display = 'none'; $('fPendingBox').style.display = 'none'; $('fLogin').style.display = 'block'; };
+  $('bBackLogin').onclick = () => {
+    $('fPendingBox').style.display = 'none'; $('fReg').style.display = 'none'; $('fLogin').style.display = 'block';
+    const msg = $('loginStatusMsg'); msg.textContent = '⏳ تم تعليق حسابك لحين موافقة الأدمن'; msg.classList.add('show');
+  };
+  $('fLogin').onsubmit = async e => {
+    e.preventDefault();
+    const username = $('lUser').value.trim(), password = $('lPass').value.trim();
+    const btn = $('bLogin'); btn.disabled = true; btn.textContent = 'جاري الدخول...';
+    try {
+      const user = await call('login', { username, password });
+      localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
+      sessionStorage.setItem('ektisah_user', JSON.stringify(user));
+      const isAdm = user.role === 'admin' || String(user.username).toLowerCase() === 'ibrahim';
+      if (!isAdm && user.access !== 'all') { location.replace('profit.html'); return; }
+      location.reload();
+    } catch (err) {
+      const msg = $('loginStatusMsg');
+      if (String(err.message || '').includes('تعليق') || String(err.message || '').includes('موافقة')) {
+        msg.textContent = '⏳ ' + err.message; msg.classList.add('show');
+      } else msg.classList.remove('show');
+      toast(err.message, false); btn.disabled = false; btn.textContent = 'تسجيل الدخول';
+    }
+  };
+  $('fReg').onsubmit = async e => {
+    e.preventDefault();
+    const phone = $('rPhone').value.trim(), password = $('rPass').value.trim();
+    if (!/^01\d{9}$/.test(phone)) return toast('رقم الهاتف لازم يبدأ بـ 01 ويكون 11 رقم', false);
+    const btn = $('bReg'); btn.disabled = true; btn.textContent = 'جاري التسجيل...';
+    try {
+      await call('register', { name: $('rName').value.trim(), phone, password });
+      localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username: phone, password }));
+      $('fReg').reset(); $('fReg').style.display = 'none'; $('fLogin').style.display = 'none';
+      $('loginStatusMsg').classList.remove('show'); $('fPendingBox').style.display = 'block';
+      $('lUser').value = phone; $('lPass').value = password;
+    } catch (err) { toast(err.message, false); } finally { btn.disabled = false; btn.textContent = 'إنشاء الحساب'; }
+  };
+  return false;
+}
+
+function setFilter(f) {
+  statusFilter = f;
+  $('fltActive').classList.toggle('on', f === 'active');
+  $('fltAll').classList.toggle('on', f === 'all');
+  $('fltPaid').classList.toggle('on', f === 'paid');
+  render();
+}
+
+function togglePersonFilter(name) {
+  selectedPerson = selectedPerson === name ? '' : name;
+  render();
+}
+
+function render() {
+  let activeSum = 0, activeCnt = 0, paidSum = 0, paidCnt = 0;
+  const byPerson = {};
+  loans.forEach(l => {
+    const a = Number(l.amount) || 0;
+    if (l.status === 'paid') {
+      paidSum += a; paidCnt++;
+    } else {
+      activeSum += a; activeCnt++;
+      byPerson[l.name] = (byPerson[l.name] || 0) + a;
+    }
+  });
+  $('stActive').textContent = fmt(activeSum);
+  $('stActiveCnt').textContent = activeCnt + ' سلفة';
+  $('stPaid').textContent = fmt(paidSum);
+  $('stPaidCnt').textContent = paidCnt + ' سلفة';
+  $('stAll').textContent = fmt(activeSum + paidSum);
+  $('stAllCnt').textContent = loans.length + ' سلفة';
+
+  const people = Object.keys(byPerson).sort((a, b) => byPerson[b] - byPerson[a]);
+  $('peopleSummary').innerHTML = people.map(name => `
+    <button type="button" class="salaf-person-chip${selectedPerson === name ? ' on' : ''}" data-person="${esc(name)}">
+      <span>👤 ${esc(name)}</span><b>${fmt(byPerson[name])}</b>
+    </button>
+  `).join('');
+
+  const q = searchQuery.trim().toLowerCase();
+  const filtered = loans.filter(l => {
+    if (statusFilter === 'active' && l.status === 'paid') return false;
+    if (statusFilter === 'paid' && l.status !== 'paid') return false;
+    if (selectedPerson && l.name !== selectedPerson) return false;
+    if (q && !String(l.name).toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const filteredSum = filtered.reduce((acc, x) => acc + (Number(x.amount) || 0), 0);
+  $('filteredSumLbl').textContent = selectedPerson
+    ? `إجمالي سلف ${selectedPerson} (${filtered.length})`
+    : `إجمالي المعروض (${filtered.length})`;
+  $('filteredSumVal').textContent = fmt(filteredSum);
+
+  const box = $('loansList');
+  if (!filtered.length) {
+    box.innerHTML = `<div class="muted" style="padding:14px;text-align:center">${
+      loans.length ? 'مفيش سلف مطابقة للفلتر الحالي' : 'مفيش سلف متسجلة لسه، سجل أول سلفة من فوق'
+    }</div>`;
+    return;
+  }
+
+  box.innerHTML = filtered.map((l, idx) => {
+    const isPaid = l.status === 'paid';
+    const editing = editingId === l.id;
+    const tStr = timeFromIso(l.createdAt);
+    return `
+      <div class="salaf-item${isPaid ? ' paid' : ''}" style="animation-delay:${Math.min(idx, 10) * 28}ms">
+        <div class="salaf-row-main">
+          <div class="salaf-meta">
+            <div class="salaf-name-line">
+              <b>${esc(l.name)}</b>
+              <span class="salaf-st-pill${isPaid ? ' paid' : ''}">${isPaid ? '✓ تم السداد' : '⏳ قائمة'}</span>
+            </div>
+            <div class="salaf-date">📅 ${dmy(l.date)}${tStr ? ' • 🕒 ' + esc(tStr) : ''}</div>
+          </div>
+          <div class="salaf-right">
+            <div class="salaf-amt">${fmt(l.amount)}</div>
+            <button type="button" class="salaf-pay-btn${isPaid ? ' undo' : ''}" onclick="toggleLoanStatus('${esc(l.id)}')">
+              ${isPaid ? '↩️ رجوع لقائمة' : '✓ تم السداد'}
+            </button>
+            <button type="button" class="editbtn" onclick="toggleEdit('${esc(l.id)}')" title="تعديل">✏️</button>
+            <button type="button" class="del" onclick="removeLoan('${esc(l.id)}')" title="حذف">🗑️</button>
+          </div>
+        </div>
+        ${editing ? `
+          <div class="salaf-edit-drawer">
+            <div class="salaf-ed-name">
+              <label>الاسم</label>
+              <input type="text" id="edName" value="${esc(l.name)}">
+            </div>
+            <div>
+              <label>الرقم / المبلغ</label>
+              <input type="number" id="edAmt" inputmode="decimal" min="1" step="any" value="${l.amount}">
+            </div>
+            <button type="button" class="btn" onclick="saveLoanEdit('${esc(l.id)}')">حفظ</button>
+            <button type="button" class="btn ghost" onclick="toggleEdit('')">إلغاء</button>
+          </div>` : ''}
+      </div>`;
+  }).join('');
+  if (editingId) {
+    const inp = $('edName');
+    if (inp) { inp.focus(); }
+  }
+}
+
+$('peopleSummary').addEventListener('click', e => {
+  const ch = e.target.closest('[data-person]');
+  if (ch) togglePersonFilter(ch.dataset.person || '');
+});
+
+function toggleEdit(id) {
+  editingId = editingId === id ? '' : id;
+  render();
+}
+
+async function addNewLoan() {
+  const name = $('loanName').value.trim();
+  const amount = Number($('loanAmt').value);
+  if (!name) { $('loanName').focus(); return toast('اكتب الاسم الأول', false); }
+  if (!isFinite(amount) || amount <= 0) { $('loanAmt').focus(); return toast('اكتب رقم أكبر من صفر', false); }
+
+  const btn = $('btnAddLoan');
+  btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+  try {
+    const added = await call('addLoan', {
+      name,
+      amount,
+      date: todayISO(),
+      createdAt: new Date().toISOString()
+    });
+    $('loanName').value = '';
+    $('loanAmt').value = '';
+    $('loanName').focus();
+    loans.unshift(added);
+    updateNameSuggestions();
+    render();
+    showSavedCenter(`${name} — ${fmt(amount)}`);
+  } catch (e) {
+    toast(e.message, false);
+  } finally {
+    btn.disabled = false; btn.textContent = '+ إضافة سلفة';
+  }
+}
+
+async function toggleLoanStatus(id) {
+  const l = loans.find(x => x.id === id);
+  if (!l) return;
+  const nextStatus = l.status === 'paid' ? 'active' : 'paid';
+  try {
+    await call('updateLoan', { id, name: l.name, amount: l.amount, status: nextStatus });
+    l.status = nextStatus;
+    toast(nextStatus === 'paid' ? `تم تسديد سلفة ${l.name} ✓` : `رجعت سلفة ${l.name} لقائمة السلف`, true);
+    render();
+  } catch (e) {
+    toast(e.message, false);
+  }
+}
+
+async function saveLoanEdit(id) {
+  const l = loans.find(x => x.id === id);
+  if (!l) return;
+  const name = $('edName').value.trim();
+  const amount = Number($('edAmt').value);
+  if (!name) return toast('اكتب الاسم', false);
+  if (!isFinite(amount) || amount <= 0) return toast('اكتب رقم أكبر من صفر', false);
+  try {
+    await call('updateLoan', { id, name, amount, status: l.status });
+    l.name = name; l.amount = amount;
+    editingId = '';
+    updateNameSuggestions();
+    render();
+    showSavedCenter('تم تعديل السلفة');
+  } catch (e) {
+    toast(e.message, false);
+  }
+}
+
+async function removeLoan(id) {
+  const l = loans.find(x => x.id === id);
+  if (!confirm(`متأكد إنك عايز تمسح سلفة ${l ? l.name + ' (' + fmt(l.amount) + ')' : ''}؟`)) return;
+  try {
+    await call('deleteLoan', { id });
+    loans = loans.filter(x => x.id !== id);
+    if (editingId === id) editingId = '';
+    toast('تم حذف السلفة', true);
+    render();
+  } catch (e) {
+    toast(e.message, false);
+  }
+}
+
+let repSuggestions = [];
+function updateNameSuggestions() {
+  const set = new Set([...repSuggestions, ...loans.map(l => l.name)]);
+  $('repNamesList').innerHTML = [...set].filter(Boolean).map(n => `<option value="${esc(n)}">`).join('');
+}
+
+async function loadAll() {
+  try {
+    const [loanRows, repRows] = await Promise.all([
+      call('getLoans'),
+      call('getReps').catch(() => [])
+    ]);
+    loans = loanRows || [];
+    repSuggestions = (repRows || []).map(r => r.name);
+    updateNameSuggestions();
+    render();
+  } catch (e) {
+    $('loansList').innerHTML = `<div class="muted" style="color:var(--bad)">⚠️ تعذر تحميل السلف: ${esc(e.message)}</div>`;
+    toast(e.message, false);
+  }
+}
+
+(function init() {
+  const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const theme = dark ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', theme);
+  paintThemeBtn(theme);
+  if (!initAuth()) return;
+  loadAll();
+})();
+</script>
+
+<script>
+(function setupMobileNav(){
+  const hdr = document.querySelector('header');
+  const side = document.querySelector('.side');
+  if (!hdr || !side) return;
+  const h1 = hdr.querySelector('h1');
+  const menuBtn = document.createElement('button');
+  menuBtn.type = 'button'; menuBtn.className = 'mob-menu-btn'; menuBtn.textContent = '☰';
+  if (h1) h1.prepend(menuBtn);
+  const sideTitle = side.querySelector('.side-title');
+  if (sideTitle && !sideTitle.querySelector('.side-close')) {
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button'; closeBtn.className = 'side-close'; closeBtn.textContent = '✕';
+    closeBtn.onclick = closeNav; sideTitle.appendChild(closeBtn);
+  }
+  const backdrop = document.createElement('div');
+  backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
+  function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
+  function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
+  menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
+  backdrop.onclick = closeNav;
+  side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
+})();
+</script>
+</body>
+</html>
