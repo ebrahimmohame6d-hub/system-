@@ -100,7 +100,7 @@ main.content .card:nth-child(6){animation-delay:.20s}
       <div id="scopeLabel" class="muted" style="margin-top:10px"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="periodSummaryCard">
       <h2 class="sec">ملخص الفترة</h2>
       <div class="stats" style="grid-template-columns:1fr 1fr">
         <div class="stat s-all">الداخل في الشركة<b id="sIncome">0</b></div>
@@ -110,17 +110,17 @@ main.content .card:nth-child(6){animation-delay:.20s}
       <div class="big" style="margin-top:12px"><span>ربح الشركة</span><b id="sProfit">0</b></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="coSummaryCardsWrap">
       <h2 class="sec">ملخص الشحنات حسب الشركة</h2>
       <div id="coCards" class="co-cards"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="coDetailTableWrap">
       <h2 class="sec">تفصيل كل شركة (داخل وخارج الزون)</h2>
       <div class="tbl-box"><div id="coTable" class="tscroll"><div class="muted" style="padding:14px">جاري التحميل...</div></div></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="repProfitTableWrap">
       <h2 class="sec">ربح الشركة من كل مندوب</h2>
       <div class="tbl-box"><div id="repTable" class="tscroll"><div class="muted" style="padding:14px">جاري التحميل...</div></div></div>
     </div>
@@ -217,9 +217,26 @@ function toast(text, ok) {
 
 const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#f3f5f9"/><polygon points="0,0 108,0 0,68" fill="#0b1f5e"/><polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/><polygon points="200,200 92,200 200,132" fill="#0b1f5e"/><polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/><g transform="translate(0, 4)"><polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/><polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/><polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/><polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/><polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/><polygon points="147,50 167,44 167,62 147,68" fill="#081747"/><polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/><polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/><polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/><polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/><polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/><polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/><text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text><text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text><polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/></g></svg>`;
 
+const FULL_ACCESS_FROM = '2026-12-08';
 const LIMITED_PAGES = ['profit.html', 'capital.html', 'car.html'];
 let isAdminUser = false;
 let isViewerOnly = false;
+
+function isDetailsRestricted() {
+  if (isAdminUser) return false;
+  if (mode === 'day') return !curDate || curDate < FULL_ACCESS_FROM;
+  if (mode === 'period') return !fromDate || !toDate || fromDate < FULL_ACCESS_FROM || toDate < FULL_ACCESS_FROM;
+  return true;
+}
+
+function applyDetailsVisibility() {
+  const hide = isDetailsRestricted();
+  ['coSummaryCardsWrap', 'coDetailTableWrap', 'repProfitTableWrap'].forEach(id => {
+    const el = $(id);
+    if (el) el.style.display = hide ? 'none' : '';
+  });
+  return hide;
+}
 
 function updateUsersBadgeUI(count) {
   const n = Number(count) || 0;
@@ -417,6 +434,7 @@ function compute(rows, fallbackDate = curDate) {
 function render(rows, days) {
   const res = compute(rows);
   const CO = cfg.keys;
+  const hideDetails = applyDetailsVisibility();
 
   bumpNum($('sIncome'), fmt(res.income));
   bumpNum($('sWeekly'), fmt(res.commWeekly));
@@ -427,60 +445,66 @@ function render(rows, days) {
     ? 'المناديب الأسبوعيين: ' + wNames.map(n => n + ' (' + fmt(res.weeklyBy[n]) + ')').join(' | ')
     : 'مفيش مناديب أسبوعيين في الفترة دي';
 
-  $('coCards').innerHTML = CO.map((k, idx) => {
-    const n = res.co[k].inN + res.co[k].outN;
-    const p = res.co[k].inP + res.co[k].outP;
-    return `<div class="co co-${k}" style="animation-delay:${idx * 40}ms">
-      <h3>${esc(cfg.names[k])}</h3>
-      <div class="sub">داخل: ${res.co[k].inN} | خارج: ${res.co[k].outN}</div>
-      <div class="pv">${fmt(p)}</div>
-      <div class="sub">إجمالي الشحنات: ${n}</div>
-    </div>`;
-  }).join('');
-
-  const coRows = CO.map(k => {
-    const { inN, outN, inP, outP } = res.co[k];
-    return `<tr>
-      <td class="name"><span class="dot dot-${k}"></span>${esc(cfg.names[k])}</td>
-      <td><span class="pill">${inN}</span></td>
-      <td><span class="${pillCls(inP)}">${fmt(inP)}</span></td>
-      <td><span class="pill">${outN}</span></td>
-      <td><span class="${pillCls(outP)}">${fmt(outP)}</span></td>
-      <td><span class="pill">${inN + outN}</span></td>
-      <td><span class="${pillCls(inP + outP)}">${fmt(inP + outP)}</span></td>
-    </tr>`;
-  }).join('');
-  const sumOf = f => CO.reduce((a, k) => a + res.co[k][f], 0);
-  const totIn = sumOf('inN'), totInP = sumOf('inP'), totOut = sumOf('outN'), totOutP = sumOf('outP');
-
-  $('coTable').innerHTML = `<table>
-    <thead><tr><th>الشركة</th><th>داخل: عدد</th><th>داخل: ربح</th><th>خارج: عدد</th><th>خارج: ربح</th><th>الإجمالي: عدد</th><th>الإجمالي: ربح</th></tr></thead>
-    <tbody>${coRows}
-      <tr class="tot"><td class="name">الإجمالي</td>
-        <td><span class="pill">${totIn}</span></td><td><span class="${pillCls(totInP)}">${fmt(totInP)}</span></td>
-        <td><span class="pill">${totOut}</span></td><td><span class="${pillCls(totOutP)}">${fmt(totOutP)}</span></td>
-        <td><span class="pill">${totIn + totOut}</span></td><td><span class="${pillCls(totInP + totOutP)}">${fmt(totInP + totOutP)}</span></td>
-      </tr></tbody></table>`;
-
-  const repList = Object.keys(res.reps).map(n => ({ name: n, n: res.reps[n].n, p: res.reps[n].p })).sort((a, b) => b.p - a.p);
-  if (!repList.length) {
-    $('repTable').innerHTML = '<div class="muted" style="padding:14px">مفيش بيانات</div>';
+  if (hideDetails) {
+    $('coCards').innerHTML = '';
+    $('coTable').innerHTML = '';
+    $('repTable').innerHTML = '';
   } else {
-    const maxP = Math.max(...repList.map(r => Math.abs(r.p)), 1);
-    const body = repList.map(r => `<tr>
-      <td class="name">${esc(r.name)}</td>
-      <td><span class="pill">${r.n}</span></td>
-      <td><span class="${pillCls(r.p)}">${fmt(r.p)}</span>
-        <div style="height:7px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:6px;min-width:80px">
-          <i class="p-bar-fill" style="width:${Math.round(Math.abs(r.p) / maxP * 100)}%"></i>
-        </div></td></tr>`).join('');
-    $('repTable').innerHTML = `<table>
-      <thead><tr><th>المندوب</th><th>عدد الشحنات (داخل + خارج)</th><th>ربح الشركة</th></tr></thead>
-      <tbody>${body}
+    $('coCards').innerHTML = CO.map((k, idx) => {
+      const n = res.co[k].inN + res.co[k].outN;
+      const p = res.co[k].inP + res.co[k].outP;
+      return `<div class="co co-${k}" style="animation-delay:${idx * 40}ms">
+        <h3>${esc(cfg.names[k])}</h3>
+        <div class="sub">داخل: ${res.co[k].inN} | خارج: ${res.co[k].outN}</div>
+        <div class="pv">${fmt(p)}</div>
+        <div class="sub">إجمالي الشحنات: ${n}</div>
+      </div>`;
+    }).join('');
+
+    const coRows = CO.map(k => {
+      const { inN, outN, inP, outP } = res.co[k];
+      return `<tr>
+        <td class="name"><span class="dot dot-${k}"></span>${esc(cfg.names[k])}</td>
+        <td><span class="pill">${inN}</span></td>
+        <td><span class="${pillCls(inP)}">${fmt(inP)}</span></td>
+        <td><span class="pill">${outN}</span></td>
+        <td><span class="${pillCls(outP)}">${fmt(outP)}</span></td>
+        <td><span class="pill">${inN + outN}</span></td>
+        <td><span class="${pillCls(inP + outP)}">${fmt(inP + outP)}</span></td>
+      </tr>`;
+    }).join('');
+    const sumOf = f => CO.reduce((a, k) => a + res.co[k][f], 0);
+    const totIn = sumOf('inN'), totInP = sumOf('inP'), totOut = sumOf('outN'), totOutP = sumOf('outP');
+
+    $('coTable').innerHTML = `<table>
+      <thead><tr><th>الشركة</th><th>داخل: عدد</th><th>داخل: ربح</th><th>خارج: عدد</th><th>خارج: ربح</th><th>الإجمالي: عدد</th><th>الإجمالي: ربح</th></tr></thead>
+      <tbody>${coRows}
         <tr class="tot"><td class="name">الإجمالي</td>
-          <td><span class="pill">${repList.reduce((a, r) => a + r.n, 0)}</span></td>
-          <td><span class="${pillCls(res.profit)}">${fmt(res.profit)}</span></td></tr>
-      </tbody></table>`;
+          <td><span class="pill">${totIn}</span></td><td><span class="${pillCls(totInP)}">${fmt(totInP)}</span></td>
+          <td><span class="pill">${totOut}</span></td><td><span class="${pillCls(totOutP)}">${fmt(totOutP)}</span></td>
+          <td><span class="pill">${totIn + totOut}</span></td><td><span class="${pillCls(totInP + totOutP)}">${fmt(totInP + totOutP)}</span></td>
+        </tr></tbody></table>`;
+
+    const repList = Object.keys(res.reps).map(n => ({ name: n, n: res.reps[n].n, p: res.reps[n].p })).sort((a, b) => b.p - a.p);
+    if (!repList.length) {
+      $('repTable').innerHTML = '<div class="muted" style="padding:14px">مفيش بيانات</div>';
+    } else {
+      const maxP = Math.max(...repList.map(r => Math.abs(r.p)), 1);
+      const body = repList.map(r => `<tr>
+        <td class="name">${esc(r.name)}</td>
+        <td><span class="pill">${r.n}</span></td>
+        <td><span class="${pillCls(r.p)}">${fmt(r.p)}</span>
+          <div style="height:7px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:6px;min-width:80px">
+            <i class="p-bar-fill" style="width:${Math.round(Math.abs(r.p) / maxP * 100)}%"></i>
+          </div></td></tr>`).join('');
+      $('repTable').innerHTML = `<table>
+        <thead><tr><th>المندوب</th><th>عدد الشحنات (داخل + خارج)</th><th>ربح الشركة</th></tr></thead>
+        <tbody>${body}
+          <tr class="tot"><td class="name">الإجمالي</td>
+            <td><span class="pill">${repList.reduce((a, r) => a + r.n, 0)}</span></td>
+            <td><span class="${pillCls(res.profit)}">${fmt(res.profit)}</span></td></tr>
+        </tbody></table>`;
+    }
   }
 
   if (mode === 'day') $('scopeLabel').textContent = 'يوم ' + dmy(curDate) + (days ? '' : ' (مفيش بيانات محفوظة)');
@@ -583,8 +607,14 @@ async function loadFinanceFooter() {
 }
 
 async function refresh() {
-  $('coTable').innerHTML = '<div class="muted" style="padding:14px">جاري التحميل...</div>';
-  $('repTable').innerHTML = '<div class="muted" style="padding:14px">جاري التحميل...</div>';
+  if (!applyDetailsVisibility()) {
+    $('coTable').innerHTML = '<div class="muted" style="padding:14px">جاري التحميل...</div>';
+    $('repTable').innerHTML = '<div class="muted" style="padding:14px">جاري التحميل...</div>';
+  } else {
+    $('coCards').innerHTML = '';
+    $('coTable').innerHTML = '';
+    $('repTable').innerHTML = '';
+  }
   try {
     await loadMeta();
     const { rows, days } = await collectRows();
