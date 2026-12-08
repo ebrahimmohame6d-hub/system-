@@ -330,20 +330,46 @@ async function loadMeta() {
   }
 }
 
+function priceAtDate(k, isoDate) {
+  const hist = cfg && cfg.history && cfg.history[k];
+  if (Array.isArray(hist) && hist.length) {
+    const d = String(isoDate || '').slice(0, 10);
+    let chosen = hist[0];
+    if (d) {
+      for (let i = 0; i < hist.length; i++) {
+        if (hist[i].from <= d) chosen = hist[i];
+      }
+    } else {
+      chosen = hist[hist.length - 1];
+    }
+    return { inZone: Number(chosen.inZone) || 0, outZone: Number(chosen.outZone) || 0 };
+  }
+  return {
+    inZone: Number(cfg && cfg.prices && cfg.prices.inZone && cfg.prices.inZone[k]) || 0,
+    outZone: Number(cfg && cfg.prices && cfg.prices.outZone && cfg.prices.outZone[k]) || 0
+  };
+}
+
 async function collectRows() {
   if (mode === 'day') {
     const rows = await call('getDay', { date: curDate });
-    return { rows: rows || [], days: rows ? 1 : 0 };
+    return { rows: (rows || []).map(r => ({ ...r, _d: curDate })), days: rows ? 1 : 0 };
   }
   let days = (await call('listDays')) || [];
   if (mode === 'period') days = days.filter(d => d >= fromDate && d <= toDate);
   const results = await Promise.all(days.map(d => call('getDay', { date: d }).catch(() => null)));
   let rows = [], n = 0;
-  results.forEach(r => { if (r) { rows = rows.concat(r); n++; } });
+  results.forEach((r, idx) => {
+    if (r) {
+      const d = days[idx];
+      rows = rows.concat(r.map(it => ({ ...it, _d: d })));
+      n++;
+    }
+  });
   return { rows, days: n };
 }
 
-function compute(rows) {
+function compute(rows, fallbackDate = curDate) {
   const CO = cfg.keys;
   const OUT = cfg.outKeys || [];
   const co = {};
@@ -356,14 +382,16 @@ function compute(rows) {
     const repName = String(r.rep || '').trim();
     const rate = rateMap[repName] || rateMap[r.rep] || 27;
     const isWeekly = typeMap[repName] === 'weekly' || typeMap[r.rep] === 'weekly';
+    const rowDate = r._d || fallbackDate;
     if (!reps[r.rep]) reps[r.rep] = { n: 0, p: 0 };
     let cnt = 0;
 
     CO.forEach(k => {
+      const pr = priceAtDate(k, rowDate);
       const zi = Number(r.zin && r.zin[k]) || 0;
-      const zo = OUT.includes(k) ? (Number(r.zout && r.zout[k]) || 0) : 0;
-      const pi = zi * ((cfg.prices.inZone[k] || 0) - rate);
-      const po = zo * ((cfg.prices.outZone[k] || 0) - rate);
+      const zo = (pr.outZone > 0 || OUT.includes(k)) ? (Number(r.zout && r.zout[k]) || 0) : 0;
+      const pi = zi * (pr.inZone - rate);
+      const po = (zo > 0 && pr.outZone > 0) ? zo * (pr.outZone - rate) : 0;
 
       co[k].inN += zi; co[k].inP += pi;
       co[k].outN += zo; co[k].outP += po;
@@ -489,7 +517,7 @@ async function loadFinanceFooterFallback() {
   dayPairs.forEach(({ d, rows }) => {
     const ym = d.slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(ym)) return;
-    ensureM(ym).profit += compute(rows).profit;
+    ensureM(ym).profit += compute(rows, d).profit;
   });
 
   const mResults = await Promise.all(
