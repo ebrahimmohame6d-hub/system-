@@ -1098,6 +1098,21 @@ async function loadFinanceSummaryFallback() {
   const dayPairs = await Promise.all(
     uniqueDays.map(d => call('getDay', { date: d }).then(rows => ({ d, rows })).catch(() => ({ d, rows: [] })))
   );
+  const priceAtDate = (k, dStr) => {
+    const hist = cfg && cfg.history && cfg.history[k];
+    if (Array.isArray(hist) && hist.length) {
+      let chosen = hist[0];
+      for (let i = 0; i < hist.length; i++) {
+        if (hist[i].from <= dStr) chosen = hist[i];
+      }
+      return { inZone: Number(chosen.inZone) || 0, outZone: Number(chosen.outZone) || 0 };
+    }
+    return {
+      inZone: Number(cfg && cfg.prices && cfg.prices.inZone && cfg.prices.inZone[k]) || 0,
+      outZone: Number(cfg && cfg.prices && cfg.prices.outZone && cfg.prices.outZone[k]) || 0
+    };
+  };
+
   dayPairs.forEach(({ d, rows }) => {
     if (!Array.isArray(rows)) return;
     const ym = d.slice(0, 7);
@@ -1108,10 +1123,11 @@ async function loadFinanceSummaryFallback() {
       const repName = String(r.rep || '').trim();
       const rate = rateMap[repName] || 27;
       CO.forEach(k => {
+        const pr = priceAtDate(k, d);
         const zi = Number(r.zin && r.zin[k]) || 0;
-        const zo = OUT.includes(k) ? (Number(r.zout && r.zout[k]) || 0) : 0;
-        b.profit += zi * (((cfg.prices && cfg.prices.inZone[k]) || 0) - rate);
-        b.profit += zo * (((cfg.prices && cfg.prices.outZone[k]) || 0) - rate);
+        const zo = (pr.outZone > 0 || OUT.includes(k)) ? (Number(r.zout && r.zout[k]) || 0) : 0;
+        b.profit += zi * (pr.inZone - rate);
+        if (zo > 0 && pr.outZone > 0) b.profit += zo * (pr.outZone - rate);
       });
     });
   });
