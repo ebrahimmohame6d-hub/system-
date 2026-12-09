@@ -20,6 +20,21 @@
 .salaf-add-grid>*{min-width:0}
 
 .salaf-head-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.salaf-filter-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.salaf-filter-chips:empty{display:none}
+.salaf-chip{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;
+  font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;
+  background:var(--surface2);border:1.5px solid var(--line);color:var(--ink);
+  animation:pop .22s cubic-bezier(.22,1,.36,1) both;
+  transition:transform .16s,border-color .2s,background .2s,color .2s;
+}
+.salaf-chip:hover{transform:translateY(-1px);border-color:#f59e0b}
+.salaf-chip.on{background:var(--navy2);color:#fff;border-color:rgba(250,204,21,.6)}
+.salaf-chip b{font-family:Consolas,'Courier New',monospace;color:#b45309}
+[data-theme="dark"] .salaf-chip b{color:#fde047}
+.salaf-chip.on b{color:#facc15}
+
 .salaf-list{display:flex;flex-direction:column;gap:9px}
 .salaf-item{
   display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:14px;
@@ -27,9 +42,12 @@
   animation:salafIn .28s cubic-bezier(.22,1,.36,1) both;
   transition:transform .18s,border-color .2s,box-shadow .2s;
 }
+.salaf-item:has(.dd.open){position:relative;z-index:50;transform:none}
 .salaf-item:hover{transform:translateY(-1px);border-color:rgba(245,158,11,.42);box-shadow:0 8px 18px rgba(11,23,54,.07)}
 .salaf-row-main{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.salaf-name{font-size:16px;font-weight:800;color:var(--ink);flex:1;min-width:120px}
+.salaf-meta{display:flex;flex-direction:column;gap:2px;flex:1;min-width:130px}
+.salaf-name{font-size:16px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.salaf-sub{font-size:12px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .salaf-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .salaf-amt{
   padding:6px 14px;border-radius:11px;font-family:Consolas,'Courier New',monospace;
@@ -78,12 +96,12 @@
   </aside>
 
   <main class="content">
-    <div class="card">
+    <div class="card" id="addLoanCard" style="display:none">
       <h2 class="sec">➕ إضافة سلفة</h2>
       <div class="salaf-add-grid">
         <div>
-          <label for="loanName">الاسم</label>
-          <input type="text" id="loanName" autocomplete="off" placeholder="اكتب الاسم..." onkeydown="if(event.key==='Enter')$('loanAmt').focus()">
+          <label>اختر اليوزر</label>
+          <div id="loanUserMount"></div>
         </div>
         <div>
           <label for="loanAmt">المبلغ</label>
@@ -95,11 +113,22 @@
 
     <div class="card">
       <div class="salaf-head-bar">
-        <h2 class="sec" style="margin:0">السلف المسجلة</h2>
-        <span class="pill" id="salafCountPill">0</span>
+        <h2 class="sec" id="listTitle" style="margin:0">السلف المسجلة</h2>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="pill" id="salafCountPill">0</span>
+          <button type="button" class="btn ghost" style="padding:7px 11px;font-size:12.5px" onclick="loadAll()">🔄 تحديث</button>
+        </div>
       </div>
+
+      <div id="adminUserFilters" class="salaf-filter-chips" style="display:none"></div>
+
       <div id="loansList" class="salaf-list">
         <div class="muted">جاري التحميل...</div>
+      </div>
+
+      <div class="sum-bar green" id="salafTotalBar" style="margin-top:14px">
+        <span id="salafTotalLbl">💰 مجموع السلف</span>
+        <b id="salafTotalVal">0</b>
       </div>
     </div>
   </main>
@@ -107,6 +136,7 @@
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
+const LIMITED_PAGES = ['profit.html', 'capital.html', 'car.html', 'salaf.html'];
 
 document.addEventListener('wheel', () => {
   if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur();
@@ -116,8 +146,15 @@ document.addEventListener('keydown', e => {
 });
 
 const $ = id => document.getElementById(id);
+let currentUser = null;
+let isAdminUser = false;
+let isViewerOnly = false;
+let loanUsers = [];
 let loans = [];
+let selectedUserKey = '';
+let filterUserKey = '';
 let editingId = '';
+let edUserKey = '';
 
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
@@ -137,6 +174,8 @@ function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractio
 function pad(n) { return String(n).padStart(2, '0'); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function todayISO() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function dmy(iso) { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
+function normName(s) { return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
 
 function toast(text, ok) {
   const t = document.createElement('div');
@@ -169,7 +208,6 @@ function toggleTheme(btn) {
 
 const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#f3f5f9"/><polygon points="0,0 108,0 0,68" fill="#0b1f5e"/><polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/><polygon points="200,200 92,200 200,132" fill="#0b1f5e"/><polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/><g transform="translate(0, 4)"><polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/><polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/><polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/><polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/><polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/><polygon points="147,50 167,44 167,62 147,68" fill="#081747"/><polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/><polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/><polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/><polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/><polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/><polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/><text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text><text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text><polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/></g></svg>`;
 
-let isAdminUser = false;
 function updateUsersBadgeUI(count) {
   const n = Number(count) || 0;
   document.querySelectorAll('.side a.nav-item[href="users.html"]').forEach(a => {
@@ -195,8 +233,15 @@ function initAuth() {
   if (raw) {
     try {
       const u = JSON.parse(raw);
+      currentUser = u;
       isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
-      if (!(isAdminUser || u.access === 'all')) { location.replace('profit.html'); return false; }
+      isViewerOnly = !(isAdminUser || u.access === 'all');
+
+      document.querySelectorAll('.side a.nav-item').forEach(a => {
+        const href = (a.getAttribute('href') || '').toLowerCase();
+        if (isViewerOnly && !LIMITED_PAGES.includes(href)) a.style.display = 'none';
+      });
+
       const box = $('hdrActions');
       const pill = document.createElement('div');
       pill.className = 'user-pill';
@@ -229,8 +274,6 @@ function initAuth() {
       const user = await call('login', { username, password });
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
       sessionStorage.setItem('ektisah_user', JSON.stringify(user));
-      const isAdm = user.role === 'admin' || String(user.username).toLowerCase() === 'ibrahim';
-      if (!isAdm && user.access !== 'all') { location.replace('profit.html'); return; }
       location.reload();
     } catch (err) {
       const msg = $('loginStatusMsg');
@@ -256,31 +299,126 @@ function initAuth() {
   return false;
 }
 
+function userDdHTML(ddRole, selVal, placeholder = '-- اختر اليوزر --') {
+  const cur = selVal ? loanUsers.find(u => u.username === selVal) : null;
+  const items = loanUsers.map((u, idx) => `
+    <div class="dd-item${u.username === selVal ? ' sel' : ''}" data-v="${esc(u.username)}" style="--k:${idx + 1}">
+      <span class="dd-t">${esc(u.name)}</span>
+      <span class="badge">${esc(u.username)}</span>
+    </div>`).join('');
+  return `<div class="dd${cur ? '' : ' empty'}" data-dd-role="${ddRole}" data-value="${esc(cur ? cur.username : '')}">
+    <button type="button" class="dd-btn"><span class="dd-label">${esc(cur ? cur.name : placeholder)}</span><span class="dd-chev">▾</span></button>
+    <div class="dd-menu">
+      <div class="dd-item placeholder" data-v="" style="--k:0"><span class="dd-t">${esc(placeholder)}</span></div>
+      ${items || '<div class="muted" style="padding:10px;text-align:center;font-size:12.5px">مفيش يوزرات مسجلين</div>'}
+    </div>
+  </div>`;
+}
+
+document.addEventListener('click', e => {
+  const item = e.target.closest('.dd-item');
+  if (item) {
+    const root = item.closest('.dd');
+    const v = item.dataset.v || '';
+    root.dataset.value = v;
+    root.querySelector('.dd-label').textContent = (item.querySelector('.dd-t') || item).textContent;
+    root.classList.toggle('empty', v === '');
+    root.querySelectorAll('.dd-item').forEach(x => x.classList.toggle('sel', x === item && v !== ''));
+    root.classList.remove('open');
+    if (root.dataset.ddRole === 'add') selectedUserKey = v;
+    else if (root.dataset.ddRole === 'edit') edUserKey = v;
+    return;
+  }
+  if (e.target.closest('.dd-menu')) return;
+  const btn = e.target.closest('.dd-btn');
+  const root = btn ? btn.closest('.dd') : null;
+  const wasOpen = root && root.classList.contains('open');
+  document.querySelectorAll('.dd.open').forEach(d => d.classList.remove('open'));
+  if (root && !wasOpen) root.classList.add('open');
+});
+
+function matchesUserLoan(l, u) {
+  if (!u) return false;
+  if (l.username && u.username) return String(l.username).trim().toLowerCase() === String(u.username).trim().toLowerCase();
+  return normName(l.name) === normName(u.name);
+}
+
+function renderAddForm() {
+  const addCard = $('addLoanCard');
+  if (!isAdminUser) {
+    addCard.style.display = 'none';
+    return;
+  }
+  addCard.style.display = '';
+  $('loanUserMount').innerHTML = userDdHTML('add', selectedUserKey, '-- اختر اليوزر --');
+}
+
 function render() {
-  $('salafCountPill').textContent = loans.length;
+  const visibleBase = isAdminUser ? loans : loans.filter(l => matchesUserLoan(l, currentUser));
+
+  if (isAdminUser) {
+    $('listTitle').textContent = 'السلف المسجلة';
+    const byUser = {};
+    visibleBase.forEach(l => {
+      const k = l.username || ('n:' + normName(l.name));
+      if (!byUser[k]) byUser[k] = { key: k, name: l.name, sum: 0 };
+      byUser[k].sum += Number(l.amount) || 0;
+    });
+    const keys = Object.keys(byUser);
+    const fWrap = $('adminUserFilters');
+    fWrap.style.display = keys.length ? 'flex' : 'none';
+    fWrap.innerHTML = keys.length ? (
+      `<button type="button" class="salaf-chip${filterUserKey === '' ? ' on' : ''}" data-filter-u="">الكل <b>(${visibleBase.length})</b></button>` +
+      keys.map(k => `<button type="button" class="salaf-chip${filterUserKey === k ? ' on' : ''}" data-filter-u="${esc(k)}">👤 ${esc(byUser[k].name)} <b>${fmt(byUser[k].sum)}</b></button>`).join('')
+    ) : '';
+  } else {
+    $('listTitle').textContent = `💵 سلف ${currentUser ? currentUser.name : ''}`;
+    $('adminUserFilters').style.display = 'none';
+  }
+
+  const list = (isAdminUser && filterUserKey)
+    ? visibleBase.filter(l => (l.username || ('n:' + normName(l.name))) === filterUserKey)
+    : visibleBase;
+
+  $('salafCountPill').textContent = list.length;
+  const totalSum = list.reduce((a, x) => a + (Number(x.amount) || 0), 0);
+  $('salafTotalVal').textContent = fmt(totalSum);
+  $('salafTotalLbl').textContent = (isAdminUser && filterUserKey && list[0])
+    ? `💰 مجموع سلف ${list[0].name}`
+    : '💰 مجموع السلف';
+
   const box = $('loansList');
-  if (!loans.length) {
-    box.innerHTML = '<div class="muted" style="padding:12px;text-align:center">مفيش سلف متسجلة لسه</div>';
+  if (!list.length) {
+    box.innerHTML = `<div class="muted" style="padding:14px;text-align:center">${
+      isAdminUser ? 'مفيش سلف متسجلة' : 'مفيش سلف مسجلة عليك حالياً'
+    }</div>`;
     return;
   }
 
-  box.innerHTML = loans.map((l, idx) => {
-    const editing = editingId === l.id;
+  box.innerHTML = list.map((l, idx) => {
+    const editing = isAdminUser && editingId === l.id;
+    const actsHtml = isAdminUser ? `
+      <button type="button" class="editbtn" data-edit="${esc(l.id)}" title="تعديل">✏️</button>
+      <button type="button" class="del" data-del="${esc(l.id)}" title="حذف">🗑️</button>` : '';
+    const subParts = [`📅 ${dmy(l.date)}`];
+    if (isAdminUser && l.username) subParts.push(`📱 ${l.username}`);
     return `
       <div class="salaf-item" style="animation-delay:${Math.min(idx, 10) * 26}ms">
         <div class="salaf-row-main">
-          <div class="salaf-name">👤 ${esc(l.name)}</div>
+          <div class="salaf-meta">
+            <div class="salaf-name">👤 ${esc(l.name)}</div>
+            <div class="salaf-sub">${subParts.map(p => `<span>${esc(p)}</span>`).join(' • ')}</div>
+          </div>
           <div class="salaf-right">
             <div class="salaf-amt">${fmt(l.amount)}</div>
-            <button type="button" class="editbtn" data-edit="${esc(l.id)}" title="تعديل">✏️</button>
-            <button type="button" class="del" data-del="${esc(l.id)}" title="حذف">🗑️</button>
+            ${actsHtml}
           </div>
         </div>
         ${editing ? `
           <div class="salaf-edit-drawer">
             <div class="salaf-ed-name">
-              <label>الاسم</label>
-              <input type="text" id="edName" value="${esc(l.name)}">
+              <label>اليوزر</label>
+              ${userDdHTML('edit', edUserKey, l.name)}
             </div>
             <div>
               <label>المبلغ</label>
@@ -291,17 +429,30 @@ function render() {
           </div>` : ''}
       </div>`;
   }).join('');
-  if (editingId) {
-    const inp = $('edName');
-    if (inp) inp.focus();
-  }
 }
 
+$('adminUserFilters').addEventListener('click', e => {
+  const ch = e.target.closest('[data-filter-u]');
+  if (!ch) return;
+  const k = ch.dataset.filterU || '';
+  filterUserKey = filterUserKey === k ? '' : k;
+  render();
+});
+
 $('loansList').addEventListener('click', async e => {
+  if (!isAdminUser) return;
   const ed = e.target.closest('[data-edit]');
   if (ed) {
     const id = ed.dataset.edit;
-    editingId = editingId === id ? '' : id;
+    if (editingId === id) {
+      editingId = '';
+    } else {
+      const l = loans.find(x => x.id === id);
+      editingId = id;
+      const byU = l && l.username ? loanUsers.find(u => u.username === l.username) : null;
+      const byN = !byU && l ? loanUsers.find(u => normName(u.name) === normName(l.name)) : null;
+      edUserKey = byU ? byU.username : (byN ? byN.username : '');
+    }
     render();
     return;
   }
@@ -313,26 +464,26 @@ $('loansList').addEventListener('click', async e => {
 });
 
 async function addNewLoan() {
-  const name = $('loanName').value.trim();
+  if (!isAdminUser) return;
+  const uObj = loanUsers.find(u => u.username === selectedUserKey);
+  if (!uObj) return toast('اختر اليوزر الأول', false);
   const amount = Number($('loanAmt').value);
-  if (!name) { $('loanName').focus(); return toast('اكتب الاسم الأول', false); }
   if (!isFinite(amount) || amount <= 0) { $('loanAmt').focus(); return toast('اكتب المبلغ أكبر من صفر', false); }
 
   const btn = $('btnAddLoan');
   btn.disabled = true; btn.textContent = 'جاري الحفظ...';
   try {
     const added = await call('addLoan', {
-      name,
+      name: uObj.name,
+      username: uObj.username,
       amount,
       date: todayISO(),
       createdAt: new Date().toISOString()
     });
-    $('loanName').value = '';
     $('loanAmt').value = '';
-    $('loanName').focus();
     loans.unshift(added);
     render();
-    showSavedCenter(`${name} — ${fmt(amount)}`);
+    showSavedCenter(`${uObj.name} — ${fmt(amount)}`);
   } catch (e) {
     toast(e.message, false);
   } finally {
@@ -341,15 +492,19 @@ async function addNewLoan() {
 }
 
 async function saveLoanEdit(id) {
+  if (!isAdminUser) return;
   const l = loans.find(x => x.id === id);
   if (!l) return;
-  const name = $('edName').value.trim();
+  const uObj = edUserKey ? loanUsers.find(u => u.username === edUserKey) : null;
+  const nextName = uObj ? uObj.name : l.name;
+  const nextUser = uObj ? uObj.username : (l.username || '');
   const amount = Number($('edAmt').value);
-  if (!name) return toast('اكتب الاسم', false);
   if (!isFinite(amount) || amount <= 0) return toast('اكتب المبلغ أكبر من صفر', false);
   try {
-    await call('updateLoan', { id, name, amount, status: l.status || 'active' });
-    l.name = name; l.amount = amount;
+    await call('updateLoan', { id, name: nextName, username: nextUser, amount, status: l.status || 'active' });
+    l.name = nextName;
+    l.username = nextUser;
+    l.amount = amount;
     editingId = '';
     render();
     showSavedCenter('تم التعديل');
@@ -359,6 +514,7 @@ async function saveLoanEdit(id) {
 }
 
 async function removeLoan(id) {
+  if (!isAdminUser) return;
   const l = loans.find(x => x.id === id);
   if (!confirm(`متأكد إنك عايز تمسح سلفة ${l ? l.name + ' (' + fmt(l.amount) + ')' : ''}؟`)) return;
   try {
@@ -374,7 +530,22 @@ async function removeLoan(id) {
 
 async function loadAll() {
   try {
-    loans = (await call('getLoans')) || [];
+    if (isAdminUser) {
+      const [uRows, lRows] = await Promise.all([
+        call('getLoanUsers'),
+        call('getLoans')
+      ]);
+      loanUsers = uRows || [];
+      loans = lRows || [];
+      renderAddForm();
+    } else {
+      loanUsers = [];
+      loans = (await call('getLoans', {
+        forUser: currentUser ? currentUser.username : '',
+        forName: currentUser ? currentUser.name : ''
+      })) || [];
+      renderAddForm();
+    }
     render();
   } catch (e) {
     $('loansList').innerHTML = `<div class="muted" style="color:var(--bad)">⚠️ تعذر تحميل السلف: ${esc(e.message)}</div>`;
