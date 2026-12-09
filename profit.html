@@ -38,10 +38,20 @@ main.content .card:nth-child(6){animation-delay:.20s}
 .num-bump{animation:numPop .3s ease}
 
 .net-all-card{border-color:rgba(245,158,11,.42)}
+.ov-grid{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+.ov-grid>*{min-width:0}
+.ov-pill-note{
+  display:inline-flex;align-items:center;gap:6px;margin-top:8px;
+  padding:4px 11px;border-radius:999px;font-size:12.5px;font-weight:800;
+  background:rgba(217,119,6,.14);color:#b45309;border:1px solid rgba(217,119,6,.3);
+  animation:pop .24s ease both;
+}
+[data-theme="dark"] .ov-pill-note{color:#fde047}
 
 @media(max-width:760px){
   .stats{grid-template-columns:1fr 1fr}
   .co-cards{grid-template-columns:1fr 1fr}
+  .ov-grid{grid-template-columns:1fr}
   .sum-bar span{font-size:13.5px}
   .sum-bar b{font-size:18px}
   .sum-bar.green span,.sum-bar.red span{font-size:14.5px}
@@ -100,6 +110,20 @@ main.content .card:nth-child(6){animation-delay:.20s}
       <div id="scopeLabel" class="muted" style="margin-top:10px"></div>
     </div>
 
+    <div class="card" id="overweightCard">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <h2 class="sec" id="ovTitle" style="margin:0">⚖️ الوزن الزائد</h2>
+        <span class="pill" id="ovSavedBadge" style="display:none">0</span>
+      </div>
+      <div class="ov-grid" id="ovEditWrap">
+        <div>
+          <label for="ovAmt">مبلغ الوزن الزائد (يتضاف لأرباح اليوم)</label>
+          <input type="number" id="ovAmt" inputmode="decimal" min="0" step="any" placeholder="0" onkeydown="if(event.key==='Enter')saveDayOverweight()">
+        </div>
+        <button type="button" class="btn" id="btnSaveOv" onclick="saveDayOverweight()">💾 حفظ</button>
+      </div>
+    </div>
+
     <div class="card" id="periodSummaryCard">
       <h2 class="sec">ملخص الفترة</h2>
       <div class="stats" style="grid-template-columns:1fr 1fr">
@@ -107,6 +131,7 @@ main.content .card:nth-child(6){animation-delay:.20s}
         <div class="stat s-voda">العمولة المؤجلة (أسبوعي)<b id="sWeekly">0</b></div>
       </div>
       <div id="weeklyDetail" class="muted" style="font-size:13px;margin:10px 4px 0"></div>
+      <div id="overweightDetail"></div>
       <div class="big" style="margin-top:12px"><span>ربح الشركة</span><b id="sProfit">0</b></div>
     </div>
 
@@ -151,7 +176,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcok
 document.addEventListener('wheel', () => { if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur(); }, { passive: true });
 
 const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-let cfg = null, rateMap = {}, typeMap = {}, mode = 'day', curDate = '', fromDate = '', toDate = '';
+let cfg = null, rateMap = {}, typeMap = {}, overweightMap = {}, mode = 'day', curDate = '', fromDate = '', toDate = '';
 let financeSummaryCache = null;
 const $ = id => document.getElementById(id);
 
@@ -218,7 +243,7 @@ function toast(text, ok) {
 const LOGO_SVG = `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="#f3f5f9"/><polygon points="0,0 108,0 0,68" fill="#0b1f5e"/><polygon points="108,0 126,0 0,79 0,68" fill="#f97316"/><polygon points="200,200 92,200 200,132" fill="#0b1f5e"/><polygon points="92,200 74,200 200,121 200,132" fill="#f97316"/><g transform="translate(0, 4)"><polygon points="88,48 134,44 132,49 84,52" fill="#f97316"/><polygon points="78,55 132,51 130,56 74,59" fill="#f97316"/><polygon points="86,62 132,58 130,63 82,66" fill="#f97316"/><polygon points="132,42 152,37 167,44 147,50" fill="#0b1f5e"/><polygon points="132,42 147,50 147,68 132,60" fill="#0b1f5e"/><polygon points="147,50 167,44 167,62 147,68" fill="#081747"/><polygon points="141,40 156,47 156,55 150,57 150,49 136,42" fill="#f97316"/><polygon points="126,53 139,51 139,55 124,57" fill="#f3f5f9"/><polygon points="129,59 139,57 139,61 127,63" fill="#f3f5f9"/><polygon points="34,76 48,76 47,79 30,79" fill="#0b1f5e"/><polygon points="26,83 46,83 45,86 22,86" fill="#0b1f5e"/><polygon points="32,90 45,90 44,93 28,93" fill="#0b1f5e"/><text x="103" y="96" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="31" fill="#0b1f5e" letter-spacing="-0.8">Ektisah</text><text x="106" y="121" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="25" fill="#f97316" letter-spacing="-0.5">Express</text><polygon points="142,126 160,122 157,127 139,129" fill="#0b1f5e"/></g></svg>`;
 
 const FULL_ACCESS_FROM = '2026-12-08';
-const LIMITED_PAGES = ['profit.html', 'capital.html', 'car.html'];
+const LIMITED_PAGES = ['profit.html', 'capital.html', 'car.html', 'salaf.html'];
 let isAdminUser = false;
 let isViewerOnly = false;
 
@@ -345,6 +370,63 @@ async function loadMeta() {
       typeMap[r.name] = r.payType;
     });
   }
+  try { overweightMap = (await call('getOverweights')) || {}; } catch (_) {}
+}
+
+function overweightForRange() {
+  if (mode === 'day') return Number(overweightMap[curDate]) || 0;
+  let sum = 0;
+  Object.keys(overweightMap).forEach(d => {
+    if (mode === 'period' && (d < fromDate || d > toDate)) return;
+    sum += Number(overweightMap[d]) || 0;
+  });
+  return Math.round(sum * 100) / 100;
+}
+
+function syncOverweightUI() {
+  const card = $('overweightCard');
+  if (!card) return;
+  if (mode !== 'day') {
+    card.style.display = 'none';
+    return;
+  }
+  const val = Number(overweightMap[curDate]) || 0;
+  $('ovTitle').textContent = '⚖️ الوزن الزائد ليوم ' + dmy(curDate);
+  if (isViewerOnly) {
+    card.style.display = val > 0 ? '' : 'none';
+    $('ovEditWrap').style.display = 'none';
+    const b = $('ovSavedBadge');
+    b.style.display = '';
+    b.textContent = fmt(val) + ' جنيه';
+  } else {
+    card.style.display = '';
+    $('ovEditWrap').style.display = '';
+    $('ovAmt').value = val ? String(val) : '';
+    const b = $('ovSavedBadge');
+    b.style.display = val > 0 ? '' : 'none';
+    b.textContent = 'محفوظ: ' + fmt(val);
+  }
+}
+
+async function saveDayOverweight() {
+  if (isViewerOnly || mode !== 'day' || !curDate) return;
+  const raw = String($('ovAmt').value || '').trim();
+  const amt = raw === '' ? 0 : Number(raw);
+  if (!isFinite(amt) || amt < 0) return toast('اكتب مبلغ صحيح للوزن الزائد', false);
+
+  const btn = $('btnSaveOv');
+  btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+  try {
+    const saved = await call('saveOverweight', { date: curDate, amount: amt });
+    if (saved && saved.amount > 0) overweightMap[curDate] = saved.amount;
+    else delete overweightMap[curDate];
+    toast('تم حفظ الوزن الزائد ليوم ' + dmy(curDate) + (amt > 0 ? ' (' + fmt(amt) + ')' : ''), true);
+    await refreshAllView();
+  } catch (e) {
+    toast(e.message, false);
+  } finally {
+    btn.disabled = false; btn.textContent = '💾 حفظ';
+  }
 }
 
 function priceAtDate(k, isoDate) {
@@ -433,17 +515,24 @@ function compute(rows, fallbackDate = curDate) {
 
 function render(rows, days) {
   const res = compute(rows);
+  const ovSum = overweightForRange();
+  const totalProfit = res.profit + ovSum;
+  const totalIncome = res.income + ovSum;
   const CO = cfg.keys;
   const hideDetails = applyDetailsVisibility();
+  syncOverweightUI();
 
-  bumpNum($('sIncome'), fmt(res.income));
+  bumpNum($('sIncome'), fmt(totalIncome));
   bumpNum($('sWeekly'), fmt(res.commWeekly));
-  bumpNum($('sProfit'), fmt(res.profit));
+  bumpNum($('sProfit'), fmt(totalProfit));
 
   const wNames = Object.keys(res.weeklyBy);
   $('weeklyDetail').textContent = wNames.length
     ? 'المناديب الأسبوعيين: ' + wNames.map(n => n + ' (' + fmt(res.weeklyBy[n]) + ')').join(' | ')
     : 'مفيش مناديب أسبوعيين في الفترة دي';
+  $('overweightDetail').innerHTML = ovSum > 0
+    ? `<div class="ov-pill-note">⚖️ الوزن الزائد المضاف للأرباح: <b>+${fmt(ovSum)}</b></div>`
+    : '';
 
   if (hideDetails) {
     $('coCards').innerHTML = '';
@@ -507,7 +596,7 @@ function render(rows, days) {
     }
   }
 
-  if (mode === 'day') $('scopeLabel').textContent = 'يوم ' + dmy(curDate) + (days ? '' : ' (مفيش بيانات محفوظة)');
+  if (mode === 'day') $('scopeLabel').textContent = 'يوم ' + dmy(curDate) + ((days || ovSum > 0) ? '' : ' (مفيش بيانات محفوظة)');
   else if (mode === 'period') $('scopeLabel').textContent = 'من ' + dmy(fromDate) + ' لحد ' + dmy(toDate) + ' (' + days + ' يوم محفوظ)';
   else $('scopeLabel').textContent = 'كل الأيام المحفوظة (' + days + ' يوم)';
 }
@@ -542,6 +631,11 @@ async function loadFinanceFooterFallback() {
     const ym = d.slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(ym)) return;
     ensureM(ym).profit += compute(rows, d).profit;
+  });
+  Object.keys(overweightMap || {}).forEach(d => {
+    const ym = String(d || '').slice(0, 7);
+    const amt = Number(overweightMap[d]) || 0;
+    if (/^\d{4}-\d{2}$/.test(ym) && amt > 0) ensureM(ym).profit += amt;
   });
 
   const mResults = await Promise.all(
