@@ -433,7 +433,7 @@ main.content .card{
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
-const LIMITED_PAGES = ['profit.html', 'capital.html', 'car.html'];
+const LIMITED_PAGES = ['profit.html', 'capital.html', 'car.html', 'salaf.html'];
 const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const TYPE_OPTS = [
   { v: 'in', l: 'داخل (+)' },
@@ -1068,11 +1068,12 @@ async function refreshMonthsList() {
 }
 
 async function loadFinanceSummaryFallback() {
-  const [cfg, reps, days, cMonths] = await Promise.all([
+  const [cfg, reps, days, cMonths, ovMap] = await Promise.all([
     call('getPrices'),
     call('getReps'),
     call('listDays'),
-    call('listCarMonths')
+    call('listCarMonths'),
+    call('getOverweights').catch(() => ({}))
   ]);
   const rateMap = {};
   (reps || []).forEach(r => { rateMap[String(r.name || '').trim()] = r.rate; });
@@ -1130,6 +1131,12 @@ async function loadFinanceSummaryFallback() {
         if (zo > 0 && pr.outZone > 0) b.profit += zo * (pr.outZone - rate);
       });
     });
+  });
+
+  Object.keys(ovMap || {}).forEach(d => {
+    const ym = String(d || '').slice(0, 7);
+    const amt = Number(ovMap[d]) || 0;
+    if (/^\d{4}-\d{2}$/.test(ym) && amt > 0) ensureM(ym).profit += amt;
   });
 
   const mResults = await Promise.all(
