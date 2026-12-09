@@ -330,7 +330,7 @@ table.g tfoot td{
   position:absolute;
   inset:0;
   opacity:0;
-  cursor:pointer;
+  pointer-events:none;
   width:100%;
   height:100%;
 }
@@ -592,6 +592,7 @@ table.g tbody tr.row-cleared td{animation:rowClearedFlash .7s ease}
           <span>المستهدف لكل مشترك: <b id="tgt">0</b></span>
         </div>
         <div class="gtop-btns">
+          <button type="button" class="btn ghost" id="btnSeqDates" title="تظبيط الـ 10 أيام متتالية من يوم 1">📅 تسلسل التواريخ</button>
           <button class="btn" id="btnAddM">+ إضافة مشترك</button>
           <button class="btn" id="btnSaveTop">💾 حفظ</button>
         </div>
@@ -703,6 +704,55 @@ function toggleTheme(btn) {
   if (btn) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
 }
 
+let autoFixedOnLoad = false;
+
+function repairCycleDays_(days) {
+  const arr = Array.from({ length: N }, (_, j) => (days && days[j]) ? String(days[j]).slice(0, 10) : '');
+  const valid = arr.map(d => /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '');
+
+  let bestStart = '';
+  let bestScore = 0;
+  for (let i = 0; i < N; i++) {
+    if (!valid[i]) continue;
+    const cand = addDays(valid[i], -i);
+    if (!cand) continue;
+    let score = 0;
+    for (let k = 0; k < N; k++) {
+      if (valid[k] === addDays(cand, k)) score++;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestStart = cand;
+    }
+  }
+
+  let fixed = false;
+  if (bestStart && bestScore >= Math.ceil(N / 2)) {
+    const exp = Array.from({ length: N }, (_, j) => addDays(bestStart, j));
+    for (let j = 0; j < N; j++) {
+      const curD = valid[j];
+      if (curD === exp[j]) continue;
+      const sameDayWrongMonth = Boolean(curD && curD.slice(8, 10) === exp[j].slice(8, 10));
+      let nonMonotonic = false;
+      if (curD) {
+        for (let prev = 0; prev < j; prev++) {
+          if (arr[prev] && curD <= arr[prev]) { nonMonotonic = true; break; }
+        }
+        if (!nonMonotonic) {
+          for (let next = j + 1; next < N; next++) {
+            if (valid[next] === exp[next] && curD >= exp[next]) { nonMonotonic = true; break; }
+          }
+        }
+      }
+      if (!curD || sameDayWrongMonth || nonMonotonic) {
+        arr[j] = exp[j];
+        fixed = true;
+      }
+    }
+  }
+  return { days: arr, fixed };
+}
+
 function normDoc(d) {
   d = d || {};
   const normMembers = arr => (arr || []).map(m => ({
@@ -710,20 +760,30 @@ function normDoc(d) {
     pays: Array.from({ length: N }, (_, j) => (m.pays && m.pays[j] != null) ? String(m.pays[j]) : ''),
     recv: RECV_OPTS.includes(m.recv) ? m.recv : 'لسه'
   }));
-  const normDays = arr => Array.from({ length: N }, (_, j) => (arr && arr[j]) ? String(arr[j]).slice(0, 10) : '');
+
+  const mainDaysRes = repairCycleDays_(d.days);
+  if (mainDaysRes.fixed && Array.isArray(d.days) && d.days.some(Boolean)) {
+    autoFixedOnLoad = true;
+  }
 
   return {
     perAmount: d.perAmount != null ? String(d.perAmount) : '100',
-    days: normDays(d.days),
+    days: mainDaysRes.days,
     members: normMembers(d.members),
-    pendingCycles: Array.isArray(d.pendingCycles) ? d.pendingCycles.map(pc => ({
-      id: String(pc.id || ('pc_' + Date.now() + '_' + Math.floor(Math.random() * 1000))),
-      perAmount: pc.perAmount != null ? String(pc.perAmount) : '100',
-      days: normDays(pc.days),
-      members: normMembers(pc.members),
-      turnMemberIdx: Number.isFinite(Number(pc.turnMemberIdx)) ? Number(pc.turnMemberIdx) : -1,
-      turnMemberName: String(pc.turnMemberName || '')
-    })) : []
+    pendingCycles: Array.isArray(d.pendingCycles) ? d.pendingCycles.map(pc => {
+      const pcDaysRes = repairCycleDays_(pc.days);
+      if (pcDaysRes.fixed && Array.isArray(pc.days) && pc.days.some(Boolean)) {
+        autoFixedOnLoad = true;
+      }
+      return {
+        id: String(pc.id || ('pc_' + Date.now() + '_' + Math.floor(Math.random() * 1000))),
+        perAmount: pc.perAmount != null ? String(pc.perAmount) : '100',
+        days: pcDaysRes.days,
+        members: normMembers(pc.members),
+        turnMemberIdx: Number.isFinite(Number(pc.turnMemberIdx)) ? Number(pc.turnMemberIdx) : -1,
+        turnMemberName: String(pc.turnMemberName || '')
+      };
+    }) : []
   };
 }
 
@@ -876,7 +936,7 @@ function headHtml(cur) {
         <div class="dlabel">يوم ${j + 1}${isCur ? ' ★' : ''}</div>
         <div class="day-picker-wrap">
           <button type="button" class="day-badge-btn" data-badge-day="${j}">${dmOnly(d)}</button>
-          <input type="date" class="dinp-hidden" data-day="${j}" value="${esc(d)}" title="يوم ${j + 1}">
+          <input type="date" class="dinp-hidden" data-day="${j}" value="${esc(d)}" tabindex="-1" title="يوم ${j + 1}">
         </div>
       </th>`;
     }).join('')}
@@ -1160,13 +1220,27 @@ $('gTable').addEventListener('input', e => {
     markDirty();
     refreshRow(i);
     refreshFoot();
-    return;
   }
-  if (t.dataset.day !== undefined) {
-    const j = Number(t.dataset.day);
-    cur.days[j] = t.value;
-    markDirty();
-    render();
+});
+
+$('gTable').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.day === undefined) return;
+  const val = String(t.value || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return;
+  const cur = getActiveDoc();
+  const j = Number(t.dataset.day);
+  cur.days[j] = val;
+  if (j === 0) {
+    for (let k = 1; k < N; k++) cur.days[k] = addDays(val, k);
+  }
+  markDirty();
+  render();
+});
+
+$('gTable').addEventListener('keydown', e => {
+  if (e.target && e.target.dataset && e.target.dataset.day !== undefined && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    e.preventDefault();
   }
 });
 
@@ -1176,8 +1250,13 @@ $('gTable').addEventListener('click', e => {
     const j = Number(badgeBtn.dataset.badgeDay);
     const inp = $('gTable').querySelector(`input[data-day="${j}"]`);
     if (inp) {
-      if (typeof inp.showPicker === 'function') inp.showPicker();
-      else inp.click();
+      try {
+        if (typeof inp.showPicker === 'function') inp.showPicker();
+        else inp.click();
+      } catch (_) {
+        inp.focus();
+        inp.click();
+      }
     }
     return;
   }
@@ -1228,6 +1307,15 @@ $('perAmt').addEventListener('input', e => {
   $('perAmt').focus();
   const len = $('perAmt').value.length;
   $('perAmt').setSelectionRange(len, len);
+});
+
+$('btnSeqDates').addEventListener('click', () => {
+  const cur = getActiveDoc();
+  const start = (cur.days[0] && /^\d{4}-\d{2}-\d{2}$/.test(cur.days[0])) ? cur.days[0] : todayIso();
+  cur.days = Array.from({ length: N }, (_, j) => addDays(start, j));
+  markDirty();
+  render();
+  toast(`تم تظبيط الـ ${N} أيام متتالية بدءاً من ${dmOnly(start)} — اضغط حفظ`, true);
 });
 
 $('btnAddM').addEventListener('click', () => {
@@ -1446,6 +1534,7 @@ function initAuth() {
   if (!initAuth()) return;
 
   try {
+    autoFixedOnLoad = false;
     const d = await call('getGamiyaDoc');
     doc = normDoc(d);
     $('perAmt').value = doc.perAmount;
@@ -1465,6 +1554,15 @@ function initAuth() {
       } catch (saveErr) {
         dirty = true;
         toast('بدأ دور جديد تلقائياً بس فشل الحفظ: ' + saveErr.message, false);
+      }
+    } else if (autoFixedOnLoad) {
+      try {
+        await call('saveGamiyaDoc', { data: JSON.stringify(doc) });
+        $('gStatus').textContent = 'تم تصحيح التواريخ تلقائياً وتحديد اليوم الحالي';
+        toast('✅ تم تصحيح التواريخ الغلط في الجدول تلقائياً', true);
+      } catch (fixErr) {
+        dirty = true;
+        $('gStatus').textContent = 'تم تصحيح التواريخ — اضغط حفظ لتثبيتها';
       }
     } else {
       $('gStatus').textContent = doc.members.length ? 'الجدول محمّل' : 'مفيش مشتركين لسه، ضيف أول واحد';
