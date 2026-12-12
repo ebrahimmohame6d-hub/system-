@@ -56,16 +56,17 @@
 /* ============ الأساس والأنيميشن ============ */
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;overflow-x:clip}
+html.nav-open,body.nav-open{overflow:hidden!important;overscroll-behavior:none!important}
 body{
   margin:0;font-family:'Cairo',Tahoma,Arial,sans-serif;
   background:radial-gradient(circle at top right,rgba(250,204,21,.08),transparent 45%),
              radial-gradient(circle at bottom left,rgba(249,115,22,.07),transparent 45%),var(--bg);
   color:var(--ink);min-height:100vh;overflow-x:clip;
-  transition:background .3s,color .3s;animation:pageIn .42s ease;
+  transition:background .3s,color .3s;animation:pageIn .24s ease;
 }
 body.leaving{opacity:0;transition:opacity .2s}
 ::selection{background:rgba(245,158,11,.28)}
-@keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pageIn{from{opacity:0}to{opacity:1}}
 @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 @keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
@@ -735,27 +736,49 @@ td.name{text-align:right}
 }
 .mob-menu-btn:hover{background:rgba(250,204,21,.22);border-color:#facc15}
 .side-backdrop{
-  display:none;position:fixed;inset:0;z-index:990;
-  background:rgba(11,23,54,.62);backdrop-filter:blur(4px);
-  animation:fadeInBg .25s ease;
+  display:none;position:fixed;
+  top:-80px;right:0;left:0;bottom:-120px;height:calc(100lvh + 200px);
+  z-index:9400;
+  background:rgba(11,23,54,.64);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  touch-action:none;
+  animation:fadeInBg .2s ease;
 }
 .side-backdrop.show{display:block}
 @keyframes fadeInBg{from{opacity:0}to{opacity:1}}
 
+/* ============ هيكل التحميل السريع ============ */
+@keyframes skelShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skel-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  padding:14px 16px;margin-bottom:10px;display:flex;flex-direction:column;gap:10px;
+}
+.skel-line{
+  height:14px;border-radius:8px;
+  background:linear-gradient(90deg,var(--surface2) 25%,rgba(148,163,184,.22) 50%,var(--surface2) 75%);
+  background-size:200% 100%;animation:skelShimmer 1.25s ease-in-out infinite;
+}
+.skel-line.lg{height:20px;width:48%}
+.skel-line.md{width:76%}
+.skel-line.sm{width:34%;height:11px}
+
 /* ============ الموبايل ============ */
 @media(max-width:760px){
-  body{padding-bottom:24px}
+  body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
   header{
     position:sticky;top:0;z-index:850;
     padding:calc(10px + env(safe-area-inset-top)) 10px 10px;
     border-radius:0 0 18px 18px;gap:6px;
   }
+  header::after,.btn::after,.savebar button::after{display:none!important}
+  .rembox,.rembox.zero,.rembox.neg{animation:none!important}
+  .card{animation-duration:.22s}
+  .card:hover{transform:none;box-shadow:var(--shadow)}
   header h1{font-size:15px;gap:6px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
   #hdrActions{flex-shrink:0;gap:5px!important}
   .mob-menu-btn{display:inline-flex;width:36px;height:36px;font-size:18px}
   .hbtn{height:34px;padding:0 9px;font-size:12px;border-radius:10px}
   .theme{width:34px;font-size:15px}
-  .user-pill{padding:4px 8px;font-size:11px;max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .user-pill{padding:4px 8px;font-size:11px;max-width:108px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
   .wrap{flex-direction:column;margin-top:12px;padding:0 10px 24px}
   main.content{max-width:none;width:100%}
@@ -766,45 +789,50 @@ td.name{text-align:right}
     width:auto!important;max-width:none!important;transform:translateY(-50%);
     padding:10px;border-radius:18px;
   }
-  .dd-portal.show{animation:ddPortalMobIn .24s cubic-bezier(.22,1,.36,1) both}
+  .dd-portal.show{animation:ddPortalMobIn .2s cubic-bezier(.22,1,.36,1) both}
   .dd-portal-title{display:block}
   .dd-portal .dd-item{padding:13px 14px;font-size:15px;margin-bottom:4px}
 
   .seg{width:100%;display:flex;flex-wrap:wrap}
   .seg button{flex:1;min-width:max-content;padding:8px 10px;font-size:13px}
 
-  /* القايمة تفتح من اليمين بالـ ☰ */
+  /* القايمة تفتح من اليمين بالـ ☰ فوق كل العناصر وبحماية النوتش وأسفل الشاشة */
   .side{
-    position:fixed;top:0;right:-285px;bottom:0;left:auto;
-    width:265px;max-width:82vw;z-index:1000;
-    flex-direction:column;gap:8px;
-    padding:calc(18px + env(safe-area-inset-top)) 14px 20px;
+    position:fixed;top:0;right:-310px;bottom:0;left:auto;
+    width:min(276px,84vw);max-width:84vw;height:100dvh;min-height:100dvh;max-height:none;
+    z-index:9500;
+    flex-direction:column;gap:7px;
+    padding:0 14px calc(28px + env(safe-area-inset-bottom));
     border-radius:22px 0 0 22px;border:none;
-    border-left:1.5px solid rgba(250,204,21,.4);
-    box-shadow:-12px 0 36px rgba(0,0,0,.45);
-    transition:right .3s cubic-bezier(.22,1,.36,1);
-    overflow-y:auto;animation:none;
+    border-left:1.5px solid rgba(250,204,21,.45);
+    box-shadow:-12px 0 36px rgba(0,0,0,.48);
+    transition:right .25s cubic-bezier(.22,1,.36,1);
+    overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    animation:none;background:var(--surface);
   }
   .side.open{right:0}
   .side-title{
+    position:sticky;top:0;z-index:5;background:var(--surface);
     display:flex;align-items:center;justify-content:space-between;
-    font-size:15px;color:var(--ink);padding:4px 4px 10px;
-    border-bottom:1px solid var(--line);margin-bottom:4px;
+    font-size:15px;font-weight:900;color:var(--ink);
+    padding:calc(16px + env(safe-area-inset-top)) 4px 10px;
+    margin:0 -2px 4px;
+    border-bottom:1px solid var(--line);
   }
   .side-close{
-    display:inline-flex;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);
+    display:inline-flex;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);
     background:var(--surface2);color:var(--ink);font-size:16px;font-weight:800;
-    align-items:center;justify-content:center;cursor:pointer;
+    align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;
   }
   .nav-item{
-    flex:none;flex-direction:row;gap:10px;padding:12px 14px;
-    font-size:15px;text-align:right;justify-content:flex-start;
+    flex:none;flex-direction:row;gap:10px;padding:11px 13px;
+    font-size:14.5px;text-align:right;justify-content:flex-start;
   }
   .nav-item:hover{transform:translateX(-4px)}
   .nav-item.on::before{right:0;left:auto;top:18%;bottom:18%;width:4px;height:auto}
 
   /* زرار الحفظ ما يغطيش على الأسامي */
-  .savebar{position:static;margin-top:18px;margin-bottom:10px}
+  .savebar{position:static;margin-top:16px;margin-bottom:10px}
   .savebar button{padding:14px;font-size:16px;border-radius:16px}
 
   .daybar{padding:14px}
@@ -817,18 +845,18 @@ td.name{text-align:right}
   .ctrl.day-nav-ctrl > button{padding:10px 10px;font-size:13px;flex-shrink:0;white-space:nowrap}
   .ctrl.day-nav-ctrl input[type=date]{min-width:0;padding:9px 6px;font-size:13px;text-align:center}
 
-  .head{padding:6px 10px 8px;gap:6px}
-  .rep-head{padding:8px 4px;font-size:15px;min-height:40px;flex:1 1 55%}
-  .rep-name{font-size:15px}
+  .head{padding:8px 10px 10px;gap:6px}
+  .rep-head{padding:8px 4px;font-size:14.5px;min-height:42px;min-width:0;flex:1 1 0}
+  .rep-name{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
   .rep-excel-actions{order:4;width:100%;margin-inline-start:0;padding-top:2px;gap:6px}
-  .xbtn{flex:1;justify-content:center;height:33px;font-size:11.5px;padding:0 8px}
-  .rate{font-size:11.5px;padding:4px 10px}
+  .xbtn{flex:1;justify-content:center;height:36px;font-size:12px;padding:0 8px}
+  .rate{font-size:11.5px;padding:4px 9px}
   .del,.editbtn{width:34px;height:34px;font-size:14px}
 
   .zone-pick-grid{grid-template-columns:1fr 1fr}
   .zone-co-dd-col{grid-column:1/-1}
   .xm-kpis{grid-template-columns:1fr 1fr}
-  .excel-modal{max-height:92vh;border-radius:16px}
+  .excel-modal{max-height:92dvh;border-radius:16px}
   .excel-modal-head,.excel-modal-body,.xm-modal-foot{padding:12px 14px}
 
   .stats{grid-template-columns:1fr 1fr}
