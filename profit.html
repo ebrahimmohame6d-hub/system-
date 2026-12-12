@@ -38,20 +38,65 @@ main.content .card:nth-child(6){animation-delay:.20s}
 .num-bump{animation:numPop .3s ease}
 
 .net-all-card{border-color:rgba(245,158,11,.42)}
-.ov-grid{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
-.ov-grid>*{min-width:0}
-.ov-pill-note{
-  display:inline-flex;align-items:center;gap:6px;margin-top:8px;
-  padding:4px 11px;border-radius:999px;font-size:12.5px;font-weight:800;
-  background:rgba(217,119,6,.14);color:#b45309;border:1px solid rgba(217,119,6,.3);
-  animation:pop .24s ease both;
+
+/* ===== رفع الشيتات ===== */
+@keyframes shIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes shPulse{0%,100%{box-shadow:0 0 0 0 rgba(249,115,22,.25)}50%{box-shadow:0 0 0 6px rgba(249,115,22,0)}}
+.sh-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.sh-drop{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;
+  padding:18px 14px;border-radius:14px;cursor:pointer;
+  border:2px dashed rgba(249,115,22,.45);background:rgba(249,115,22,.05);
+  transition:background .2s ease,border-color .2s ease,transform .15s ease;
 }
-[data-theme="dark"] .ov-pill-note{color:#fde047}
+.sh-drop:hover,.sh-drop.drag{background:rgba(249,115,22,.11);border-color:#f97316;transform:translateY(-1px)}
+.sh-drop.drag{animation:shPulse 1s ease infinite}
+.sh-drop-ico{font-size:26px}
+.sh-drop b{font-size:14.5px}
+.sh-drop small{font-size:12px;color:var(--muted);font-weight:700;line-height:1.6}
+.sh-file{
+  margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);
+  animation:shIn .3s cubic-bezier(.22,1,.36,1) both;
+}
+.sh-file-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.sh-file-top b{flex:1;min-width:120px;font-size:13.5px;word-break:break-all}
+.sh-file-top .del{width:30px;height:30px;font-size:13px}
+.sh-file-grid{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:8px}
+.sh-file-grid>*{min-width:0}
+.sh-file-grid label{font-size:12px}
+.sh-file-grid select,.sh-file-grid input{width:100%}
+.sh-file-note{margin-top:7px;font-size:12.5px;font-weight:800;color:var(--muted)}
+.sh-file-note.ok{color:#3f7a66}
+.sh-file-note.bad{color:#b45309}
+.sh-files{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sh-chip{
+  display:inline-flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:999px;
+  background:var(--surface2);border:1px solid var(--line);font-size:12.5px;font-weight:800;
+  animation:shIn .28s ease both;
+}
+.sh-chip .x{
+  width:22px;height:22px;border-radius:50%;border:0;cursor:pointer;font-size:11px;
+  background:rgba(184,106,106,.16);color:#9c5d5d;transition:background .2s,transform .15s;
+}
+.sh-chip .x:hover{background:var(--bad);color:#fff;transform:scale(1.08)}
+.sh-stats{grid-template-columns:repeat(4,1fr)}
+.sh-co{animation:shIn .36s cubic-bezier(.22,1,.36,1) both}
+.sh-co .miss{font-size:11px;font-weight:800;opacity:.85}
+.sh-missing{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);overflow:hidden}
+.sh-missing summary{cursor:pointer;padding:10px 12px;font-weight:800;font-size:13px;list-style:none}
+.sh-missing summary::-webkit-details-marker{display:none}
+.sh-missing summary::before{content:'▸';display:inline-block;margin-inline-end:6px;transition:transform .2s}
+.sh-missing[open] summary::before{transform:rotate(90deg)}
+.sh-missing .tscroll{max-height:280px;overflow:auto;animation:shIn .25s ease both}
+
+@media(max-width:760px){
+  .sh-file-grid{grid-template-columns:1fr}
+  .sh-stats{grid-template-columns:1fr 1fr}
+}
 
 @media(max-width:760px){
   .stats{grid-template-columns:1fr 1fr}
   .co-cards{grid-template-columns:1fr 1fr}
-  .ov-grid{grid-template-columns:1fr}
   .sum-bar span{font-size:13.5px}
   .sum-bar b{font-size:18px}
   .sum-bar.green span,.sum-bar.red span{font-size:14.5px}
@@ -110,18 +155,35 @@ main.content .card:nth-child(6){animation-delay:.20s}
       <div id="scopeLabel" class="muted" style="margin-top:10px"></div>
     </div>
 
-    <div class="card" id="overweightCard">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-        <h2 class="sec" id="ovTitle" style="margin:0">⚖️ الوزن الزائد</h2>
-        <span class="pill" id="ovSavedBadge" style="display:none">0</span>
+    <div class="card" id="sheetsCard">
+      <div class="sh-head">
+        <h2 class="sec" style="margin:0">📤 رفع الشيتات</h2>
+        <span class="pill" id="shFilesPill">0 شيت محفوظ</span>
       </div>
-      <div class="ov-grid" id="ovEditWrap">
-        <div>
-          <label for="ovAmt">مبلغ الوزن الزائد (يتضاف لأرباح اليوم)</label>
-          <input type="number" id="ovAmt" inputmode="decimal" min="0" step="any" placeholder="0" onkeydown="if(event.key==='Enter')saveDayOverweight()">
-        </div>
-        <button type="button" class="btn" id="btnSaveOv" onclick="saveDayOverweight()">💾 حفظ</button>
+      <div id="shUploadWrap">
+        <label class="sh-drop" id="shDrop" for="shFileInput">
+          <span class="sh-drop-ico">📑</span>
+          <b>اختار شيتات الشركات (Excel / CSV)</b>
+          <small>تقدر تختار أكتر من شيت مرة واحدة — هتتقارن البواليص ببواليص شيتات المناديب، والفرق بين تكلفة الشحن وعمولة المندوب هو ربح الشركة</small>
+        </label>
+        <input type="file" id="shFileInput" accept=".xlsx,.xls,.csv,.tsv,.txt,.htm,.html" multiple hidden>
+        <div id="shPending"></div>
+        <button type="button" class="btn full" id="btnShSave" style="display:none;margin-top:10px" onclick="saveSheetFiles()">💾 حفظ ومقارنة البواليص</button>
       </div>
+      <div id="shSavedFiles" class="sh-files"></div>
+    </div>
+
+    <div class="card" id="sheetProfitCard">
+      <h2 class="sec">💹 الربح من كل شركة (من الشيتات)</h2>
+      <div class="stats sh-stats">
+        <div class="stat s-all">بواليص اتطابقت<b id="shMatched">0</b></div>
+        <div class="stat s-voda">تكلفة الشحن<b id="shCost">0</b></div>
+        <div class="stat s-insta">عمولة المناديب<b id="shComm">0</b></div>
+        <div class="stat s-cash">مش لاقيها في شيتات الشركات<b id="shMissing">0</b></div>
+      </div>
+      <div id="shCoCards" class="co-cards" style="margin-top:12px"></div>
+      <div id="shMissingWrap"></div>
+      <div class="big" style="margin-top:12px"><span>ربح الشركة من الشيتات</span><b id="shProfit">0</b></div>
     </div>
 
     <div class="card" id="periodSummaryCard">
@@ -131,7 +193,6 @@ main.content .card:nth-child(6){animation-delay:.20s}
         <div class="stat s-voda">العمولة المؤجلة (أسبوعي)<b id="sWeekly">0</b></div>
       </div>
       <div id="weeklyDetail" class="muted" style="font-size:13px;margin:10px 4px 0"></div>
-      <div id="overweightDetail"></div>
       <div class="big" style="margin-top:12px"><span>ربح الشركة</span><b id="sProfit">0</b></div>
     </div>
 
@@ -176,7 +237,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcok
 document.addEventListener('wheel', () => { if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur(); }, { passive: true });
 
 const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-let cfg = null, rateMap = {}, typeMap = {}, overweightMap = {}, mode = 'day', curDate = '', fromDate = '', toDate = '';
+let cfg = null, rateMap = {}, typeMap = {}, mode = 'day', curDate = '', fromDate = '', toDate = '';
 let financeSummaryCache = null;
 const $ = id => document.getElementById(id);
 
@@ -256,7 +317,7 @@ function isDetailsRestricted() {
 
 function applyDetailsVisibility() {
   const hide = isDetailsRestricted();
-  ['coSummaryCardsWrap', 'coDetailTableWrap', 'repProfitTableWrap'].forEach(id => {
+  ['coSummaryCardsWrap', 'coDetailTableWrap', 'repProfitTableWrap', 'sheetProfitCard'].forEach(id => {
     const el = $(id);
     if (el) el.style.display = hide ? 'none' : '';
   });
@@ -370,63 +431,623 @@ async function loadMeta() {
       typeMap[r.name] = r.payType;
     });
   }
-  try { overweightMap = (await call('getOverweights')) || {}; } catch (_) {}
 }
 
-function overweightForRange() {
-  if (mode === 'day') return Number(overweightMap[curDate]) || 0;
-  let sum = 0;
-  Object.keys(overweightMap).forEach(d => {
-    if (mode === 'period' && (d < fromDate || d > toDate)) return;
-    sum += Number(overweightMap[d]) || 0;
+
+
+// ===================== رفع شيتات الشركات ومقارنتها ببواليص المناديب =====================
+const EXCEL_LS_KEY = 'ektisah_excel_v1';
+const SH_CHUNK = 100;
+let shPending = [];
+let shData = { rows: [], costFiles: [] };
+let shLoadSeq = 0;
+let shFileSeq = 0;
+let shSaving = false;
+
+function normArText(s) {
+  return String(s == null ? '' : s)
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+function normCompact(s) { return normArText(s).replace(/[\s_\-.,:/\\]+/g, ''); }
+function normAwb(v) { return String(v == null ? '' : v).replace(/^'+/, '').replace(/\s+/g, '').toUpperCase(); }
+function parseSheetNum(val) {
+  if (typeof val === 'number') return isFinite(val) ? val : 0;
+  let s = String(val == null ? '' : val).trim();
+  if (!s) return 0;
+  s = s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,\s٬،]/g, '');
+  const m = s.match(/-?\d+(?:\.\d+)?/);
+  return m ? Number(m[0]) : 0;
+}
+function hasNum(val) {
+  if (typeof val === 'number') return isFinite(val);
+  return /[0-9٠-٩]/.test(String(val == null ? '' : val));
+}
+function colLetter(i) {
+  let s = '', n = i + 1;
+  while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); }
+  return s;
+}
+function colRefToIdx(ref) {
+  const m = String(ref || '').match(/^([A-Za-z]+)/);
+  if (!m) return -1;
+  const s = m[1].toUpperCase();
+  let idx = 0;
+  for (let i = 0; i < s.length; i++) idx = idx * 26 + (s.charCodeAt(i) - 64);
+  return idx - 1;
+}
+
+let sheetJsPromise = null;
+function loadSheetJS() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  if (sheetJsPromise) return sheetJsPromise;
+  sheetJsPromise = new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    sc.onload = () => window.XLSX ? resolve(window.XLSX) : reject(new Error('تعذر تحميل مكتبة Excel'));
+    sc.onerror = () => { sheetJsPromise = null; reject(new Error('تعذر تحميل مكتبة Excel لملف xls القديم، احفظ الملف بصيغة xlsx أو csv')); };
+    document.head.appendChild(sc);
   });
-  return Math.round(sum * 100) / 100;
+  return sheetJsPromise;
 }
 
-function syncOverweightUI() {
-  const card = $('overweightCard');
-  if (!card) return;
-  if (mode !== 'day') {
-    card.style.display = 'none';
-    return;
+async function readZipEntries(bytes) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
   }
-  const val = Number(overweightMap[curDate]) || 0;
-  $('ovTitle').textContent = '⚖️ الوزن الزائد ليوم ' + dmy(curDate);
-  if (isViewerOnly) {
-    card.style.display = val > 0 ? '' : 'none';
-    $('ovEditWrap').style.display = 'none';
-    const b = $('ovSavedBadge');
-    b.style.display = '';
-    b.textContent = fmt(val) + ' جنيه';
-  } else {
-    card.style.display = '';
-    $('ovEditWrap').style.display = '';
-    $('ovAmt').value = val ? String(val) : '';
-    const b = $('ovSavedBadge');
-    b.style.display = val > 0 ? '' : 'none';
-    b.textContent = 'محفوظ: ' + fmt(val);
+  if (eocd === -1) throw new Error('ملف XLSX غير صالح');
+  const cdCount = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const td = new TextDecoder('utf-8');
+  const map = {};
+  for (let n = 0; n < cdCount && off + 46 <= bytes.length; n++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const compSize = dv.getUint32(off + 20, true);
+    const fnLen = dv.getUint16(off + 28, true);
+    const exLen = dv.getUint16(off + 30, true);
+    const cmLen = dv.getUint16(off + 32, true);
+    const lOff = dv.getUint32(off + 42, true);
+    const name = td.decode(bytes.subarray(off + 46, off + 46 + fnLen));
+    off += 46 + fnLen + exLen + cmLen;
+    map[name] = { method, compSize, lOff };
   }
+  async function extractText(entryName) {
+    const ent = map[entryName];
+    if (!ent) return null;
+    const lFn = dv.getUint16(ent.lOff + 26, true);
+    const lEx = dv.getUint16(ent.lOff + 28, true);
+    const start = ent.lOff + 30 + lFn + lEx;
+    const slice = bytes.subarray(start, start + ent.compSize);
+    if (ent.method === 0) return td.decode(slice);
+    if (ent.method === 8 && typeof DecompressionStream !== 'undefined') {
+      const ds = new DecompressionStream('deflate-raw');
+      const ab = await new Response(new Blob([slice]).stream().pipeThrough(ds)).arrayBuffer();
+      return td.decode(ab);
+    }
+    throw new Error('NEED_SHEETJS');
+  }
+  return { names: Object.keys(map), extractText };
 }
 
-async function saveDayOverweight() {
-  if (isViewerOnly || mode !== 'day' || !curDate) return;
-  const raw = String($('ovAmt').value || '').trim();
-  const amt = raw === '' ? 0 : Number(raw);
-  if (!isFinite(amt) || amt < 0) return toast('اكتب مبلغ صحيح للوزن الزائد', false);
+async function parseNativeXlsx(bytes) {
+  const zip = await readZipEntries(bytes);
+  const parser = new DOMParser();
+  const strings = [];
+  const ssXmlStr = await zip.extractText('xl/sharedStrings.xml');
+  if (ssXmlStr) {
+    const doc = parser.parseFromString(ssXmlStr, 'application/xml');
+    doc.querySelectorAll('si').forEach(si => {
+      strings.push([...si.querySelectorAll(':scope > t, :scope > r > t')].map(t => t.textContent || '').join(''));
+    });
+  }
+  let sheetPath = 'xl/worksheets/sheet1.xml';
+  const wbStr = await zip.extractText('xl/workbook.xml');
+  const relStr = await zip.extractText('xl/_rels/workbook.xml.rels');
+  if (wbStr && relStr) {
+    const wbDoc = parser.parseFromString(wbStr, 'application/xml');
+    const relDoc = parser.parseFromString(relStr, 'application/xml');
+    const firstSh = wbDoc.querySelector('sheet');
+    const rid = firstSh && (firstSh.getAttribute('r:id') || firstSh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'));
+    if (rid) {
+      const rel = [...relDoc.querySelectorAll('Relationship')].find(r => r.getAttribute('Id') === rid);
+      const tgt = rel && rel.getAttribute('Target');
+      if (tgt) sheetPath = tgt.startsWith('/') ? tgt.slice(1) : (tgt.startsWith('xl/') ? tgt : 'xl/' + tgt);
+    }
+  }
+  if (!zip.names.includes(sheetPath)) {
+    sheetPath = zip.names.find(n => /^xl\/worksheets\/sheet\d+\.xml$/i.test(n)) || sheetPath;
+  }
+  const shStr = await zip.extractText(sheetPath);
+  if (!shStr) throw new Error('الشيت فاضي أو غير مقروء');
+  const shDoc = parser.parseFromString(shStr, 'application/xml');
+  const rows = [];
+  shDoc.querySelectorAll('sheetData > row').forEach(rEl => {
+    const rowArr = [];
+    let seq = 0;
+    [...rEl.children].forEach(cEl => {
+      if (cEl.localName !== 'c') return;
+      const refIdx = colRefToIdx(cEl.getAttribute('r'));
+      const ci = refIdx >= 0 ? refIdx : seq;
+      seq = ci + 1;
+      const t = cEl.getAttribute('t') || '';
+      let val = '';
+      if (t === 's') {
+        const vEl = cEl.querySelector('v');
+        val = vEl ? (strings[Number(vEl.textContent)] ?? '') : '';
+      } else if (t === 'inlineStr') {
+        val = [...cEl.querySelectorAll('is t')].map(x => x.textContent || '').join('');
+      } else {
+        const vEl = cEl.querySelector('v');
+        val = vEl ? (vEl.textContent || '') : '';
+      }
+      while (rowArr.length <= ci) rowArr.push('');
+      rowArr[ci] = String(val).trim();
+    });
+    if (rowArr.some(c => c !== '')) rows.push(rowArr);
+  });
+  return rows;
+}
 
-  const btn = $('btnSaveOv');
-  btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+function parseDelimitedText(text) {
+  const clean = String(text || '').replace(/^\uFEFF/, '');
+  const firstLines = clean.split(/\r?\n/).slice(0, 5).join('\n');
+  const counts = [',', ';', '\t'].map(d => ({ d, n: (firstLines.split(d).length - 1) }));
+  counts.sort((a, b) => b.n - a.n);
+  const sep = counts[0].n > 0 ? counts[0].d : ',';
+  const rows = [];
+  let row = [], cur = '', inQ = false;
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    if (inQ) {
+      if (ch === '"' && clean[i + 1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') inQ = false;
+      else cur += ch;
+    } else {
+      if (ch === '"') inQ = true;
+      else if (ch === sep) { row.push(cur.trim()); cur = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && clean[i + 1] === '\n') i++;
+        row.push(cur.trim());
+        if (row.some(c => c !== '')) rows.push(row);
+        row = []; cur = '';
+      } else cur += ch;
+    }
+  }
+  if (cur !== '' || row.length) {
+    row.push(cur.trim());
+    if (row.some(c => c !== '')) rows.push(row);
+  }
+  return rows;
+}
+
+async function parseAnySpreadsheet(file) {
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4B && bytes[2] === 0x03 && bytes[3] === 0x04) {
+    try { return await parseNativeXlsx(bytes); }
+    catch (err) {
+      if (err && err.message !== 'NEED_SHEETJS') throw err;
+      const XLSX = await loadSheetJS();
+      const wb = XLSX.read(buf, { type: 'array' });
+      return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false });
+    }
+  }
+  if (bytes.length >= 4 && bytes[0] === 0xD0 && bytes[1] === 0xCF && bytes[2] === 0x11 && bytes[3] === 0xE0) {
+    const XLSX = await loadSheetJS();
+    const wb = XLSX.read(buf, { type: 'array' });
+    return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false });
+  }
+  const enc = (bytes[0] === 0xFF && bytes[1] === 0xFE) ? 'utf-16le' : (bytes[0] === 0xFE && bytes[1] === 0xFF) ? 'utf-16be' : 'utf-8';
+  const txt = new TextDecoder(enc).decode(bytes);
+  if (/^\s*</.test(txt) && /<tr[\s>]/i.test(txt)) {
+    const doc = new DOMParser().parseFromString(txt, 'text/html');
+    const rows = [];
+    doc.querySelectorAll('tr').forEach(tr => {
+      const cells = [...tr.querySelectorAll('th,td')].map(td => td.textContent.trim());
+      if (cells.some(c => c !== '')) rows.push(cells);
+    });
+    return rows;
+  }
+  return parseDelimitedText(txt);
+}
+
+const SH_AWB_EXACT = ['رقم البوليصه', 'البوليصه', 'بوليصه', 'رقم الشحنه', 'كود الشحنه', 'رقم التتبع', 'الباركود', 'باركود', 'awb', 'awb no', 'awb number', 'tracking', 'tracking number', 'tracking no', 'waybill', 'waybill no', 'barcode', 'shipment code', 'shipment no', 'shipment id'];
+const SH_AWB_PART = ['بوليص', 'awb', 'tracking', 'waybill', 'barcode', 'باركود', 'رقم التتبع'];
+const SH_COST_EXACT = ['تكلفه الشحن', 'مصاريف الشحن', 'سعر الشحن', 'قيمه الشحن', 'رسوم الشحن', 'تكلفه التوصيل', 'مصاريف التوصيل', 'رسوم التوصيل', 'سعر التوصيل', 'الشحن', 'shipping', 'shipping cost', 'shipping fees', 'shipping fee', 'delivery fee', 'delivery fees', 'delivery cost', 'fees', 'cost'];
+const SH_COST_BLOCK = ['رقم', 'تاريخ', 'حاله', 'نوع', 'شركه', 'كود', 'بوليص'];
+
+function scoreAwbHeader(n) {
+  if (!n || n.length > 40) return 0;
+  if (SH_AWB_EXACT.includes(n)) return 4;
+  return SH_AWB_PART.some(w => n.includes(w)) ? 2 : 0;
+}
+function scoreCostHeader(n) {
+  if (!n || n.length > 40) return 0;
+  if (SH_COST_EXACT.includes(n)) return 4;
+  if (SH_COST_BLOCK.some(w => n.includes(w))) return 0;
+  return (n.includes('شحن') || n.includes('توصيل') || n.includes('shipping') || n.includes('fee')) ? 2 : 0;
+}
+
+function knownAwbSet() {
+  const set = new Set();
+  (shData.rows || []).forEach(r => { if (r.a) set.add(normAwb(r.a)); });
+  return set;
+}
+
+function analyzeCompanySheet(rows) {
+  if (!Array.isArray(rows) || !rows.length) throw new Error('الشيت فاضي');
+  let hdrIdx = -1, awbCol = -1, costCol = -1, best = 0;
+  const limit = Math.min(rows.length, 20);
+  for (let r = 0; r < limit; r++) {
+    let a = -1, aS = 0, c = -1, cS = 0;
+    (rows[r] || []).forEach((cell, ci) => {
+      const n = normArText(cell);
+      const sa = scoreAwbHeader(n);
+      if (sa > aS) { aS = sa; a = ci; }
+      const sc = scoreCostHeader(n);
+      if (sc > cS && ci !== a) { cS = sc; c = ci; }
+    });
+    const total = aS + cS;
+    if (total > best) { best = total; hdrIdx = r; awbCol = a; costCol = c; }
+  }
+
+  const width = rows.reduce((m, r) => Math.max(m, (r || []).length), 0);
+  const known = knownAwbSet();
+  const dataStart = hdrIdx + 1;
+  if (known.size) {
+    let bestCol = -1, bestHits = 0;
+    for (let ci = 0; ci < width; ci++) {
+      let hits = 0;
+      for (let r = dataStart; r < rows.length; r++) {
+        if (known.has(normAwb((rows[r] || [])[ci]))) hits++;
+      }
+      if (hits > bestHits) { bestHits = hits; bestCol = ci; }
+    }
+    if (bestCol !== -1 && bestCol !== awbCol) {
+      let curHits = 0;
+      if (awbCol !== -1) for (let r = dataStart; r < rows.length; r++) if (known.has(normAwb((rows[r] || [])[awbCol]))) curHits++;
+      if (bestHits > curHits) awbCol = bestCol;
+    }
+  }
+  if (awbCol === -1) {
+    let bestCol = -1, bestN = 0;
+    for (let ci = 0; ci < width; ci++) {
+      let n = 0;
+      for (let r = dataStart; r < Math.min(rows.length, dataStart + 60); r++) {
+        const v = normAwb((rows[r] || [])[ci]);
+        if (v.length >= 6 && /[A-Z]/.test(v) && /\d/.test(v)) n++;
+      }
+      if (n > bestN) { bestN = n; bestCol = ci; }
+    }
+    awbCol = bestCol;
+  }
+  if (costCol === awbCol) costCol = -1;
+
+  const hdrRow = hdrIdx >= 0 ? (rows[hdrIdx] || []) : [];
+  const headers = Array.from({ length: width }, (_, i) => {
+    const h = String(hdrRow[i] == null ? '' : hdrRow[i]).trim();
+    return colLetter(i) + (h ? ' — ' + h : '');
+  });
+  return { hdrIdx, awbCol, costCol, headers, width };
+}
+
+function buildCostItems(f) {
+  const map = {};
+  const order = [];
+  if (f.awbCol < 0 || f.costCol < 0) return [];
+  const hdrAwb = f.hdrIdx >= 0 ? normAwb((f.rows[f.hdrIdx] || [])[f.awbCol]) : '';
+  for (let r = f.hdrIdx + 1; r < f.rows.length; r++) {
+    const row = f.rows[r] || [];
+    const a = normAwb(row[f.awbCol]);
+    if (!a || a.length < 3 || a === hdrAwb) continue;
+    if (/^(الاجمالي|اجمالي|TOTAL|المجموع)$/i.test(normArText(row[f.awbCol]))) continue;
+    const cell = row[f.costCol];
+    if (!hasNum(cell)) continue;
+    const c = parseSheetNum(cell);
+    if (map[a] === undefined) { map[a] = 0; order.push(a); }
+    map[a] += c;
+  }
+  return order.map(a => [a, Math.round(map[a] * 100) / 100]);
+}
+
+function shRange() {
+  if (mode === 'day') return { from: curDate, to: curDate };
+  if (mode === 'period') return { from: fromDate, to: toDate };
+  return { from: '', to: '' };
+}
+
+const SH_SENDER_ALIASES = {
+  oz: ['اوت زون', 'اوتزون', 'outzone', 'out zone', 'ozn', 'otz', 'otx'],
+  tl: ['تلا', 'tala', 'tla', 'tela'],
+  mq: ['مصطفي q', 'مصطفى q', 'مصطفي كيو', 'مصطفى', 'مصطفي', 'mostafa', 'mustafa', 'mostafa q', 'mustafa q', 'mq'],
+  ox: ['omex', 'اوميكس', 'اومكس', 'omx'],
+  sg: ['سيزما', 'sezma', 'siezma', 'cizma', 'sesma', 'sezmah']
+};
+
+function matchShCompanyKey(sender) {
+  const ns = normArText(sender), cs = normCompact(sender);
+  if (!ns) return '';
+  if (cfg && Array.isArray(cfg.keys)) {
+    for (const k of cfg.keys) {
+      if (normArText(cfg.names[k]) === ns || normCompact(cfg.names[k]) === cs) return k;
+    }
+    for (const k of cfg.keys) {
+      const als = SH_SENDER_ALIASES[k] || [];
+      if (als.some(a => normArText(a) === ns || normCompact(a) === cs)) return k;
+    }
+  }
+  return '';
+}
+
+function coOfShipment(r) {
+  if (r.k && cfg && cfg.names && cfg.names[r.k]) return { key: r.k, name: cfg.names[r.k] };
+  const k = matchShCompanyKey(r.s);
+  if (k) return { key: k, name: cfg.names[k] };
+  if (r.s) return { key: 's:' + normArText(r.s), name: r.s };
+  if (r.l) return { key: 'l:' + r.l, name: r.l };
+  return { key: 'x', name: 'غير محدد' };
+}
+
+async function syncLocalRepShipments() {
+  if (isViewerOnly) return;
+  let map;
+  try { map = JSON.parse(localStorage.getItem(EXCEL_LS_KEY) || '{}') || {}; } catch (_) { return; }
+  let changed = false;
+  for (const key of Object.keys(map)) {
+    const meta = map[key];
+    const sep = key.indexOf('::');
+    if (sep <= 0 || !meta || meta.synced || !Array.isArray(meta.shipments) || !meta.shipments.length) continue;
+    const date = key.slice(0, sep), rep = key.slice(sep + 2);
+    const rows = meta.shipments.filter(sh => sh && String(sh.a || '').trim())
+      .map(sh => {
+        const mk = matchShCompanyKey(sh.s) || '';
+        return [String(sh.a).trim(), mk, mk ? '' : String(sh.s || '').slice(0, 40), Number(sh.m) || 0];
+      });
+    try {
+      for (let p = 0, part = 0; p < Math.max(rows.length, 1); p += 60, part++) {
+        await call('saveRepShipments', { date, rep, part, rows: JSON.stringify(rows.slice(p, p + 60)) });
+      }
+      meta.synced = true;
+      changed = true;
+    } catch (_) { break; }
+  }
+  if (changed) { try { localStorage.setItem(EXCEL_LS_KEY, JSON.stringify(map)); } catch (_) {} }
+  return changed;
+}
+
+let localSyncDone = false;
+async function loadSheetProfit() {
+  const seq = ++shLoadSeq;
+  const { from, to } = shRange();
   try {
-    const saved = await call('saveOverweight', { date: curDate, amount: amt });
-    if (saved && saved.amount > 0) overweightMap[curDate] = saved.amount;
-    else delete overweightMap[curDate];
-    toast('تم حفظ الوزن الزائد ليوم ' + dmy(curDate) + (amt > 0 ? ' (' + fmt(amt) + ')' : ''), true);
-    await refreshAllView();
+    await loadMeta();
+    if (!localSyncDone) { localSyncDone = true; await syncLocalRepShipments(); }
+    const res = await call('getSheetProfit', { from, to });
+    if (seq !== shLoadSeq) return;
+    shData = { rows: (res && res.rows) || [], costFiles: (res && res.costFiles) || [] };
+  } catch (e) {
+    if (seq !== shLoadSeq) return;
+    shData = { rows: [], costFiles: shData.costFiles || [], error: e.message };
+  }
+  renderSheetProfit();
+  renderPendingFiles();
+}
+
+function renderSavedFiles() {
+  const files = shData.costFiles || [];
+  $('shFilesPill').textContent = files.length + ' شيت محفوظ';
+  $('shSavedFiles').innerHTML = files.map((f, i) => `
+    <span class="sh-chip" style="animation-delay:${Math.min(i, 10) * 30}ms" title="${esc(f.label)}">
+      📄 ${esc(f.label)} <span class="pill">${fmt(f.count)} بوليصة</span>
+      ${isViewerOnly ? '' : `<button type="button" class="x" data-sh-del="${esc(f.label)}" title="حذف الشيت">✕</button>`}
+    </span>`).join('');
+}
+
+function renderSheetProfit() {
+  renderSavedFiles();
+  const rows = shData.rows || [];
+  const groups = {};
+  const missing = [];
+  let matched = 0, cost = 0, comm = 0;
+  rows.forEach(r => {
+    const co = coOfShipment(r);
+    const g = groups[co.key] || (groups[co.key] = { key: co.key, name: co.name, n: 0, miss: 0, cost: 0, comm: 0 });
+    if (r.cost === null || r.cost === undefined) { g.miss++; missing.push({ ...r, coName: co.name }); return; }
+    const rate = Number(rateMap[r.rep]) || Number(r.m) || 27;
+    g.n++; g.cost += Number(r.cost) || 0; g.comm += rate;
+    matched++; cost += Number(r.cost) || 0; comm += rate;
+  });
+  const profit = cost - comm;
+
+  bumpNum($('shMatched'), fmt(matched) + (rows.length ? ' / ' + fmt(rows.length) : ''));
+  bumpNum($('shCost'), fmt(cost));
+  bumpNum($('shComm'), fmt(comm));
+  bumpNum($('shMissing'), fmt(missing.length));
+  bumpNum($('shProfit'), fmt(profit));
+
+  const list = Object.values(groups).sort((a, b) => (b.cost - b.comm) - (a.cost - a.comm) || b.miss - a.miss);
+  if (shData.error) {
+    $('shCoCards').innerHTML = `<div class="muted" style="padding:6px 2px">⚠️ تعذر تحميل بيانات الشيتات: ${esc(shData.error)}</div>`;
+  } else if (!rows.length) {
+    $('shCoCards').innerHTML = `<div class="muted" style="padding:6px 2px">مفيش بواليص من شيتات المناديب في الفترة دي — ارفع شيت المندوب من صفحة حسابات المناديب الأول</div>`;
+  } else {
+    $('shCoCards').innerHTML = list.map((g, idx) => {
+      const p = g.cost - g.comm;
+      const cls = /^[a-z]{2}$/.test(g.key) ? ' co-' + g.key : '';
+      return `<div class="co sh-co${cls}" style="animation-delay:${idx * 45}ms">
+        <h3>${esc(g.name)}</h3>
+        <div class="sub">بواليص اتطابقت: ${g.n}${g.miss ? ` <span class="miss">| ناقصة: ${g.miss}</span>` : ''}</div>
+        <div class="pv">${fmt(p)}</div>
+        <div class="sub">شحن ${fmt(g.cost)} − عمولة ${fmt(g.comm)}</div>
+      </div>`;
+    }).join('');
+  }
+
+  if (missing.length) {
+    const body = missing.slice(0, 400).map(m => `<tr>
+      <td>${esc(m.a)}</td><td class="name">${esc(m.rep)}</td><td>${esc(m.coName)}</td><td>${dmy(m.d)}</td></tr>`).join('');
+    $('shMissingWrap').innerHTML = `<details class="sh-missing">
+      <summary>📋 بواليص المناديب اللي مش موجودة في شيتات الشركات (${missing.length})</summary>
+      <div class="tscroll"><table>
+        <thead><tr><th>البوليصة</th><th>المندوب</th><th>الشركة</th><th>اليوم</th></tr></thead>
+        <tbody>${body}</tbody>
+      </table></div>
+    </details>`;
+  } else {
+    $('shMissingWrap').innerHTML = '';
+  }
+}
+
+function renderPendingFiles() {
+  const wrap = $('shPending');
+  if (!wrap) return;
+  const known = knownAwbSet();
+  wrap.innerHTML = shPending.map((f, i) => {
+    const opts = (sel) => `<option value="-1"${sel < 0 ? ' selected' : ''}>-- اختار العمود --</option>` +
+      f.headers.map((h, ci) => `<option value="${ci}"${ci === sel ? ' selected' : ''}>${esc(h)}</option>`).join('');
+    const items = buildCostItems(f);
+    const hits = items.filter(it => known.has(it[0])).length;
+    let note = '', noteCls = '';
+    if (f.awbCol < 0 || f.costCol < 0) { note = '⚠️ اختار عمود رقم البوليصة وعمود تكلفة الشحن'; noteCls = 'bad'; }
+    else if (!items.length) { note = '⚠️ مفيش صفوف فيها بوليصة وتكلفة شحن'; noteCls = 'bad'; }
+    else {
+      note = `✓ ${fmt(items.length)} بوليصة بتكلفة شحن — منهم ${fmt(hits)} موجودين في شيتات المناديب في الفترة المعروضة`;
+      noteCls = hits ? 'ok' : '';
+    }
+    return `<div class="sh-file" style="animation-delay:${i * 40}ms">
+      <div class="sh-file-top">
+        <b>📄 ${esc(f.name)}</b>
+        <span class="pill">${fmt(Math.max(0, f.rows.length - f.hdrIdx - 1))} صف</span>
+        <button type="button" class="del" data-sh-rm="${f.id}" title="شيل الشيت">✕</button>
+      </div>
+      <div class="sh-file-grid">
+        <div><label>اسم الشيت / الشركة</label><input type="text" data-sh-label="${f.id}" value="${esc(f.label)}"></div>
+        <div><label>عمود رقم البوليصة</label><select data-sh-awb="${f.id}">${opts(f.awbCol)}</select></div>
+        <div><label>عمود تكلفة الشحن</label><select data-sh-cost="${f.id}">${opts(f.costCol)}</select></div>
+      </div>
+      <div class="sh-file-note ${noteCls}">${note}</div>
+    </div>`;
+  }).join('');
+  $('btnShSave').style.display = shPending.length ? '' : 'none';
+}
+
+async function addSheetFiles(fileList) {
+  const files = [...(fileList || [])];
+  if (!files.length) return;
+  for (const file of files) {
+    try {
+      const rows = await parseAnySpreadsheet(file);
+      const info = analyzeCompanySheet(rows);
+      shPending.push({
+        id: 'f' + (++shFileSeq),
+        name: file.name,
+        label: file.name.replace(/\.[^.]+$/, '').trim() || file.name,
+        rows,
+        ...info
+      });
+    } catch (e) {
+      toast(`${file.name}: ${e && e.message ? e.message : 'تعذر قراءة الشيت'}`, false);
+    }
+  }
+  renderPendingFiles();
+}
+
+async function saveSheetFiles() {
+  if (shSaving || isViewerOnly || !shPending.length) return;
+  const jobs = [];
+  for (const f of shPending) {
+    if (f.awbCol < 0 || f.costCol < 0) return toast(`اختار أعمدة البوليصة وتكلفة الشحن في "${f.name}"`, false);
+    const label = String(f.label || '').trim();
+    if (!label) return toast(`اكتب اسم للشيت "${f.name}"`, false);
+    const items = buildCostItems(f);
+    if (!items.length) return toast(`الشيت "${f.name}" مفهوش بواليص بتكلفة شحن`, false);
+    jobs.push({ label, items });
+  }
+  const total = jobs.reduce((a, j) => a + Math.ceil(j.items.length / SH_CHUNK), 0);
+  const btn = $('btnShSave');
+  shSaving = true;
+  btn.disabled = true;
+  let done = 0, saved = 0;
+  try {
+    for (const j of jobs) {
+      for (let p = 0; p < j.items.length; p += SH_CHUNK) {
+        btn.textContent = `جاري الرفع... ${done}/${total}`;
+        await call('saveCompanyCosts', { label: j.label, rows: JSON.stringify(j.items.slice(p, p + SH_CHUNK)) });
+        done++;
+        saved += Math.min(SH_CHUNK, j.items.length - p);
+      }
+    }
+    shPending = [];
+    toast(`تم حفظ ${fmt(saved)} بوليصة من ${jobs.length} شيت ومقارنتها ببواليص المناديب`, true);
+    await loadSheetProfit();
+  } catch (e) {
+    toast('حصل خطأ أثناء الرفع: ' + e.message, false);
+  } finally {
+    shSaving = false;
+    btn.disabled = false;
+    btn.textContent = '💾 حفظ ومقارنة البواليص';
+    renderPendingFiles();
+  }
+}
+
+async function deleteSavedSheet(label) {
+  if (isViewerOnly) return;
+  if (!confirm(`متأكد إنك عايز تحذف الشيت "${label}"؟\nتكاليف الشحن بتاعته هتتشال من المقارنة.`)) return;
+  try {
+    await call('deleteCompanyCosts', { label });
+    toast(`تم حذف الشيت "${label}"`, true);
+    await loadSheetProfit();
   } catch (e) {
     toast(e.message, false);
-  } finally {
-    btn.disabled = false; btn.textContent = '💾 حفظ';
   }
+}
+
+function setupSheetsUI() {
+  if (isViewerOnly) {
+    $('sheetsCard').style.display = 'none';
+    return;
+  }
+  const inp = $('shFileInput');
+  inp.addEventListener('change', e => { const fl = e.target.files; addSheetFiles(fl).finally(() => { inp.value = ''; }); });
+  const drop = $('shDrop');
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
+  drop.addEventListener('drop', e => addSheetFiles(e.dataTransfer && e.dataTransfer.files));
+
+  $('shPending').addEventListener('click', e => {
+    const rm = e.target.closest('[data-sh-rm]');
+    if (!rm) return;
+    shPending = shPending.filter(f => f.id !== rm.dataset.shRm);
+    renderPendingFiles();
+  });
+  $('shPending').addEventListener('change', e => {
+    const t = e.target;
+    const id = t.dataset.shAwb || t.dataset.shCost;
+    if (!id) return;
+    const f = shPending.find(x => x.id === id);
+    if (!f) return;
+    if (t.dataset.shAwb) f.awbCol = Number(t.value);
+    else f.costCol = Number(t.value);
+    renderPendingFiles();
+  });
+  $('shPending').addEventListener('input', e => {
+    const id = e.target.dataset.shLabel;
+    if (!id) return;
+    const f = shPending.find(x => x.id === id);
+    if (f) f.label = e.target.value;
+  });
+  $('shSavedFiles').addEventListener('click', e => {
+    const b = e.target.closest('[data-sh-del]');
+    if (b) deleteSavedSheet(b.dataset.shDel);
+  });
 }
 
 function priceAtDate(k, isoDate) {
@@ -515,12 +1136,10 @@ function compute(rows, fallbackDate = curDate) {
 
 function render(rows, days) {
   const res = compute(rows);
-  const ovSum = overweightForRange();
-  const totalProfit = res.profit + ovSum;
-  const totalIncome = res.income + ovSum;
+  const totalProfit = res.profit;
+  const totalIncome = res.income;
   const CO = cfg.keys;
   const hideDetails = applyDetailsVisibility();
-  syncOverweightUI();
 
   bumpNum($('sIncome'), fmt(totalIncome));
   bumpNum($('sWeekly'), fmt(res.commWeekly));
@@ -530,9 +1149,6 @@ function render(rows, days) {
   $('weeklyDetail').textContent = wNames.length
     ? 'المناديب الأسبوعيين: ' + wNames.map(n => n + ' (' + fmt(res.weeklyBy[n]) + ')').join(' | ')
     : 'مفيش مناديب أسبوعيين في الفترة دي';
-  $('overweightDetail').innerHTML = ovSum > 0
-    ? `<div class="ov-pill-note">⚖️ الوزن الزائد المضاف للأرباح: <b>+${fmt(ovSum)}</b></div>`
-    : '';
 
   if (hideDetails) {
     $('coCards').innerHTML = '';
@@ -596,7 +1212,7 @@ function render(rows, days) {
     }
   }
 
-  if (mode === 'day') $('scopeLabel').textContent = 'يوم ' + dmy(curDate) + ((days || ovSum > 0) ? '' : ' (مفيش بيانات محفوظة)');
+  if (mode === 'day') $('scopeLabel').textContent = 'يوم ' + dmy(curDate) + (days ? '' : ' (مفيش بيانات محفوظة)');
   else if (mode === 'period') $('scopeLabel').textContent = 'من ' + dmy(fromDate) + ' لحد ' + dmy(toDate) + ' (' + days + ' يوم محفوظ)';
   else $('scopeLabel').textContent = 'كل الأيام المحفوظة (' + days + ' يوم)';
 }
@@ -631,11 +1247,6 @@ async function loadFinanceFooterFallback() {
     const ym = d.slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(ym)) return;
     ensureM(ym).profit += compute(rows, d).profit;
-  });
-  Object.keys(overweightMap || {}).forEach(d => {
-    const ym = String(d || '').slice(0, 7);
-    const amt = Number(overweightMap[d]) || 0;
-    if (/^\d{4}-\d{2}$/.test(ym) && amt > 0) ensureM(ym).profit += amt;
   });
 
   const mResults = await Promise.all(
@@ -711,6 +1322,7 @@ async function refresh() {
   }
   try {
     await loadMeta();
+    loadSheetProfit();
     const { rows, days } = await collectRows();
     render(rows, days);
   } catch (e) {
@@ -757,6 +1369,7 @@ function onPeriod() {
   document.documentElement.setAttribute('data-theme', theme);
   paintThemeBtn(theme);
   if (!initAuth()) return;
+  setupSheetsUI();
 
   const today = todayISO();
   curDate = today;
