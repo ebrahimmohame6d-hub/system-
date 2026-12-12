@@ -2,9 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>التحويلات</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="theme.css">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
@@ -485,7 +490,6 @@ function initAuth() {
       out.className = 'hbtn'; out.textContent = 'خروج';
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
       box.prepend(pill); box.appendChild(out);
-      if (isAdminUser) setTimeout(refreshPendingBadge, 50);
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
@@ -647,10 +651,37 @@ async function loadData(force = false) {
     Object.keys(dayCache).forEach(k => delete dayCache[k]);
   }
   try {
+    if (scopeMode === 'day') {
+      const [daysRes, rows] = await Promise.all([
+        (!force && availableDays.length) ? Promise.resolve(availableDays) : call('listDays'),
+        fetchDayCached(curDay, force).catch(() => [])
+      ]);
+      availableDays = (daysRes || []).map(normIso).filter(Boolean).sort().reverse();
+      updateScopeText(1);
+      renderSummary(extractDayAmounts(Array.isArray(rows) ? rows : []));
+      return;
+    }
+
+    let combinedRows = [];
+    let cnt = 0;
+    try {
+      const batch = await call('getDaysBatch', scopeMode === 'period' ? { from: fromDay, to: toDay } : {});
+      if (Array.isArray(batch)) {
+        batch.forEach(({ d, rows }) => {
+          const iso = normIso(d);
+          if (iso) dayCache[iso] = Array.isArray(rows) ? rows : [];
+          if (Array.isArray(rows)) combinedRows = combinedRows.concat(rows);
+        });
+        cnt = batch.length;
+        updateScopeText(cnt);
+        renderSummary(extractDayAmounts(combinedRows));
+        return;
+      }
+    } catch (_) {}
+
     availableDays = ((await call('listDays')) || []).map(normIso).filter(Boolean).sort().reverse();
     const dates = getTargetDates();
     updateScopeText(dates.length);
-
     if (!dates.length) {
       renderSummary({
         cash: 0, insta: 0, voda: 0, total: 0,
@@ -659,10 +690,8 @@ async function loadData(force = false) {
       });
       return;
     }
-
     const dayResults = await Promise.all(dates.map(d => fetchDayCached(d, force).catch(() => [])));
-    const combinedRows = dayResults.flat();
-    renderSummary(extractDayAmounts(combinedRows));
+    renderSummary(extractDayAmounts(dayResults.flat()));
   } catch (e) {
     toast(e.message, false);
     $('scopeLabel').textContent = 'تعذر تحميل البيانات';
@@ -785,12 +814,41 @@ function onPeriodChange() {
   $('tTo').value = toDay;
   $('tFrom').value = fromDay;
 
-  loadData();
+  const TR_SWR_KEY = 'ektisah_transfers_swr_v1';
+  let swr = {};
+  try { swr = JSON.parse(localStorage.getItem(TR_SWR_KEY) || '{}') || {}; } catch (_) {}
+  if (swr.date === today && Array.isArray(swr.dayRows)) {
+    availableDays = swr.days || [];
+    dayCache[today] = swr.dayRows;
+    updateScopeText(1);
+    renderSummary(extractDayAmounts(swr.dayRows));
+  }
+
+  try {
+    let initRes = null;
+    try { initRes = await call('getTransfersInit', { date: today, withPending: isAdminUser ? 1 : 0 }); } catch (_) { initRes = null; }
+    if (initRes && Array.isArray(initRes.days)) {
+      availableDays = (initRes.days || []).map(normIso).filter(Boolean).sort().reverse();
+      const rows = Array.isArray(initRes.dayRows) ? initRes.dayRows : [];
+      dayCache[today] = rows;
+      if (isAdminUser && initRes.pendingCount !== undefined) updateUsersBadgeUI(initRes.pendingCount);
+      if (scopeMode === 'day' && curDay === today) {
+        updateScopeText(1);
+        renderSummary(extractDayAmounts(rows));
+      }
+      try { localStorage.setItem(TR_SWR_KEY, JSON.stringify({ date: today, days: availableDays, dayRows: rows })); } catch (_) {}
+    } else {
+      if (isAdminUser) refreshPendingBadge();
+      await loadData();
+    }
+  } catch (e) {
+    toast(e.message, false);
+  }
 })();
 </script>
 <script>
 (function setupMobileNav(){
-  const hdr = document.querySelector('header'), side = document.querySelector('.side');
+  const hdr = document.querySelector('header'), side = document.querySelector('.side'), wrap = document.querySelector('.wrap');
   if (!hdr || !side) return;
   const h1 = hdr.querySelector('h1'), menuBtn = document.createElement('button');
   menuBtn.type = 'button'; menuBtn.className = 'mob-menu-btn'; menuBtn.textContent = '☰';
@@ -801,8 +859,23 @@ function onPeriodChange() {
     closeBtn.onclick = closeNav; sideTitle.appendChild(closeBtn);
   }
   const backdrop = document.createElement('div'); backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
-  function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
-  function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
+  const mm = window.matchMedia('(max-width:760px)');
+  function syncPlacement() {
+    if (mm.matches) { if (side.parentNode !== document.body) document.body.appendChild(side); }
+    else { closeNav(); if (wrap && side.parentNode !== wrap) wrap.insertBefore(side, wrap.firstElementChild); }
+  }
+  syncPlacement();
+  if (mm.addEventListener) mm.addEventListener('change', syncPlacement);
+  else if (mm.addListener) mm.addListener(syncPlacement);
+  function openNav() {
+    if (side.parentNode !== document.body) document.body.appendChild(side);
+    side.classList.add('open'); backdrop.classList.add('show');
+    document.documentElement.classList.add('nav-open'); document.body.classList.add('nav-open');
+  }
+  function closeNav() {
+    side.classList.remove('open'); backdrop.classList.remove('show');
+    document.documentElement.classList.remove('nav-open'); document.body.classList.remove('nav-open');
+  }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
   backdrop.onclick = closeNav;
   side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
