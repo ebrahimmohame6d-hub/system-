@@ -2,9 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>اليوزرات</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="theme.css">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
@@ -851,15 +856,30 @@ async function addNewUser() {
 
 async function loadUsers() {
   closeDdPortal();
-  $('pendingList').innerHTML = '<div class="muted">جاري التحميل...</div>';
-  $('usersBody').innerHTML = '<tr class="empty-row"><td colspan="6" class="muted">جاري التحميل...</td></tr>';
+  const USR_SWR_KEY = 'ektisah_users_swr_v1';
+  let hadSwr = false;
+  try {
+    const swr = JSON.parse(localStorage.getItem(USR_SWR_KEY) || 'null');
+    if (Array.isArray(swr)) {
+      usersList = swr;
+      renderAll();
+      hadSwr = true;
+    }
+  } catch (_) {}
+  if (!hadSwr) {
+    $('pendingList').innerHTML = '<div class="muted">جاري التحميل...</div>';
+    $('usersBody').innerHTML = '<tr class="empty-row"><td colspan="6" class="muted">جاري التحميل...</td></tr>';
+  }
   $('editArea').innerHTML = '';
   try {
     usersList = (await call('getUsers')) || [];
+    try { localStorage.setItem(USR_SWR_KEY, JSON.stringify(usersList)); } catch (_) {}
     renderAll();
   } catch (e) {
-    $('pendingList').innerHTML = '';
-    $('usersBody').innerHTML = `<tr class="empty-row"><td colspan="6" class="muted" style="color:var(--bad)">⚠️ ${esc(e.message)}</td></tr>`;
+    if (!hadSwr) {
+      $('pendingList').innerHTML = '';
+      $('usersBody').innerHTML = `<tr class="empty-row"><td colspan="6" class="muted" style="color:var(--bad)">⚠️ ${esc(e.message)}</td></tr>`;
+    }
     toast(e.message, false);
   }
 }
@@ -890,7 +910,7 @@ function renderAll() {
         <div class="pend-controls">
           <div class="acc-toggle">
             <button type="button" class="acc-opt${acc === 'all' ? ' on-all' : ''}" onclick="setPendAccess('${esc(u.username)}','all')">🔓 All Access (كل حاجة)</button>
-            <button type="button" class="acc-opt${acc === 'limited' ? ' on-lim' : ''}" onclick="setPendAccess('${esc(u.username)}','limited')">📋 3 صفحات (أرباح + رأس المال + مصاريف&amp;car)</button>
+            <button type="button" class="acc-opt${acc === 'limited' ? ' on-lim' : ''}" onclick="setPendAccess('${esc(u.username)}','limited')">📋 4 صفحات (أرباح + رأس المال + مصاريف&amp;car + سلف)</button>
           </div>
           <div class="pend-btns">
             <button type="button" class="btn btn-approve" onclick="approvePending('${esc(u.username)}')">✅ موافقة</button>
@@ -1074,6 +1094,7 @@ async function removeUser(idx) {
 (function setupMobileNav(){
   const hdr = document.querySelector('header');
   const side = document.querySelector('.side');
+  const wrap = document.querySelector('.wrap');
   if (!hdr || !side) return;
   const h1 = hdr.querySelector('h1');
   const menuBtn = document.createElement('button');
@@ -1093,8 +1114,23 @@ async function removeUser(idx) {
   const backdrop = document.createElement('div');
   backdrop.className = 'side-backdrop';
   document.body.appendChild(backdrop);
-  function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
-  function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
+  const mm = window.matchMedia('(max-width:760px)');
+  function syncPlacement() {
+    if (mm.matches) { if (side.parentNode !== document.body) document.body.appendChild(side); }
+    else { closeNav(); if (wrap && side.parentNode !== wrap) wrap.insertBefore(side, wrap.firstElementChild); }
+  }
+  syncPlacement();
+  if (mm.addEventListener) mm.addEventListener('change', syncPlacement);
+  else if (mm.addListener) mm.addListener(syncPlacement);
+  function openNav() {
+    if (side.parentNode !== document.body) document.body.appendChild(side);
+    side.classList.add('open'); backdrop.classList.add('show');
+    document.documentElement.classList.add('nav-open'); document.body.classList.add('nav-open');
+  }
+  function closeNav() {
+    side.classList.remove('open'); backdrop.classList.remove('show');
+    document.documentElement.classList.remove('nav-open'); document.body.classList.remove('nav-open');
+  }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
   backdrop.onclick = closeNav;
   side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
