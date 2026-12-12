@@ -2,9 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>سلف</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="theme.css">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
@@ -250,7 +255,6 @@ function initAuth() {
       out.className = 'hbtn'; out.textContent = 'خروج';
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
       box.prepend(pill); box.appendChild(out);
-      if (isAdminUser) setTimeout(refreshPendingBadge, 50);
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
@@ -528,8 +532,44 @@ async function removeLoan(id) {
   }
 }
 
-async function loadAll() {
+function salafSwrKey() {
+  return 'ektisah_salaf_swr_v1_' + (isAdminUser ? 'admin' : String(currentUser && currentUser.username || ''));
+}
+
+async function loadAll(initial = false) {
+  const sKey = salafSwrKey();
+  if (initial) {
+    let swr = null;
+    try { swr = JSON.parse(localStorage.getItem(sKey) || 'null'); } catch (_) {}
+    if (swr && Array.isArray(swr.loans)) {
+      loanUsers = isAdminUser ? (swr.users || []) : [];
+      loans = swr.loans || [];
+      renderAddForm();
+      render();
+    }
+  }
   try {
+    let initRes = null;
+    try {
+      initRes = await call('getSalafInit', {
+        isAdmin: isAdminUser ? 1 : 0,
+        forUser: currentUser ? currentUser.username : '',
+        forName: currentUser ? currentUser.name : '',
+        withPending: (initial && isAdminUser) ? 1 : 0
+      });
+    } catch (_) { initRes = null; }
+
+    if (initRes && Array.isArray(initRes.loans)) {
+      loanUsers = isAdminUser ? (initRes.users || []) : [];
+      loans = initRes.loans || [];
+      if (initial && isAdminUser && initRes.pendingCount !== undefined) updateUsersBadgeUI(initRes.pendingCount);
+      try { localStorage.setItem(sKey, JSON.stringify({ users: loanUsers, loans })); } catch (_) {}
+      renderAddForm();
+      render();
+      return;
+    }
+
+    if (initial && isAdminUser) refreshPendingBadge();
     if (isAdminUser) {
       const [uRows, lRows] = await Promise.all([
         call('getLoanUsers'),
@@ -546,9 +586,12 @@ async function loadAll() {
       })) || [];
       renderAddForm();
     }
+    try { localStorage.setItem(sKey, JSON.stringify({ users: loanUsers, loans })); } catch (_) {}
     render();
   } catch (e) {
-    $('loansList').innerHTML = `<div class="muted" style="color:var(--bad)">⚠️ تعذر تحميل السلف: ${esc(e.message)}</div>`;
+    if (!loans.length) {
+      $('loansList').innerHTML = `<div class="muted" style="color:var(--bad)">⚠️ تعذر تحميل السلف: ${esc(e.message)}</div>`;
+    }
     toast(e.message, false);
   }
 }
@@ -559,29 +602,40 @@ async function loadAll() {
   document.documentElement.setAttribute('data-theme', theme);
   paintThemeBtn(theme);
   if (!initAuth()) return;
-  loadAll();
+  loadAll(true);
 })();
 </script>
 
 <script>
 (function setupMobileNav(){
-  const hdr = document.querySelector('header');
-  const side = document.querySelector('.side');
+  const hdr = document.querySelector('header'), side = document.querySelector('.side'), wrap = document.querySelector('.wrap');
   if (!hdr || !side) return;
-  const h1 = hdr.querySelector('h1');
-  const menuBtn = document.createElement('button');
+  const h1 = hdr.querySelector('h1'), menuBtn = document.createElement('button');
   menuBtn.type = 'button'; menuBtn.className = 'mob-menu-btn'; menuBtn.textContent = '☰';
   if (h1) h1.prepend(menuBtn);
   const sideTitle = side.querySelector('.side-title');
   if (sideTitle && !sideTitle.querySelector('.side-close')) {
-    const closeBtn = document.createElement('button');
-    closeBtn.type = 'button'; closeBtn.className = 'side-close'; closeBtn.textContent = '✕';
+    const closeBtn = document.createElement('button'); closeBtn.type = 'button'; closeBtn.className = 'side-close'; closeBtn.textContent = '✕';
     closeBtn.onclick = closeNav; sideTitle.appendChild(closeBtn);
   }
-  const backdrop = document.createElement('div');
-  backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
-  function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
-  function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
+  const backdrop = document.createElement('div'); backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
+  const mm = window.matchMedia('(max-width:760px)');
+  function syncPlacement() {
+    if (mm.matches) { if (side.parentNode !== document.body) document.body.appendChild(side); }
+    else { closeNav(); if (wrap && side.parentNode !== wrap) wrap.insertBefore(side, wrap.firstElementChild); }
+  }
+  syncPlacement();
+  if (mm.addEventListener) mm.addEventListener('change', syncPlacement);
+  else if (mm.addListener) mm.addListener(syncPlacement);
+  function openNav() {
+    if (side.parentNode !== document.body) document.body.appendChild(side);
+    side.classList.add('open'); backdrop.classList.add('show');
+    document.documentElement.classList.add('nav-open'); document.body.classList.add('nav-open');
+  }
+  function closeNav() {
+    side.classList.remove('open'); backdrop.classList.remove('show');
+    document.documentElement.classList.remove('nav-open'); document.body.classList.remove('nav-open');
+  }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
   backdrop.onclick = closeNav;
   side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
