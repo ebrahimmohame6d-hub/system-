@@ -2,9 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>حساب الأسبوعي</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="theme.css">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
@@ -170,7 +175,6 @@ function initAuth() {
       out.className = 'hbtn'; out.textContent = 'خروج';
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
       box.prepend(pill); box.appendChild(out);
-      if (isAdminUser) setTimeout(refreshPendingBadge, 50);
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
@@ -294,44 +298,59 @@ async function loadReps() {
   }
 }
 
+const weekBatchCache = {};
+function renderWeekFromBatch(got, rep, from, to) {
+  let cnt = 0, comm = 0, nDays = 0;
+  const lines = [];
+  (got || []).forEach(({ d, rows }) => {
+    if (!rows) return;
+    const it = rows.find(r => r.rep === rep);
+    if (!it) return;
+    const c = Number(it.count) || 0, m = Number(it.commission) || 0;
+    if (c === 0 && m === 0) return;
+    cnt += c; comm += m; nDays++;
+    lines.push({ d, c, m });
+  });
+
+  $('sCount').textContent = fmt(cnt);
+  $('sComm').textContent = fmt(comm);
+  $('sDays').textContent = fmt(nDays);
+  $('weekLabel').textContent = 'المندوب: ' + rep + ' — من ' + dmy(from) + ' لحد ' + dmy(to);
+
+  if (!lines.length) {
+    $('dBody').innerHTML = '<tr><td colspan="3" class="muted">مفيش شحنات للمندوب ده في الفترة دي</td></tr>';
+  } else {
+    $('dBody').innerHTML = lines.map(l => `<tr>
+      <td>${dmy(l.d)}</td>
+      <td><span class="pill">${l.c}</span></td>
+      <td><span class="amt">${fmt(l.m)}</span></td>
+    </tr>`).join('') + `<tr class="tot"><td class="name">الإجمالي</td><td><span class="pill">${fmt(cnt)}</span></td><td><span class="amt">${fmt(comm)}</span></td></tr>`;
+  }
+}
+
 async function loadWeek() {
   const rep = selectedRep, from = $('wFrom').value, to = $('wTo').value;
   if (!rep || !from || !to) return;
   if (from > to) return toast('تاريخ البداية بعد تاريخ النهاية', false);
 
+  const cKey = from + '_' + to;
+  if (weekBatchCache[cKey]) {
+    renderWeekFromBatch(weekBatchCache[cKey], rep, from, to);
+    return;
+  }
+
   $('dBody').innerHTML = '<tr><td colspan="3" class="muted">جاري التحميل...</td></tr>';
   try {
-    const days = ((await call('listDays')) || []).filter(d => d >= from && d <= to).sort();
-    const got = await Promise.all(days.map(d =>
-      call('getDay', { date: d }).then(rows => ({ d, rows })).catch(() => ({ d, rows: null }))
-    ));
-
-    let cnt = 0, comm = 0, nDays = 0;
-    const lines = [];
-    got.forEach(({ d, rows }) => {
-      if (!rows) return;
-      const it = rows.find(r => r.rep === rep);
-      if (!it) return;
-      const c = Number(it.count) || 0, m = Number(it.commission) || 0;
-      if (c === 0 && m === 0) return;
-      cnt += c; comm += m; nDays++;
-      lines.push({ d, c, m });
-    });
-
-    $('sCount').textContent = fmt(cnt);
-    $('sComm').textContent = fmt(comm);
-    $('sDays').textContent = fmt(nDays);
-    $('weekLabel').textContent = 'المندوب: ' + rep + ' — من ' + dmy(from) + ' لحد ' + dmy(to);
-
-    if (!lines.length) {
-      $('dBody').innerHTML = '<tr><td colspan="3" class="muted">مفيش شحنات للمندوب ده في الفترة دي</td></tr>';
-    } else {
-      $('dBody').innerHTML = lines.map(l => `<tr>
-        <td>${dmy(l.d)}</td>
-        <td><span class="pill">${l.c}</span></td>
-        <td><span class="amt">${fmt(l.m)}</span></td>
-      </tr>`).join('') + `<tr class="tot"><td class="name">الإجمالي</td><td><span class="pill">${fmt(cnt)}</span></td><td><span class="amt">${fmt(comm)}</span></td></tr>`;
+    let got = null;
+    try { got = await call('getDaysBatch', { from, to }); } catch (_) { got = null; }
+    if (!Array.isArray(got)) {
+      const days = ((await call('listDays')) || []).filter(d => d >= from && d <= to).sort();
+      got = await Promise.all(days.map(d =>
+        call('getDay', { date: d }).then(rows => ({ d, rows })).catch(() => ({ d, rows: null }))
+      ));
     }
+    weekBatchCache[cKey] = got;
+    renderWeekFromBatch(got, rep, from, to);
   } catch (e) {
     $('dBody').innerHTML = '<tr><td colspan="3" class="muted">خطأ: ' + esc(e.message) + '</td></tr>';
     toast(e.message, false);
@@ -353,13 +372,39 @@ async function loadWeek() {
   $('wTo').addEventListener('change', loadWeek);
   $('btnLoad').addEventListener('click', loadWeek);
 
-  await loadReps();
-  loadWeek();
+  const WK_SWR_KEY = 'ektisah_weekly_swr_v1';
+  let swr = {};
+  try { swr = JSON.parse(localStorage.getItem(WK_SWR_KEY) || '{}') || {}; } catch (_) {}
+  if (Array.isArray(swr.reps)) {
+    renderRepDropdown(swr.reps);
+    if (swr.from === from && swr.to === to && Array.isArray(swr.days)) {
+      weekBatchCache[from + '_' + to] = swr.days;
+      renderWeekFromBatch(swr.days, selectedRep, from, to);
+    }
+  }
+
+  try {
+    let initRes = null;
+    try { initRes = await call('getWeeklyInit', { from, to, withPending: isAdminUser ? 1 : 0 }); } catch (_) { initRes = null; }
+    if (initRes && Array.isArray(initRes.reps)) {
+      renderRepDropdown(initRes.reps);
+      if (isAdminUser && initRes.pendingCount !== undefined) updateUsersBadgeUI(initRes.pendingCount);
+      weekBatchCache[from + '_' + to] = initRes.days || [];
+      renderWeekFromBatch(initRes.days || [], selectedRep, from, to);
+      try { localStorage.setItem(WK_SWR_KEY, JSON.stringify({ reps: initRes.reps, from, to, days: initRes.days || [] })); } catch (_) {}
+    } else {
+      if (isAdminUser) refreshPendingBadge();
+      await loadReps();
+      loadWeek();
+    }
+  } catch (e) {
+    toast(e.message, false);
+  }
 })();
 </script>
 <script>
 (function setupMobileNav(){
-  const hdr = document.querySelector('header'), side = document.querySelector('.side');
+  const hdr = document.querySelector('header'), side = document.querySelector('.side'), wrap = document.querySelector('.wrap');
   if (!hdr || !side) return;
   const h1 = hdr.querySelector('h1'), menuBtn = document.createElement('button');
   menuBtn.type = 'button'; menuBtn.className = 'mob-menu-btn'; menuBtn.textContent = '☰';
@@ -370,8 +415,23 @@ async function loadWeek() {
     closeBtn.onclick = closeNav; sideTitle.appendChild(closeBtn);
   }
   const backdrop = document.createElement('div'); backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
-  function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
-  function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
+  const mm = window.matchMedia('(max-width:760px)');
+  function syncPlacement() {
+    if (mm.matches) { if (side.parentNode !== document.body) document.body.appendChild(side); }
+    else { closeNav(); if (wrap && side.parentNode !== wrap) wrap.insertBefore(side, wrap.firstElementChild); }
+  }
+  syncPlacement();
+  if (mm.addEventListener) mm.addEventListener('change', syncPlacement);
+  else if (mm.addListener) mm.addListener(syncPlacement);
+  function openNav() {
+    if (side.parentNode !== document.body) document.body.appendChild(side);
+    side.classList.add('open'); backdrop.classList.add('show');
+    document.documentElement.classList.add('nav-open'); document.body.classList.add('nav-open');
+  }
+  function closeNav() {
+    side.classList.remove('open'); backdrop.classList.remove('show');
+    document.documentElement.classList.remove('nav-open'); document.body.classList.remove('nav-open');
+  }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
   backdrop.onclick = closeNav;
   side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
