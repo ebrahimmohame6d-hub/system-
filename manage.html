@@ -2,9 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>المناديب&amp;الشركات</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="theme.css">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
@@ -341,7 +346,6 @@ function initAuth() {
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
       box.prepend(pill);
       box.appendChild(out);
-      if (isAdminUser) setTimeout(refreshPendingBadge, 50);
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
@@ -712,14 +716,42 @@ async function removeRep(name) {
   }
 }
 
-(function init() {
+(async function init() {
   const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const theme = dark ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', theme);
   paintThemeBtn(theme);
   $('newTypeWrap').innerHTML = ddHTML(TYPE_OPTS, 'daily', '', 'id="newType"');
   if (!initAuth()) return;
-  load();
+
+  const MNG_SWR_KEY = 'ektisah_manage_swr_v1';
+  let swr = {};
+  try { swr = JSON.parse(localStorage.getItem(MNG_SWR_KEY) || '{}') || {}; } catch (_) {}
+  if (Array.isArray(swr.reps) && Array.isArray(swr.companies)) {
+    reps = swr.reps;
+    companies = swr.companies;
+    render();
+    renderCompanies();
+  }
+
+  try {
+    let initRes = null;
+    try { initRes = await call('getManageInit', { withPending: isAdminUser ? 1 : 0 }); } catch (_) { initRes = null; }
+    if (initRes && Array.isArray(initRes.reps)) {
+      reps = initRes.reps;
+      companies = initRes.companies || (initRes.prices && initRes.prices.list) || [];
+      if (isAdminUser && initRes.pendingCount !== undefined) updateUsersBadgeUI(initRes.pendingCount);
+      render();
+      renderCompanies();
+      try { localStorage.setItem(MNG_SWR_KEY, JSON.stringify({ reps, companies })); } catch (_) {}
+    } else {
+      if (isAdminUser) refreshPendingBadge();
+      await load();
+    }
+  } catch (e) {
+    if (!swr.reps) showLoadError('تعذر تحميل البيانات: ' + e.message);
+    toast(e.message, false);
+  }
 })();
 </script>
 
@@ -727,6 +759,7 @@ async function removeRep(name) {
 (function setupMobileNav(){
   const hdr = document.querySelector('header');
   const side = document.querySelector('.side');
+  const wrap = document.querySelector('.wrap');
   if (!hdr || !side) return;
   const h1 = hdr.querySelector('h1');
   const menuBtn = document.createElement('button');
@@ -746,8 +779,23 @@ async function removeRep(name) {
   const backdrop = document.createElement('div');
   backdrop.className = 'side-backdrop';
   document.body.appendChild(backdrop);
-  function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
-  function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
+  const mm = window.matchMedia('(max-width:760px)');
+  function syncPlacement() {
+    if (mm.matches) { if (side.parentNode !== document.body) document.body.appendChild(side); }
+    else { closeNav(); if (wrap && side.parentNode !== wrap) wrap.insertBefore(side, wrap.firstElementChild); }
+  }
+  syncPlacement();
+  if (mm.addEventListener) mm.addEventListener('change', syncPlacement);
+  else if (mm.addListener) mm.addListener(syncPlacement);
+  function openNav() {
+    if (side.parentNode !== document.body) document.body.appendChild(side);
+    side.classList.add('open'); backdrop.classList.add('show');
+    document.documentElement.classList.add('nav-open'); document.body.classList.add('nav-open');
+  }
+  function closeNav() {
+    side.classList.remove('open'); backdrop.classList.remove('show');
+    document.documentElement.classList.remove('nav-open'); document.body.classList.remove('nav-open');
+  }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
   backdrop.onclick = closeNav;
   side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
