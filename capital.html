@@ -2,9 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>رأس المال</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="theme.css">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
@@ -1306,6 +1311,17 @@ window.addEventListener('beforeunload', e => {
   paintThemeBtn(theme);
   if (!initAuth()) return;
 
+  const CAP_SWR_KEY = 'ektisah_cap_swr_v1';
+  let hadCache = false;
+  try {
+    const swr = JSON.parse(localStorage.getItem(CAP_SWR_KEY) || 'null');
+    if (swr && Array.isArray(swr.items)) {
+      capState = swr;
+      renderAll();
+      hadCache = true;
+    }
+  } catch (_) {}
+
   try {
     const d = await call('getCapital');
     capState = {
@@ -1313,9 +1329,10 @@ window.addEventListener('beforeunload', e => {
       hasCapital: Boolean(d && d.hasCapital),
       items: Array.isArray(d && d.items) ? d.items : []
     };
+    try { localStorage.setItem(CAP_SWR_KEY, JSON.stringify(capState)); } catch (_) {}
   } catch (e) {
     toast('تعذر تحميل بيانات رأس المال: ' + e.message, false);
-    capState = { baseCapital: 0, hasCapital: false, items: [] };
+    if (!hadCache) capState = { baseCapital: 0, hasCapital: false, items: [] };
   }
   renderAll();
 })();
@@ -1323,7 +1340,7 @@ window.addEventListener('beforeunload', e => {
 
 <script>
 (function setupMobileNav(){
-  const hdr = document.querySelector('header'), side = document.querySelector('.side');
+  const hdr = document.querySelector('header'), side = document.querySelector('.side'), wrap = document.querySelector('.wrap');
   if (!hdr || !side) return;
   const h1 = hdr.querySelector('h1'), menuBtn = document.createElement('button');
   menuBtn.type = 'button'; menuBtn.className = 'mob-menu-btn'; menuBtn.textContent = '☰';
@@ -1334,8 +1351,23 @@ window.addEventListener('beforeunload', e => {
     closeBtn.onclick = closeNav; sideTitle.appendChild(closeBtn);
   }
   const backdrop = document.createElement('div'); backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
-  function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
-  function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
+  const mm = window.matchMedia('(max-width:760px)');
+  function syncPlacement() {
+    if (mm.matches) { if (side.parentNode !== document.body) document.body.appendChild(side); }
+    else { closeNav(); if (wrap && side.parentNode !== wrap) wrap.insertBefore(side, wrap.firstElementChild); }
+  }
+  syncPlacement();
+  if (mm.addEventListener) mm.addEventListener('change', syncPlacement);
+  else if (mm.addListener) mm.addListener(syncPlacement);
+  function openNav() {
+    if (side.parentNode !== document.body) document.body.appendChild(side);
+    side.classList.add('open'); backdrop.classList.add('show');
+    document.documentElement.classList.add('nav-open'); document.body.classList.add('nav-open');
+  }
+  function closeNav() {
+    side.classList.remove('open'); backdrop.classList.remove('show');
+    document.documentElement.classList.remove('nav-open'); document.body.classList.remove('nav-open');
+  }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
   backdrop.onclick = closeNav;
   side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
