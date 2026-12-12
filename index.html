@@ -823,6 +823,7 @@ async function loadDay() {
   }
   dirty = false;
   render();
+  setTimeout(syncPendingExcel, 400);
 }
 
 async function refreshDays() {
@@ -868,6 +869,7 @@ async function clearRep(i) {
   saveExcelLS();
   render();
   if (!currentDate) return;
+  call('saveRepShipments', { date: currentDate, rep: name, part: 0, rows: '[]' }).catch(() => {});
   try { await persistDay(); toast('اتمسحت بيانات ' + name, true); }
   catch (e) { dirty = true; toast(e.message, false); }
 }
@@ -1242,7 +1244,7 @@ function analyzeRepRows(rows, targetDate = '') {
     const phone = cols.phone !== -1 ? String(row[cols.phone] == null ? '' : row[cols.phone]).replace(/^0=/, '').trim() : '';
     const area = cols.area !== -1 ? String(row[cols.area] == null ? '' : row[cols.area]).trim() : '';
 
-    parsedRows.push({ sender, status, cod, rowISO, time, awb, cust, phone, area });
+    parsedRows.push({ sender, status, cod, rowISO, time, awb, cust, phone, area, comm: commVal || 0 });
   }
 
   if (!parsedRows.length) throw new Error('مفيش شحنات مقروءة في الشيت ده');
@@ -1278,7 +1280,8 @@ function analyzeRepRows(rows, targetDate = '') {
       p: item.phone,
       r: item.area,
       st: stKey,
-      cod: item.cod
+      cod: item.cod,
+      m: item.comm || 0
     });
 
     countedRows++;
@@ -1377,10 +1380,54 @@ $('repExcelInput').addEventListener('change', async e => {
       msg += ` | شركات مش متعرفة: ${preview}`;
     }
     toast(msg, true);
+    syncRepShipments(currentDate, repName, meta, false);
   } catch (err) {
     toast(err && err.message ? err.message : 'حصل خطأ في قراءة الشيت', false);
   }
 });
+
+// رفع بواليص شيت المندوب للسيرفر عشان تتقارن بشيتات الشركات في صفحة الأرباح
+async function syncRepShipments(date, repName, meta, silent) {
+  if (!meta || !Array.isArray(meta.shipments) || !date || !repName) return false;
+  const rows = meta.shipments
+    .filter(sh => sh && String(sh.a || '').trim())
+    .map(sh => {
+      const k = matchCompanyKey(sh.s) || '';
+      return [String(sh.a).trim(), k, k ? '' : String(sh.s || '').slice(0, 40), Number(sh.m) || 0];
+    });
+  const CHUNK = 60;
+  try {
+    if (!rows.length) {
+      await call('saveRepShipments', { date, rep: repName, part: 0, rows: '[]' });
+    } else {
+      for (let p = 0, part = 0; p < rows.length; p += CHUNK, part++) {
+        await call('saveRepShipments', { date, rep: repName, part, rows: JSON.stringify(rows.slice(p, p + CHUNK)) });
+      }
+    }
+    meta.synced = true;
+    saveExcelLS();
+    return true;
+  } catch (e) {
+    if (!silent) toast('اتسجل الشيت، بس رفع البواليص للسيرفر فشل (هيتحاول تاني تلقائي): ' + e.message, false);
+    return false;
+  }
+}
+
+let syncingExcel = false;
+async function syncPendingExcel() {
+  if (syncingExcel) return;
+  syncingExcel = true;
+  try {
+    for (const key of Object.keys(excelMap)) {
+      const meta = excelMap[key];
+      const sep = key.indexOf('::');
+      if (sep <= 0 || !meta || meta.synced || !Array.isArray(meta.shipments) || !meta.shipments.length) continue;
+      await syncRepShipments(key.slice(0, sep), key.slice(sep + 2), meta, true);
+    }
+  } finally {
+    syncingExcel = false;
+  }
+}
 
 function closeExcelModal() {
   document.querySelectorAll('.excel-modal-backdrop').forEach(el => el.remove());
