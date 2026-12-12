@@ -2,9 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مصاريف&amp;car</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="theme.css">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
@@ -673,8 +678,6 @@ function initAuth() {
       out.className = 'hbtn'; out.textContent = 'خروج';
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
       box.prepend(pill); box.appendChild(out);
-
-      if (isAdminUser) setTimeout(refreshPendingBadge, 50);
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
@@ -1240,16 +1243,67 @@ $('carAmt').addEventListener('input', e => {
   curMonth = currentMonthISO();
   $('carMonth').value = curMonth;
   syncDefaultDateForMonth(curMonth);
-  renderSavedMonths();
-  refreshMonthsList();
-  loadMonth();
-  loadFinanceSummary();
+
+  const CAR_SWR_KEY = 'ektisah_car_swr_v1';
+  let swr = {};
+  try { swr = JSON.parse(localStorage.getItem(CAR_SWR_KEY) || '{}') || {}; } catch (_) {}
+  if (swr.month === curMonth && Array.isArray(swr.items)) {
+    savedMonthsList = swr.months || [];
+    carItems = swr.items || [];
+    if (swr.financeSummary && swr.financeSummary.months) {
+      financeState = { loaded: true, months: swr.financeSummary.months };
+      updateTotalsUI();
+    }
+    renderSavedMonths();
+    renderLog();
+    $('mStatus').textContent = 'جاري التحديث...';
+  } else {
+    renderSavedMonths();
+    $('mLabel').textContent = 'حساب شهر ' + monthLabel(curMonth);
+    $('mStatus').textContent = 'جاري التحميل...';
+  }
+
+  try {
+    let initRes = null;
+    try {
+      initRes = await call('getCarInit', { month: curMonth, withPending: isAdminUser ? 1 : 0 });
+    } catch (_) { initRes = null; }
+
+    if (initRes && Array.isArray(initRes.items)) {
+      savedMonthsList = initRes.months || [];
+      if (isAdminUser && initRes.pendingCount !== undefined) updateUsersBadgeUI(initRes.pendingCount);
+      if (initRes.financeSummary && initRes.financeSummary.months) {
+        financeState = { loaded: true, months: initRes.financeSummary.months };
+        updateTotalsUI();
+      }
+      if (curMonth === initRes.month) {
+        carItems = initRes.items;
+        $('mStatus').textContent = carItems.length
+          ? `عدد الحركات في الشهر: ${carItems.length}`
+          : 'مفيش حركات مسجلة للشهر ده لسه';
+        renderLog();
+      }
+      renderSavedMonths();
+      try {
+        localStorage.setItem(CAR_SWR_KEY, JSON.stringify({
+          month: initRes.month, items: initRes.items, months: savedMonthsList, financeSummary: initRes.financeSummary
+        }));
+      } catch (_) {}
+    } else {
+      if (isAdminUser) refreshPendingBadge();
+      refreshMonthsList();
+      loadMonth();
+      loadFinanceSummary();
+    }
+  } catch (e) {
+    toast(e.message, false);
+  }
 })();
 </script>
 
 <script>
 (function setupMobileNav(){
-  const hdr = document.querySelector('header'), side = document.querySelector('.side');
+  const hdr = document.querySelector('header'), side = document.querySelector('.side'), wrap = document.querySelector('.wrap');
   if (!hdr || !side) return;
   const h1 = hdr.querySelector('h1'), menuBtn = document.createElement('button');
   menuBtn.type = 'button'; menuBtn.className = 'mob-menu-btn'; menuBtn.textContent = '☰';
@@ -1260,8 +1314,23 @@ $('carAmt').addEventListener('input', e => {
     closeBtn.onclick = closeNav; sideTitle.appendChild(closeBtn);
   }
   const backdrop = document.createElement('div'); backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
-  function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
-  function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
+  const mm = window.matchMedia('(max-width:760px)');
+  function syncPlacement() {
+    if (mm.matches) { if (side.parentNode !== document.body) document.body.appendChild(side); }
+    else { closeNav(); if (wrap && side.parentNode !== wrap) wrap.insertBefore(side, wrap.firstElementChild); }
+  }
+  syncPlacement();
+  if (mm.addEventListener) mm.addEventListener('change', syncPlacement);
+  else if (mm.addListener) mm.addListener(syncPlacement);
+  function openNav() {
+    if (side.parentNode !== document.body) document.body.appendChild(side);
+    side.classList.add('open'); backdrop.classList.add('show');
+    document.documentElement.classList.add('nav-open'); document.body.classList.add('nav-open');
+  }
+  function closeNav() {
+    side.classList.remove('open'); backdrop.classList.remove('show');
+    document.documentElement.classList.remove('nav-open'); document.body.classList.remove('nav-open');
+  }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
   backdrop.onclick = closeNav;
   side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
