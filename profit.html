@@ -2,9 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>أرباح الشركة</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="theme.css">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
@@ -374,7 +379,6 @@ function initAuth() {
       out.className = 'hbtn'; out.textContent = 'خروج';
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
       box.prepend(pill); box.appendChild(out);
-      if (isAdminUser) setTimeout(refreshPendingBadge, 50);
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
@@ -423,14 +427,27 @@ function initAuth() {
   return false;
 }
 
+const PROF_SWR_KEY = 'ektisah_prof_swr_v1';
+const profDayCache = {};
+let profSwrPending = null;
+function readProfSwr() {
+  try { return JSON.parse(localStorage.getItem(PROF_SWR_KEY) || '{}') || {}; } catch (_) { return {}; }
+}
+function writeProfSwr(patch) {
+  try { localStorage.setItem(PROF_SWR_KEY, JSON.stringify({ ...readProfSwr(), ...patch })); } catch (_) {}
+}
+function applyRepsMeta(repsList) {
+  (repsList || []).forEach(r => {
+    rateMap[r.name] = r.rate;
+    typeMap[r.name] = r.payType;
+  });
+}
+
 async function loadMeta() {
-  if (!cfg) cfg = await call('getPrices');
-  if (!Object.keys(rateMap).length) {
-    ((await call('getReps')) || []).forEach(r => {
-      rateMap[r.name] = r.rate;
-      typeMap[r.name] = r.payType;
-    });
-  }
+  const tasks = [];
+  if (!cfg) tasks.push(call('getPrices').then(p => { cfg = p; }));
+  if (!Object.keys(rateMap).length) tasks.push(call('getReps').then(applyRepsMeta));
+  if (tasks.length) await Promise.all(tasks);
 }
 
 
@@ -1072,9 +1089,23 @@ function priceAtDate(k, isoDate) {
 
 async function collectRows() {
   if (mode === 'day') {
-    const rows = await call('getDay', { date: curDate });
+    const rows = Object.prototype.hasOwnProperty.call(profDayCache, curDate)
+      ? profDayCache[curDate]
+      : await call('getDay', { date: curDate });
+    if (rows !== undefined) profDayCache[curDate] = rows;
     return { rows: (rows || []).map(r => ({ ...r, _d: curDate })), days: rows ? 1 : 0 };
   }
+  try {
+    const batch = await call('getDaysBatch', mode === 'period' ? { from: fromDate, to: toDate } : {});
+    if (Array.isArray(batch)) {
+      let rows = [];
+      batch.forEach(({ d, rows: r }) => {
+        profDayCache[d] = r;
+        rows = rows.concat((r || []).map(it => ({ ...it, _d: d })));
+      });
+      return { rows, days: batch.length };
+    }
+  } catch (_) {}
   let days = (await call('listDays')) || [];
   if (mode === 'period') days = days.filter(d => d >= fromDate && d <= toDate);
   const results = await Promise.all(days.map(d => call('getDay', { date: d }).catch(() => null)));
@@ -1082,6 +1113,7 @@ async function collectRows() {
   results.forEach((r, idx) => {
     if (r) {
       const d = days[idx];
+      profDayCache[d] = r;
       rows = rows.concat(r.map(it => ({ ...it, _d: d })));
       n++;
     }
@@ -1311,18 +1343,24 @@ async function loadFinanceFooter() {
   }
 }
 
-async function refresh() {
+function setProfitLoadingPlaceholders() {
   if (!applyDetailsVisibility()) {
-    $('coTable').innerHTML = '<div class="muted" style="padding:14px">جاري التحميل...</div>';
-    $('repTable').innerHTML = '<div class="muted" style="padding:14px">جاري التحميل...</div>';
+    const sk = '<div class="skel-card" style="margin:8px;border:0"><div class="skel-line lg"></div><div class="skel-line md"></div></div>';
+    $('coTable').innerHTML = sk;
+    $('repTable').innerHTML = sk;
   } else {
     $('coCards').innerHTML = '';
     $('coTable').innerHTML = '';
     $('repTable').innerHTML = '';
   }
+}
+
+async function refresh(skipDayCache = false) {
+  setProfitLoadingPlaceholders();
   try {
     await loadMeta();
     loadSheetProfit();
+    if (skipDayCache && mode === 'day') delete profDayCache[curDate];
     const { rows, days } = await collectRows();
     render(rows, days);
   } catch (e) {
@@ -1333,7 +1371,8 @@ async function refresh() {
 }
 
 function refreshAllView() {
-  refresh();
+  delete profDayCache[curDate];
+  refresh(true);
   loadFinanceFooter();
 }
 
@@ -1347,11 +1386,11 @@ function setMode(m) {
   refresh();
   renderFinanceFooter();
 }
-function onDate(v) { if (!v) return; curDate = v; refresh(); renderFinanceFooter(); }
+function onDate(v) { if (!v) return; curDate = v; refresh(true); renderFinanceFooter(); }
 function shift(n) {
   curDate = addDays(curDate || todayISO(), n);
   $('pDate').value = curDate;
-  refresh();
+  refresh(true);
   renderFinanceFooter();
 }
 function onPeriod() {
@@ -1363,7 +1402,7 @@ function onPeriod() {
   renderFinanceFooter();
 }
 
-(function init() {
+(async function init() {
   const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const theme = dark ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', theme);
@@ -1378,12 +1417,64 @@ function onPeriod() {
   fromDate = addDays(today, -6);
   $('fTo').value = toDate;
   $('fFrom').value = fromDate;
-  refreshAllView();
+
+  const swr = readProfSwr();
+  let hadCache = false;
+  if (swr.cfg && swr.reps) {
+    cfg = swr.cfg;
+    applyRepsMeta(swr.reps);
+    if (swr.date === today) {
+      profDayCache[today] = swr.dayRows;
+      if (swr.sheetProfit) { shData = swr.sheetProfit; renderSheetProfit(); }
+      render((swr.dayRows || []).map(r => ({ ...r, _d: today })), swr.dayRows ? 1 : 0);
+    } else {
+      setProfitLoadingPlaceholders();
+    }
+    if (swr.financeSummary) { financeSummaryCache = swr.financeSummary; renderFinanceFooter(); }
+    hadCache = true;
+  } else {
+    setProfitLoadingPlaceholders();
+  }
+
+  try {
+    let initRes = null;
+    try {
+      initRes = await call('getProfitInit', { date: today, from: today, to: today, withPending: isAdminUser ? 1 : 0 });
+    } catch (_) {
+      initRes = null;
+    }
+
+    if (initRes && initRes.prices) {
+      cfg = initRes.prices;
+      applyRepsMeta(initRes.reps || []);
+      if (isAdminUser && initRes.pendingCount !== undefined) updateUsersBadgeUI(initRes.pendingCount);
+      profDayCache[today] = initRes.dayRows;
+      if (initRes.financeSummary) { financeSummaryCache = initRes.financeSummary; renderFinanceFooter(); }
+      if (curDate === today && mode === 'day') {
+        if (initRes.sheetProfit) { shData = initRes.sheetProfit; renderSheetProfit(); renderPendingFiles(); }
+        render((initRes.dayRows || []).map(r => ({ ...r, _d: today })), initRes.dayRows ? 1 : 0);
+      }
+      writeProfSwr({
+        date: today,
+        cfg: initRes.prices,
+        reps: initRes.reps || [],
+        dayRows: initRes.dayRows,
+        sheetProfit: initRes.sheetProfit,
+        financeSummary: initRes.financeSummary
+      });
+      setTimeout(() => { if (!localSyncDone) { localSyncDone = true; syncLocalRepShipments().then(ch => { if (ch) loadSheetProfit(); }); } }, 1200);
+    } else {
+      if (isAdminUser) refreshPendingBadge();
+      await refreshAllView();
+    }
+  } catch (e) {
+    if (!hadCache) toast(e.message, false);
+  }
 })();
 </script>
 <script>
 (function setupMobileNav(){
-  const hdr = document.querySelector('header'), side = document.querySelector('.side');
+  const hdr = document.querySelector('header'), side = document.querySelector('.side'), wrap = document.querySelector('.wrap');
   if (!hdr || !side) return;
   const h1 = hdr.querySelector('h1'), menuBtn = document.createElement('button');
   menuBtn.type = 'button'; menuBtn.className = 'mob-menu-btn'; menuBtn.textContent = '☰';
@@ -1394,8 +1485,23 @@ function onPeriod() {
     closeBtn.onclick = closeNav; sideTitle.appendChild(closeBtn);
   }
   const backdrop = document.createElement('div'); backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
-  function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
-  function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
+  const mm = window.matchMedia('(max-width:760px)');
+  function syncPlacement() {
+    if (mm.matches) { if (side.parentNode !== document.body) document.body.appendChild(side); }
+    else { closeNav(); if (wrap && side.parentNode !== wrap) wrap.insertBefore(side, wrap.firstElementChild); }
+  }
+  syncPlacement();
+  if (mm.addEventListener) mm.addEventListener('change', syncPlacement);
+  else if (mm.addListener) mm.addListener(syncPlacement);
+  function openNav() {
+    if (side.parentNode !== document.body) document.body.appendChild(side);
+    side.classList.add('open'); backdrop.classList.add('show');
+    document.documentElement.classList.add('nav-open'); document.body.classList.add('nav-open');
+  }
+  function closeNav() {
+    side.classList.remove('open'); backdrop.classList.remove('show');
+    document.documentElement.classList.remove('nav-open'); document.body.classList.remove('nav-open');
+  }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
   backdrop.onclick = closeNav;
   side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
