@@ -2,9 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>حسابات المناديب</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="theme.css">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
@@ -251,7 +256,6 @@ function initAuth() {
       out.onclick = () => { sessionStorage.removeItem('ektisah_user'); location.reload(); };
       box.prepend(pill);
       box.appendChild(out);
-      if (isAdminUser) setTimeout(refreshPendingBadge, 50);
       return true;
     } catch (e) { sessionStorage.removeItem('ektisah_user'); }
   }
@@ -751,7 +755,48 @@ listEl.addEventListener('input', e => {
   updSummary(i);
 });
 
-async function loadRecv() { recvList = (await call('getReceivers')) || []; }
+const IDX_SWR_KEY = 'ektisah_idx_swr_v1';
+function readIdxSwr() {
+  try { return JSON.parse(localStorage.getItem(IDX_SWR_KEY) || '{}') || {}; } catch (_) { return {}; }
+}
+function writeIdxSwr(patch) {
+  try {
+    const cur = readIdxSwr();
+    const next = { ...cur, ...patch };
+    if (next.days) {
+      const ks = Object.keys(next.days).sort();
+      if (ks.length > 7) ks.slice(0, ks.length - 7).forEach(k => delete next.days[k]);
+    }
+    localStorage.setItem(IDX_SWR_KEY, JSON.stringify(next));
+  } catch (_) {}
+}
+function applyPricesCfg(p) {
+  if (!p) return;
+  CO = p.keys || [];
+  CN = p.names || {};
+  OUT_CO = p.outKeys || CO.filter(k => p.prices && p.prices.outZone && p.prices.outZone[k] > 0);
+  CO_PRICES = (p && p.prices) || { inZone: {}, outZone: {} };
+  CO_HIST = (p && p.history) || {};
+}
+function applyDayRows(rows) {
+  resetState();
+  if (!Array.isArray(rows)) return false;
+  rows.forEach(r => {
+    if (!state[r.rep]) return;
+    const st = { total: sv(r.total), cash: sv(r.cash), insta: sv(r.insta), instaRecv: r.instaRecv || '', voda: sv(r.voda), vodaRecv: r.vodaRecv || '' };
+    CO.forEach(k => { st['zi_' + k] = sv(r.zin && r.zin[k]); });
+    OUT_CO.forEach(k => { st['zo_' + k] = sv(r.zout && r.zout[k]); });
+    state[r.rep] = st;
+  });
+  return true;
+}
+function renderListSkeleton() {
+  $('list').innerHTML = Array.from({ length: 4 }, () =>
+    `<div class="skel-card"><div class="skel-line lg"></div><div class="skel-line md"></div><div class="skel-line sm"></div></div>`
+  ).join('');
+}
+
+async function loadRecv() { recvList = (await call('getReceivers')) || []; writeIdxSwr({ receivers: recvList }); }
 async function addRecv(name) {
   name = String(name || '').trim();
   if (!name) return toast('اكتب اسم المستلم', false);
@@ -794,40 +839,55 @@ function goDate(date) {
 }
 function shiftDay(n) { goDate(addDays(currentDate || todayISO(), n)); }
 
-async function loadReps() { reps = (await call('getReps')) || []; ensureState(); }
+async function loadReps() { reps = (await call('getReps')) || []; ensureState(); writeIdxSwr({ reps }); }
+
+function schedulePendingExcelSync() {
+  const hasPending = Object.keys(excelMap).some(k => {
+    const m = excelMap[k];
+    return m && !m.synced && Array.isArray(m.shipments) && m.shipments.length;
+  });
+  if (hasPending) setTimeout(syncPendingExcel, 1400);
+}
 
 async function loadDay() {
   const date = currentDate;
   const status = $('dStatus');
-  status.textContent = 'جاري التحميل...';
-  resetState();
+  const swr = readIdxSwr();
+  const cachedRows = swr.days && Object.prototype.hasOwnProperty.call(swr.days, date) ? swr.days[date] : undefined;
+  if (cachedRows !== undefined && reps.length) {
+    applyDayRows(cachedRows);
+    dirty = false;
+    render();
+    status.textContent = 'جاري التحديث...';
+  } else {
+    status.textContent = 'جاري التحميل...';
+    resetState();
+  }
   try {
     const rows = await call('getDay', { date });
     if (date !== currentDate) return;
-    if (rows === null) {
-      status.textContent = 'مفيش بيانات محفوظة لليوم ده، ابدأ الإدخال';
-    } else {
-      status.textContent = 'اليوم ده محفوظ، تقدر تعدل وتحفظ تاني';
-      rows.forEach(r => {
-        if (!state[r.rep]) return;
-        const st = { total: sv(r.total), cash: sv(r.cash), insta: sv(r.insta), instaRecv: r.instaRecv || '', voda: sv(r.voda), vodaRecv: r.vodaRecv || '' };
-        CO.forEach(k => { st['zi_' + k] = sv(r.zin && r.zin[k]); });
-        OUT_CO.forEach(k => { st['zo_' + k] = sv(r.zout && r.zout[k]); });
-        state[r.rep] = st;
-      });
+    const daysMap = { ...(readIdxSwr().days || {}), [date]: rows };
+    writeIdxSwr({ days: daysMap });
+    if (!dirty) {
+      if (rows === null) {
+        resetState();
+        status.textContent = 'مفيش بيانات محفوظة لليوم ده، ابدأ الإدخال';
+      } else {
+        applyDayRows(rows);
+        status.textContent = 'اليوم ده محفوظ، تقدر تعدل وتحفظ تاني';
+      }
+      render();
     }
   } catch (e) {
     if (date !== currentDate) return;
-    status.textContent = '';
+    if (cachedRows === undefined) { status.textContent = ''; render(); }
     toast(e.message, false);
   }
-  dirty = false;
-  render();
-  setTimeout(syncPendingExcel, 400);
+  schedulePendingExcelSync();
 }
 
 async function refreshDays() {
-  try { savedDaysList = (await call('listDays')) || []; renderSavedDays(); }
+  try { savedDaysList = (await call('listDays')) || []; writeIdxSwr({ savedDays: savedDaysList }); renderSavedDays(); }
   catch (e) { toast('تعذر تحميل قايمة الأيام: ' + e.message, false); }
 }
 
@@ -848,7 +908,10 @@ async function persistDay() {
   await call('saveDay', { date: currentDate, data: JSON.stringify(items) });
   dirty = false;
   $('dStatus').textContent = 'اتحفظ اليوم ده بنجاح';
-  await refreshDays();
+  const daysMap = { ...(readIdxSwr().days || {}), [currentDate]: items };
+  if (!savedDaysList.includes(currentDate)) savedDaysList = [currentDate, ...savedDaysList].sort().reverse();
+  writeIdxSwr({ days: daysMap, savedDays: savedDaysList });
+  renderSavedDays();
 }
 
 async function saveDay() {
@@ -2055,21 +2118,78 @@ document.addEventListener('keydown', e => {
 
   if (!initAuth()) return;
 
+  const today = todayISO();
+  currentDate = today;
+  const swr = readIdxSwr();
+  let hadCache = false;
+  if (swr.prices && Array.isArray(swr.reps)) {
+    applyPricesCfg(swr.prices);
+    reps = swr.reps || [];
+    recvList = swr.receivers || [];
+    savedDaysList = swr.savedDays || [];
+    const cachedToday = swr.days && Object.prototype.hasOwnProperty.call(swr.days, today) ? swr.days[today] : null;
+    applyDayRows(cachedToday);
+    renderSavedDays();
+    setDateUI(today);
+    render();
+    $('dStatus').textContent = 'جاري التحديث...';
+    hadCache = true;
+  } else {
+    renderSavedDays();
+    setDateUI(today);
+    $('dStatus').textContent = 'جاري التحميل...';
+    renderListSkeleton();
+  }
+
   try {
-    const p = await call('getPrices');
-    CO = p.keys || [];
-    CN = p.names || {};
-    OUT_CO = p.outKeys || CO.filter(k => p.prices && p.prices.outZone && p.prices.outZone[k] > 0);
-    CO_PRICES = (p && p.prices) || { inZone: {}, outZone: {} };
-    CO_HIST = (p && p.history) || {};
-    await loadReps();
-    await loadRecv();
-  } catch (e) { toast('تعذر تحميل البيانات: ' + e.message, false); }
-  resetState();
-  render();
-  renderSavedDays();
-  refreshDays();
-  goDate(todayISO());
+    let initRes = null;
+    try {
+      initRes = await call('getIndexInit', { date: today, withPending: isAdminUser ? 1 : 0 });
+    } catch (initErr) {
+      const [p, rp, rc, dr, ld] = await Promise.all([
+        call('getPrices'),
+        call('getReps'),
+        call('getReceivers'),
+        call('getDay', { date: today }),
+        call('listDays')
+      ]);
+      initRes = { prices: p, reps: rp, receivers: rc, dayRows: dr, savedDays: ld };
+      if (isAdminUser) refreshPendingBadge();
+    }
+
+    if (initRes) {
+      applyPricesCfg(initRes.prices);
+      reps = initRes.reps || [];
+      recvList = initRes.receivers || [];
+      savedDaysList = initRes.savedDays || [];
+      if (isAdminUser && initRes.pendingCount !== undefined) updateUsersBadgeUI(initRes.pendingCount);
+
+      const daysMap = { ...(readIdxSwr().days || {}), [today]: initRes.dayRows };
+      writeIdxSwr({ prices: initRes.prices, reps, receivers: recvList, savedDays: savedDaysList, days: daysMap });
+      renderSavedDays();
+
+      if (currentDate === today && !dirty) {
+        if (initRes.dayRows === null) {
+          resetState();
+          $('dStatus').textContent = 'مفيش بيانات محفوظة لليوم ده، ابدأ الإدخال';
+        } else {
+          applyDayRows(initRes.dayRows);
+          $('dStatus').textContent = 'اليوم ده محفوظ، تقدر تعدل وتحفظ تاني';
+        }
+        render();
+      } else if (hadCache) {
+        renderSavedDays();
+      }
+    }
+  } catch (e) {
+    if (!hadCache) {
+      resetState();
+      render();
+      $('dStatus').textContent = '';
+    }
+    toast('تعذر تحميل البيانات: ' + e.message, false);
+  }
+  schedulePendingExcelSync();
 })();
 </script>
 
@@ -2077,6 +2197,7 @@ document.addEventListener('keydown', e => {
 (function setupMobileNav(){
   const hdr = document.querySelector('header');
   const side = document.querySelector('.side');
+  const wrap = document.querySelector('.wrap');
   if (!hdr || !side) return;
   const h1 = hdr.querySelector('h1');
   const menuBtn = document.createElement('button');
@@ -2090,8 +2211,27 @@ document.addEventListener('keydown', e => {
   }
   const backdrop = document.createElement('div');
   backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
-  function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
-  function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
+  const mm = window.matchMedia('(max-width:760px)');
+  function syncPlacement() {
+    if (mm.matches) {
+      if (side.parentNode !== document.body) document.body.appendChild(side);
+    } else {
+      closeNav();
+      if (wrap && side.parentNode !== wrap) wrap.insertBefore(side, wrap.firstElementChild);
+    }
+  }
+  syncPlacement();
+  if (mm.addEventListener) mm.addEventListener('change', syncPlacement);
+  else if (mm.addListener) mm.addListener(syncPlacement);
+  function openNav() {
+    if (side.parentNode !== document.body) document.body.appendChild(side);
+    side.classList.add('open'); backdrop.classList.add('show');
+    document.documentElement.classList.add('nav-open'); document.body.classList.add('nav-open');
+  }
+  function closeNav() {
+    side.classList.remove('open'); backdrop.classList.remove('show');
+    document.documentElement.classList.remove('nav-open'); document.body.classList.remove('nav-open');
+  }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
   backdrop.onclick = closeNav;
   side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
