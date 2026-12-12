@@ -2,9 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>الجمعية</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="theme.css">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
@@ -1533,14 +1538,28 @@ function initAuth() {
   paintThemeBtn(theme);
   if (!initAuth()) return;
 
+  const GAM_SWR_KEY = 'ektisah_gamiya_swr_v1';
+  try {
+    const cached = JSON.parse(localStorage.getItem(GAM_SWR_KEY) || 'null');
+    if (cached && Array.isArray(cached.members)) {
+      doc = normDoc(cached);
+      autoFixedOnLoad = false;
+      $('perAmt').value = doc.perAmount;
+      $('gStatus').textContent = 'جاري التحديث...';
+      render();
+    }
+  } catch (_) {}
+
   try {
     autoFixedOnLoad = false;
     const d = await call('getGamiyaDoc');
-    doc = normDoc(d);
-    $('perAmt').value = doc.perAmount;
+    if (!dirty) {
+      doc = normDoc(d);
+      $('perAmt').value = doc.perAmount;
+    }
     const lastDay = getCycleLastDate(doc);
     const today = todayIso();
-    if (doc.members.length && findTurnMemberIdx(doc.members) !== -1 && targetOf(doc) > 0 && lastDay && lastDay < today) {
+    if (!dirty && doc.members.length && findTurnMemberIdx(doc.members) !== -1 && targetOf(doc) > 0 && lastDay && lastDay < today) {
       const res = advanceMainCycle();
       try {
         await call('saveGamiyaDoc', { data: JSON.stringify(doc) });
@@ -1555,7 +1574,7 @@ function initAuth() {
         dirty = true;
         toast('بدأ دور جديد تلقائياً بس فشل الحفظ: ' + saveErr.message, false);
       }
-    } else if (autoFixedOnLoad) {
+    } else if (!dirty && autoFixedOnLoad) {
       try {
         await call('saveGamiyaDoc', { data: JSON.stringify(doc) });
         $('gStatus').textContent = 'تم تصحيح التواريخ تلقائياً وتحديد اليوم الحالي';
@@ -1564,18 +1583,22 @@ function initAuth() {
         dirty = true;
         $('gStatus').textContent = 'تم تصحيح التواريخ — اضغط حفظ لتثبيتها';
       }
-    } else {
+    } else if (!dirty) {
       $('gStatus').textContent = doc.members.length ? 'الجدول محمّل' : 'مفيش مشتركين لسه، ضيف أول واحد';
+    }
+    if (!dirty) {
+      try { localStorage.setItem(GAM_SWR_KEY, JSON.stringify(doc)); } catch (_) {}
+      render();
     }
   } catch (e) {
     toast('تعذر تحميل الجمعية: ' + e.message, false);
+    if (!dirty) render();
   }
-  render();
 })();
 </script>
 <script>
 (function setupMobileNav(){
-  const hdr = document.querySelector('header'), side = document.querySelector('.side');
+  const hdr = document.querySelector('header'), side = document.querySelector('.side'), wrap = document.querySelector('.wrap');
   if (!hdr || !side) return;
   const h1 = hdr.querySelector('h1'), menuBtn = document.createElement('button');
   menuBtn.type = 'button'; menuBtn.className = 'mob-menu-btn'; menuBtn.textContent = '☰';
@@ -1586,8 +1609,23 @@ function initAuth() {
     closeBtn.onclick = closeNav; sideTitle.appendChild(closeBtn);
   }
   const backdrop = document.createElement('div'); backdrop.className = 'side-backdrop'; document.body.appendChild(backdrop);
-  function openNav() { side.classList.add('open'); backdrop.classList.add('show'); document.body.style.overflow = 'hidden'; }
-  function closeNav() { side.classList.remove('open'); backdrop.classList.remove('show'); document.body.style.overflow = ''; }
+  const mm = window.matchMedia('(max-width:760px)');
+  function syncPlacement() {
+    if (mm.matches) { if (side.parentNode !== document.body) document.body.appendChild(side); }
+    else { closeNav(); if (wrap && side.parentNode !== wrap) wrap.insertBefore(side, wrap.firstElementChild); }
+  }
+  syncPlacement();
+  if (mm.addEventListener) mm.addEventListener('change', syncPlacement);
+  else if (mm.addListener) mm.addListener(syncPlacement);
+  function openNav() {
+    if (side.parentNode !== document.body) document.body.appendChild(side);
+    side.classList.add('open'); backdrop.classList.add('show');
+    document.documentElement.classList.add('nav-open'); document.body.classList.add('nav-open');
+  }
+  function closeNav() {
+    side.classList.remove('open'); backdrop.classList.remove('show');
+    document.documentElement.classList.remove('nav-open'); document.body.classList.remove('nav-open');
+  }
   menuBtn.onclick = () => side.classList.contains('open') ? closeNav() : openNav();
   backdrop.onclick = closeNav;
   side.querySelectorAll('.nav-item').forEach(a => a.addEventListener('click', closeNav));
