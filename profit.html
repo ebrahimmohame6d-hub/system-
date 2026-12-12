@@ -39,6 +39,26 @@ main.content .card:nth-child(6){animation-delay:.20s}
 .big{padding:10px 14px;border-radius:12px}
 .big span{font-size:14px}
 .big b{font-size:20px}
+.big-row{display:flex;align-items:stretch;gap:8px;margin-top:12px}
+.big-row>.big{flex:1;min-width:0;margin-top:0}
+.approve-chk{
+  flex-shrink:0;min-width:62px;padding:6px 11px;border-radius:12px;cursor:pointer;
+  border:2px solid rgba(25,42,86,.18);background:var(--surface2);color:var(--navy);
+  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  font-family:inherit;font-weight:900;
+  transition:transform .16s ease,background .22s ease,border-color .22s ease,box-shadow .22s ease,color .22s ease;
+}
+.approve-chk .chk-ico{font-size:18px;line-height:1;font-weight:900}
+.approve-chk .chk-lbl{font-size:11px;line-height:1.15;white-space:nowrap}
+.approve-chk:hover:not(:disabled){border-color:#16a34a;background:rgba(34,197,94,.09);color:#15803d;transform:translateY(-1px)}
+.approve-chk.on{
+  background:linear-gradient(135deg,#22c55e,#16a34a);border-color:#15803d;color:#fff;
+  box-shadow:0 4px 14px rgba(22,163,74,.28);animation:shIn .25s ease;
+}
+.approve-chk.on:hover:not(:disabled){background:linear-gradient(135deg,#16a34a,#15803d);color:#fff}
+.approve-chk.on.stale{background:linear-gradient(135deg,#f59e0b,#d97706);border-color:#b45309;box-shadow:0 4px 14px rgba(217,119,6,.28)}
+.approve-chk:disabled{opacity:.6;cursor:not-allowed;transform:none}
+[data-theme="dark"] .approve-chk:not(.on){border-color:rgba(255,255,255,.16);color:var(--ink)}
 .p-bar-fill{display:block;height:100%;background:var(--navy2);border-radius:99px;animation:barGrow .55s cubic-bezier(.22,1,.36,1) both}
 .num-bump{animation:numPop .3s ease}
 
@@ -63,16 +83,17 @@ main.content .card:nth-child(6){animation-delay:.20s}
   margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);
   animation:shIn .3s cubic-bezier(.22,1,.36,1) both;
 }
-.sh-file-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.sh-file.ok{border-color:rgba(63,122,102,.32);background:rgba(63,122,102,.06)}
+.sh-file.bad{border-color:rgba(180,83,9,.32);background:rgba(180,83,9,.06)}
+.sh-file-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .sh-file-top b{flex:1;min-width:120px;font-size:13.5px;word-break:break-all}
 .sh-file-top .del{width:30px;height:30px;font-size:13px}
-.sh-file-grid{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:8px}
-.sh-file-grid>*{min-width:0}
-.sh-file-grid label{font-size:12px}
-.sh-file-grid select,.sh-file-grid input{width:100%}
-.sh-file-note{margin-top:7px;font-size:12.5px;font-weight:800;color:var(--muted)}
+.sh-file-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:12px;font-weight:800;color:var(--muted)}
+.sh-file-meta .sh-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--card,#fff);border:1px solid var(--line);color:var(--ink)}
+.sh-file-note{margin-top:6px;font-size:12.5px;font-weight:800;color:var(--muted)}
 .sh-file-note.ok{color:#3f7a66}
 .sh-file-note.bad{color:#b45309}
+.sh-drop.busy{opacity:.72;pointer-events:none}
 .sh-files{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .sh-chip{
   display:inline-flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:999px;
@@ -95,7 +116,6 @@ main.content .card:nth-child(6){animation-delay:.20s}
 .sh-missing .tscroll{max-height:280px;overflow:auto;animation:shIn .25s ease both}
 
 @media(max-width:760px){
-  .sh-file-grid{grid-template-columns:1fr}
   .sh-stats{grid-template-columns:1fr 1fr}
 }
 
@@ -168,12 +188,11 @@ main.content .card:nth-child(6){animation-delay:.20s}
       <div id="shUploadWrap">
         <label class="sh-drop" id="shDrop" for="shFileInput">
           <span class="sh-drop-ico">📑</span>
-          <b>اختار شيتات الشركات (Excel / CSV)</b>
-          <small>تقدر تختار أكتر من شيت مرة واحدة — هتتقارن البواليص ببواليص شيتات المناديب، والفرق بين تكلفة الشحن وعمولة المندوب هو ربح الشركة</small>
+          <b>اختار أو اسحب شيتات الشركات (Excel / CSV)</b>
+          <small>تقدر ترفع أكتر من شيت مرة واحدة — هيتم تحديد عمود البوليصة وتكلفة الشحن ومقارنتها ببواليص المناديب تلقائياً فور الرفع</small>
         </label>
         <input type="file" id="shFileInput" accept=".xlsx,.xls,.csv,.tsv,.txt,.htm,.html" multiple hidden>
         <div id="shPending"></div>
-        <button type="button" class="btn full" id="btnShSave" style="display:none;margin-top:10px" onclick="saveSheetFiles()">💾 حفظ ومقارنة البواليص</button>
       </div>
       <div id="shSavedFiles" class="sh-files"></div>
     </div>
@@ -188,7 +207,13 @@ main.content .card:nth-child(6){animation-delay:.20s}
       </div>
       <div id="shCoCards" class="co-cards" style="margin-top:12px"></div>
       <div id="shMissingWrap"></div>
-      <div class="big" style="margin-top:12px"><span>ربح الشركة من الشيتات</span><b id="shProfit">0</b></div>
+      <div class="big-row">
+        <div class="big"><span>ربح الشركة من الشيتات</span><b id="shProfit">0</b></div>
+        <button type="button" class="approve-chk" id="btnApproveSheets" onclick="approveProfitSource('sheets')" title="اعتماد ربح الشركة من الشيتات وإضافته لإجمالي الأرباح" style="display:none">
+          <span class="chk-ico">✓</span>
+          <span class="chk-lbl">اعتماد</span>
+        </button>
+      </div>
     </div>
 
     <div class="card" id="periodSummaryCard">
@@ -198,7 +223,13 @@ main.content .card:nth-child(6){animation-delay:.20s}
         <div class="stat s-voda">العمولة المؤجلة (أسبوعي)<b id="sWeekly">0</b></div>
       </div>
       <div id="weeklyDetail" class="muted" style="font-size:13px;margin:10px 4px 0"></div>
-      <div class="big" style="margin-top:12px"><span>ربح الشركة</span><b id="sProfit">0</b></div>
+      <div class="big-row">
+        <div class="big"><span>ربح الشركة</span><b id="sProfit">0</b></div>
+        <button type="button" class="approve-chk" id="btnApproveDay" onclick="approveProfitSource('day')" title="اعتماد ربح الشركة وإضافته لإجمالي الأرباح" style="display:none">
+          <span class="chk-ico">✓</span>
+          <span class="chk-lbl">اعتماد</span>
+        </button>
+      </div>
     </div>
 
     <div class="card" id="coSummaryCardsWrap">
@@ -244,6 +275,13 @@ document.addEventListener('wheel', () => { if (document.activeElement && documen
 const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 let cfg = null, rateMap = {}, typeMap = {}, mode = 'day', curDate = '', fromDate = '', toDate = '';
 let financeSummaryCache = null;
+let approvalsMap = {};
+let approvalsLoaded = false;
+let lastShProfit = 0;
+let lastShMatched = 0;
+let lastDayProfit = 0;
+let lastRenderedRows = [];
+let approveSaving = false;
 const $ = id => document.getElementById(id);
 
 function call(action, params = {}) {
@@ -322,9 +360,13 @@ function isDetailsRestricted() {
 
 function applyDetailsVisibility() {
   const hide = isDetailsRestricted();
-  ['coSummaryCardsWrap', 'coDetailTableWrap', 'repProfitTableWrap', 'sheetProfitCard'].forEach(id => {
+  ['coSummaryCardsWrap', 'coDetailTableWrap', 'repProfitTableWrap'].forEach(id => {
     const el = $(id);
     if (el) el.style.display = hide ? 'none' : '';
+  });
+  ['sheetsCard', 'sheetProfitCard'].forEach(id => {
+    const el = $(id);
+    if (el) el.style.display = isAdminUser ? '' : 'none';
   });
   return hide;
 }
@@ -369,6 +411,12 @@ function initAuth() {
         const href = (a.getAttribute('href') || '').toLowerCase();
         if (isViewerOnly && !LIMITED_PAGES.includes(href)) a.style.display = 'none';
       });
+      if (!isAdminUser) {
+        ['sheetsCard', 'sheetProfitCard', 'btnApproveSheets', 'btnApproveDay'].forEach(id => {
+          const el = $(id);
+          if (el) el.style.display = 'none';
+        });
+      }
 
       const box = $('hdrActions');
       const pill = document.createElement('div');
@@ -443,10 +491,13 @@ function applyRepsMeta(repsList) {
   });
 }
 
-async function loadMeta() {
+async function loadMeta(forceApprovals = false) {
   const tasks = [];
   if (!cfg) tasks.push(call('getPrices').then(p => { cfg = p; }));
   if (!Object.keys(rateMap).length) tasks.push(call('getReps').then(applyRepsMeta));
+  if (!approvalsLoaded || forceApprovals) {
+    tasks.push(call('getProfitApprovals').then(m => { approvalsMap = m || {}; approvalsLoaded = true; }).catch(() => {}));
+  }
   if (tasks.length) await Promise.all(tasks);
 }
 
@@ -676,79 +727,140 @@ async function parseAnySpreadsheet(file) {
   return parseDelimitedText(txt);
 }
 
-const SH_AWB_EXACT = ['رقم البوليصه', 'البوليصه', 'بوليصه', 'رقم الشحنه', 'كود الشحنه', 'رقم التتبع', 'الباركود', 'باركود', 'awb', 'awb no', 'awb number', 'tracking', 'tracking number', 'tracking no', 'waybill', 'waybill no', 'barcode', 'shipment code', 'shipment no', 'shipment id'];
-const SH_AWB_PART = ['بوليص', 'awb', 'tracking', 'waybill', 'barcode', 'باركود', 'رقم التتبع'];
-const SH_COST_EXACT = ['تكلفه الشحن', 'مصاريف الشحن', 'سعر الشحن', 'قيمه الشحن', 'رسوم الشحن', 'تكلفه التوصيل', 'مصاريف التوصيل', 'رسوم التوصيل', 'سعر التوصيل', 'الشحن', 'shipping', 'shipping cost', 'shipping fees', 'shipping fee', 'delivery fee', 'delivery fees', 'delivery cost', 'fees', 'cost'];
-const SH_COST_BLOCK = ['رقم', 'تاريخ', 'حاله', 'نوع', 'شركه', 'كود', 'بوليص'];
+const SH_AWB_EXACT = ['رقم البوليصه', 'البوليصه', 'بوليصه', 'رقم بوليصه', 'كود البوليصه', 'بوليصه الشحن', 'رقم الشحنه', 'كود الشحنه', 'رقم التتبع', 'رقم الارساليه', 'الباركود', 'باركود', 'awb', 'awb no', 'awb number', 'tracking', 'tracking number', 'tracking no', 'waybill', 'waybill no', 'waybill number', 'barcode', 'shipment code', 'shipment no', 'shipment id', 'airway bill'];
+const SH_AWB_PART = ['بوليص', 'awb', 'tracking', 'waybill', 'barcode', 'باركود', 'رقم التتبع', 'الارساليه'];
+const SH_AWB_WEAK = ['رقم الطلب', 'كود الطلب', 'order id', 'order no', 'order number', 'order code', 'ref', 'reference'];
+const SH_AWB_BLOCK = ['عمول', 'تكلف', 'سعر', 'مبلغ', 'قيمه', 'تحصيل', 'رصيد', 'وزن', 'موبيل', 'موبايل', 'هاتف', 'تليفون', 'phone', 'mobile', 'تاريخ', 'date', 'الراسل', 'المرسل', 'عميل', 'مستلم', 'client', 'customer', 'recipient', 'عنوان', 'منطق', 'مدين', 'area', 'city', 'address', 'ملاحظ', 'note', 'تاكيد', 'حاله', 'status', 'نوع', 'type', 'ادمن', 'admin', 'تقرير', 'صور', 'رسوم', 'مصاريف', 'صافي', 'اجمالي', 'total', 'balance', 'commission', 'cod', 'amount', 'fee', 'cost', 'price', 'تاجر', 'شركه', 'مندوب', 'merchant', 'company', 'courier', 'driver', 'rep'];
 
+const SH_COST_EXACT = ['تكلفه الشحن', 'مصاريف الشحن', 'سعر الشحن', 'قيمه الشحن', 'رسوم الشحن', 'مصروف الشحن', 'اجمالي الشحن', 'تكلفه التوصيل', 'مصاريف التوصيل', 'رسوم التوصيل', 'سعر التوصيل', 'قيمه التوصيل', 'اجمالي التوصيل', 'تكلفه الشحنه', 'مصاريف الشحنه', 'سعر الشحنه', 'الشحن', 'shipping cost', 'shipping fees', 'shipping fee', 'shipping charge', 'shipping price', 'shipping amount', 'shipping', 'delivery fee', 'delivery fees', 'delivery cost', 'delivery charge', 'freight'];
+const SH_COST_GEN = ['التكلفه', 'تكلفه', 'fees', 'fee', 'cost'];
+const SH_COST_BLOCK = ['رقم', 'تاريخ', 'حاله', 'نوع', 'شركه', 'كود', 'بوليص', 'عمول', 'تحصيل', 'cod', 'رصيد', 'balance', 'مرسل', 'عميل', 'مستلم', 'منطق', 'مدين', 'عنوان', 'موبيل', 'موبايل', 'هاتف', 'phone', 'mobile', 'ملاحظ', 'note', 'تاكيد', 'ادمن', 'admin', 'صور', 'تقرير', 'commission', 'weight', 'وزن', 'فاتور', 'منتج', 'بضاع'];
+
+function normHdrKey(s) {
+  return normArText(s)
+    .replace(/[_:\-#()[\]{}.\\/,]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+function isLikelyAwb(v) {
+  if (!v || v.length < 4 || v.length > 40) return false;
+  if (/[\u0600-\u06FF]/.test(v) || /[:/]/.test(v) || /^-/.test(v) || /\./.test(v)) return false;
+  if (/^\d{4}-\d{2}-\d{2}/.test(v)) return false;
+  if (!/\d/.test(v)) return false;
+  if (/^\d+$/.test(v)) return v.length >= 5;
+  return /[A-Z]/.test(v);
+}
+function isAwbHeaderBlocked(n) {
+  return Boolean(n && SH_AWB_BLOCK.some(w => n.includes(w)));
+}
 function scoreAwbHeader(n) {
-  if (!n || n.length > 40) return 0;
-  if (SH_AWB_EXACT.includes(n)) return 4;
-  return SH_AWB_PART.some(w => n.includes(w)) ? 2 : 0;
+  const k = normHdrKey(n);
+  if (!k || k.length > 45 || isAwbHeaderBlocked(k)) return 0;
+  if (SH_AWB_EXACT.includes(k)) return 6;
+  if (SH_AWB_PART.some(w => k.includes(w))) return 4;
+  if (SH_AWB_WEAK.includes(k)) return 1;
+  return 0;
 }
 function scoreCostHeader(n) {
-  if (!n || n.length > 40) return 0;
-  if (SH_COST_EXACT.includes(n)) return 4;
-  if (SH_COST_BLOCK.some(w => n.includes(w))) return 0;
-  return (n.includes('شحن') || n.includes('توصيل') || n.includes('shipping') || n.includes('fee')) ? 2 : 0;
+  const k = normHdrKey(n);
+  if (!k || k.length > 45) return 0;
+  if (SH_COST_EXACT.includes(k)) return 6;
+  if (SH_COST_BLOCK.some(w => k.includes(w))) return 0;
+  if (SH_COST_EXACT.some(w => w.length >= 5 && k.includes(w))) return 5;
+  if (SH_COST_GEN.includes(k)) return 3;
+  return (k.includes('شحن') || k.includes('توصيل') || k.includes('shipping') || k.includes('delivery') || k.includes('freight') || k.includes('fee')) ? 2 : 0;
 }
 
 function knownAwbSet() {
   const set = new Set();
-  (shData.rows || []).forEach(r => { if (r.a) set.add(normAwb(r.a)); });
+  (shData.rows || []).forEach(r => {
+    const a = normAwb(r.a);
+    if (isLikelyAwb(a)) set.add(a);
+  });
   return set;
 }
 
 function analyzeCompanySheet(rows) {
   if (!Array.isArray(rows) || !rows.length) throw new Error('الشيت فاضي');
-  let hdrIdx = -1, awbCol = -1, costCol = -1, best = 0;
-  const limit = Math.min(rows.length, 20);
-  for (let r = 0; r < limit; r++) {
-    let a = -1, aS = 0, c = -1, cS = 0;
-    (rows[r] || []).forEach((cell, ci) => {
-      const n = normArText(cell);
-      const sa = scoreAwbHeader(n);
-      if (sa > aS) { aS = sa; a = ci; }
-      const sc = scoreCostHeader(n);
-      if (sc > cS && ci !== a) { cS = sc; c = ci; }
-    });
-    const total = aS + cS;
-    if (total > best) { best = total; hdrIdx = r; awbCol = a; costCol = c; }
+  let hdrIdx = -1, awbCol = -1, costCol = -1, best = 0, bestAwbS = 0;
+  const limit = Math.min(rows.length, 25);
+  const width = rows.reduce((m, r) => Math.max(m, (r || []).length), 0);
+
+  function colNumCount(startR, ci) {
+    let n = 0;
+    const end = Math.min(rows.length, startR + 30);
+    for (let r = startR; r < end; r++) if (hasNum((rows[r] || [])[ci])) n++;
+    return n;
   }
 
-  const width = rows.reduce((m, r) => Math.max(m, (r || []).length), 0);
-  const known = knownAwbSet();
+  for (let r = 0; r < limit; r++) {
+    let a = -1, aS = 0, c = -1, cS = 0, cNum = -1;
+    (rows[r] || []).forEach((cell, ci) => {
+      const sa = scoreAwbHeader(cell);
+      if (sa > aS) { aS = sa; a = ci; }
+    });
+    (rows[r] || []).forEach((cell, ci) => {
+      if (ci === a) return;
+      const sc = scoreCostHeader(cell);
+      if (!sc) return;
+      const cn = colNumCount(r + 1, ci);
+      if (sc > cS || (sc === cS && cn > cNum)) { cS = sc; c = ci; cNum = cn; }
+    });
+    const bonus = (aS > 0 && cS > 0) ? 2 : 0;
+    const total = aS + cS + bonus;
+    if (total > best) { best = total; hdrIdx = r; awbCol = a; costCol = c; bestAwbS = aS; }
+  }
+
+  const hdrRow = hdrIdx >= 0 ? (rows[hdrIdx] || []) : [];
   const dataStart = hdrIdx + 1;
-  if (known.size) {
+
+  function countValidAwbs(ci) {
+    let n = 0;
+    const end = Math.min(rows.length, dataStart + 80);
+    for (let r = dataStart; r < end; r++) if (isLikelyAwb(normAwb((rows[r] || [])[ci]))) n++;
+    return n;
+  }
+
+  const known = knownAwbSet();
+  if (known.size && (awbCol === -1 || bestAwbS < 4 || countValidAwbs(awbCol) === 0)) {
     let bestCol = -1, bestHits = 0;
     for (let ci = 0; ci < width; ci++) {
+      if (ci === costCol || isAwbHeaderBlocked(normHdrKey(hdrRow[ci]))) continue;
       let hits = 0;
       for (let r = dataStart; r < rows.length; r++) {
-        if (known.has(normAwb((rows[r] || [])[ci]))) hits++;
+        const v = normAwb((rows[r] || [])[ci]);
+        if (isLikelyAwb(v) && known.has(v)) hits++;
       }
       if (hits > bestHits) { bestHits = hits; bestCol = ci; }
     }
     if (bestCol !== -1 && bestCol !== awbCol) {
       let curHits = 0;
-      if (awbCol !== -1) for (let r = dataStart; r < rows.length; r++) if (known.has(normAwb((rows[r] || [])[awbCol]))) curHits++;
+      if (awbCol !== -1) {
+        for (let r = dataStart; r < rows.length; r++) {
+          const v = normAwb((rows[r] || [])[awbCol]);
+          if (isLikelyAwb(v) && known.has(v)) curHits++;
+        }
+      }
       if (bestHits > curHits) awbCol = bestCol;
     }
   }
   if (awbCol === -1) {
     let bestCol = -1, bestN = 0;
     for (let ci = 0; ci < width; ci++) {
+      if (ci === costCol || isAwbHeaderBlocked(normHdrKey(hdrRow[ci]))) continue;
       let n = 0;
-      for (let r = dataStart; r < Math.min(rows.length, dataStart + 60); r++) {
+      for (let r = dataStart; r < Math.min(rows.length, dataStart + 80); r++) {
         const v = normAwb((rows[r] || [])[ci]);
-        if (v.length >= 6 && /[A-Z]/.test(v) && /\d/.test(v)) n++;
+        if (!isLikelyAwb(v)) continue;
+        if (/[A-Z]/.test(v) && /\d/.test(v)) n += 3;
+        else if (/^\d{6,}$/.test(v) && !/^01\d{9}$/.test(v)) n += 1;
       }
       if (n > bestN) { bestN = n; bestCol = ci; }
     }
-    awbCol = bestCol;
+    if (bestN >= (rows.length - dataStart <= 2 ? 1 : 3)) awbCol = bestCol;
   }
   if (costCol === awbCol) costCol = -1;
 
-  const hdrRow = hdrIdx >= 0 ? (rows[hdrIdx] || []) : [];
   const headers = Array.from({ length: width }, (_, i) => {
     const h = String(hdrRow[i] == null ? '' : hdrRow[i]).trim();
     return colLetter(i) + (h ? ' — ' + h : '');
@@ -764,7 +876,7 @@ function buildCostItems(f) {
   for (let r = f.hdrIdx + 1; r < f.rows.length; r++) {
     const row = f.rows[r] || [];
     const a = normAwb(row[f.awbCol]);
-    if (!a || a.length < 3 || a === hdrAwb) continue;
+    if (!a || a === hdrAwb || !isLikelyAwb(a)) continue;
     if (/^(الاجمالي|اجمالي|TOTAL|المجموع)$/i.test(normArText(row[f.awbCol]))) continue;
     const cell = row[f.costCol];
     if (!hasNum(cell)) continue;
@@ -842,6 +954,7 @@ async function syncLocalRepShipments() {
 
 let localSyncDone = false;
 async function loadSheetProfit() {
+  if (!isAdminUser) return;
   const seq = ++shLoadSeq;
   const { from, to } = shRange();
   try {
@@ -864,17 +977,15 @@ function renderSavedFiles() {
   $('shSavedFiles').innerHTML = files.map((f, i) => `
     <span class="sh-chip" style="animation-delay:${Math.min(i, 10) * 30}ms" title="${esc(f.label)}">
       📄 ${esc(f.label)} <span class="pill">${fmt(f.count)} بوليصة</span>
-      ${isViewerOnly ? '' : `<button type="button" class="x" data-sh-del="${esc(f.label)}" title="حذف الشيت">✕</button>`}
+      ${!isAdminUser ? '' : `<button type="button" class="x" data-sh-del="${esc(f.label)}" title="حذف الشيت">✕</button>`}
     </span>`).join('');
 }
 
-function renderSheetProfit() {
-  renderSavedFiles();
-  const rows = shData.rows || [];
+function calcSheetsSummary(rows) {
   const groups = {};
   const missing = [];
   let matched = 0, cost = 0, comm = 0;
-  rows.forEach(r => {
+  (rows || []).forEach(r => {
     const co = coOfShipment(r);
     const g = groups[co.key] || (groups[co.key] = { key: co.key, name: co.name, n: 0, miss: 0, cost: 0, comm: 0 });
     if (r.cost === null || r.cost === undefined) { g.miss++; missing.push({ ...r, coName: co.name }); return; }
@@ -882,13 +993,26 @@ function renderSheetProfit() {
     g.n++; g.cost += Number(r.cost) || 0; g.comm += rate;
     matched++; cost += Number(r.cost) || 0; comm += rate;
   });
-  const profit = cost - comm;
+  return { groups, missing, matched, cost, comm, profit: cost - comm };
+}
+
+function renderSheetProfit() {
+  if (!isAdminUser) {
+    $('sheetProfitCard').style.display = 'none';
+    return;
+  }
+  renderSavedFiles();
+  const rows = shData.rows || [];
+  const { groups, missing, matched, cost, comm, profit } = calcSheetsSummary(rows);
+  lastShProfit = profit;
+  lastShMatched = matched;
 
   bumpNum($('shMatched'), fmt(matched) + (rows.length ? ' / ' + fmt(rows.length) : ''));
   bumpNum($('shCost'), fmt(cost));
   bumpNum($('shComm'), fmt(comm));
   bumpNum($('shMissing'), fmt(missing.length));
   bumpNum($('shProfit'), fmt(profit));
+  updateApprovalButtons();
 
   const list = Object.values(groups).sort((a, b) => (b.cost - b.comm) - (a.cost - a.comm) || b.miss - a.miss);
   if (shData.error) {
@@ -928,95 +1052,124 @@ function renderPendingFiles() {
   if (!wrap) return;
   const known = knownAwbSet();
   wrap.innerHTML = shPending.map((f, i) => {
-    const opts = (sel) => `<option value="-1"${sel < 0 ? ' selected' : ''}>-- اختار العمود --</option>` +
-      f.headers.map((h, ci) => `<option value="${ci}"${ci === sel ? ' selected' : ''}>${esc(h)}</option>`).join('');
-    const items = buildCostItems(f);
-    const hits = items.filter(it => known.has(it[0])).length;
-    let note = '', noteCls = '';
-    if (f.awbCol < 0 || f.costCol < 0) { note = '⚠️ اختار عمود رقم البوليصة وعمود تكلفة الشحن'; noteCls = 'bad'; }
-    else if (!items.length) { note = '⚠️ مفيش صفوف فيها بوليصة وتكلفة شحن'; noteCls = 'bad'; }
-    else {
-      note = `✓ ${fmt(items.length)} بوليصة بتكلفة شحن — منهم ${fmt(hits)} موجودين في شيتات المناديب في الفترة المعروضة`;
+    const cls = f.status === 'error' ? ' bad' : f.status === 'done' ? ' ok' : '';
+    const countBadge = f.count ? `<span class="pill">${fmt(f.count)} بوليصة</span>` : '';
+    const meta = (f.awbHdr || f.costHdr)
+      ? `<div class="sh-file-meta">
+          ${f.awbHdr ? `<span class="sh-tag">البواليص: ${esc(f.awbHdr)}</span>` : ''}
+          ${f.costHdr ? `<span class="sh-tag">تكلفة الشحن: ${esc(f.costHdr)}</span>` : ''}
+        </div>`
+      : '';
+    let note = f.note || '', noteCls = '';
+    if (f.status === 'error') {
+      noteCls = 'bad';
+      note = '⚠️ ' + (f.error || 'تعذر قراءة الشيت');
+    } else if (f.status === 'done') {
+      const hits = (f.awbs || []).filter(a => known.has(a)).length;
       noteCls = hits ? 'ok' : '';
+      note = `✓ اترفع واتقارن تلقائياً — طابقت ${fmt(hits)} من ${fmt(f.count)} بوليصة مع شيتات المناديب في الفترة المعروضة`;
+    } else {
+      note = f.progress || '⏳ جاري تحديد الأعمدة ورفع البواليص تلقائياً...';
     }
-    return `<div class="sh-file" style="animation-delay:${i * 40}ms">
+    return `<div class="sh-file${cls}" style="animation-delay:${i * 40}ms">
       <div class="sh-file-top">
         <b>📄 ${esc(f.name)}</b>
-        <span class="pill">${fmt(Math.max(0, f.rows.length - f.hdrIdx - 1))} صف</span>
-        <button type="button" class="del" data-sh-rm="${f.id}" title="شيل الشيت">✕</button>
+        ${countBadge}
+        ${f.status !== 'uploading' ? `<button type="button" class="del" data-sh-rm="${f.id}" title="إخفاء">✕</button>` : ''}
       </div>
-      <div class="sh-file-grid">
-        <div><label>اسم الشيت / الشركة</label><input type="text" data-sh-label="${f.id}" value="${esc(f.label)}"></div>
-        <div><label>عمود رقم البوليصة</label><select data-sh-awb="${f.id}">${opts(f.awbCol)}</select></div>
-        <div><label>عمود تكلفة الشحن</label><select data-sh-cost="${f.id}">${opts(f.costCol)}</select></div>
-      </div>
-      <div class="sh-file-note ${noteCls}">${note}</div>
+      ${meta}
+      <div class="sh-file-note ${noteCls}">${esc(note)}</div>
     </div>`;
   }).join('');
-  $('btnShSave').style.display = shPending.length ? '' : 'none';
 }
 
 async function addSheetFiles(fileList) {
+  if (!isAdminUser) return;
   const files = [...(fileList || [])];
   if (!files.length) return;
+  if (shSaving) return toast('استنى رفع الشيتات الحالية يخلص الأول...', false);
+
+  shPending = shPending.filter(f => f.status === 'uploading');
+  const jobs = [];
   for (const file of files) {
+    const id = 'f' + (++shFileSeq);
+    const label = file.name.replace(/\.[^.]+$/, '').trim() || file.name;
     try {
       const rows = await parseAnySpreadsheet(file);
       const info = analyzeCompanySheet(rows);
-      shPending.push({
-        id: 'f' + (++shFileSeq),
-        name: file.name,
-        label: file.name.replace(/\.[^.]+$/, '').trim() || file.name,
-        rows,
-        ...info
-      });
+      if (info.awbCol < 0 || info.costCol < 0) {
+        const msg = info.awbCol < 0 && info.costCol < 0
+          ? 'تعذر تحديد عمود رقم البوليصة وعمود تكلفة الشحن تلقائياً'
+          : info.awbCol < 0
+            ? 'تعذر تحديد عمود رقم البوليصة تلقائياً'
+            : 'تعذر تحديد عمود تكلفة الشحن تلقائياً';
+        shPending.push({ id, name: file.name, status: 'error', error: msg });
+        continue;
+      }
+      const items = buildCostItems({ ...info, rows });
+      if (!items.length) {
+        shPending.push({
+          id, name: file.name, status: 'error',
+          awbHdr: info.headers[info.awbCol], costHdr: info.headers[info.costCol],
+          error: 'الشيت مفهوش بواليص صالحة بتكلفة شحن'
+        });
+        continue;
+      }
+      const entry = {
+        id, name: file.name, label, status: 'uploading',
+        awbHdr: info.headers[info.awbCol] || colLetter(info.awbCol),
+        costHdr: info.headers[info.costCol] || colLetter(info.costCol),
+        count: items.length,
+        awbs: items.map(it => it[0]),
+        progress: '⏳ جاري رفع ' + fmt(items.length) + ' بوليصة ومقارنتها...'
+      };
+      shPending.push(entry);
+      jobs.push({ entry, label, items });
     } catch (e) {
-      toast(`${file.name}: ${e && e.message ? e.message : 'تعذر قراءة الشيت'}`, false);
+      shPending.push({ id, name: file.name, status: 'error', error: e && e.message ? e.message : 'تعذر قراءة الشيت' });
     }
   }
   renderPendingFiles();
-}
+  if (!jobs.length) return;
 
-async function saveSheetFiles() {
-  if (shSaving || isViewerOnly || !shPending.length) return;
-  const jobs = [];
-  for (const f of shPending) {
-    if (f.awbCol < 0 || f.costCol < 0) return toast(`اختار أعمدة البوليصة وتكلفة الشحن في "${f.name}"`, false);
-    const label = String(f.label || '').trim();
-    if (!label) return toast(`اكتب اسم للشيت "${f.name}"`, false);
-    const items = buildCostItems(f);
-    if (!items.length) return toast(`الشيت "${f.name}" مفهوش بواليص بتكلفة شحن`, false);
-    jobs.push({ label, items });
-  }
-  const total = jobs.reduce((a, j) => a + Math.ceil(j.items.length / SH_CHUNK), 0);
-  const btn = $('btnShSave');
+  const drop = $('shDrop');
   shSaving = true;
-  btn.disabled = true;
-  let done = 0, saved = 0;
+  if (drop) drop.classList.add('busy');
+  let saved = 0, uploadedFiles = 0;
   try {
     for (const j of jobs) {
-      for (let p = 0; p < j.items.length; p += SH_CHUNK) {
-        btn.textContent = `جاري الرفع... ${done}/${total}`;
-        await call('saveCompanyCosts', { label: j.label, rows: JSON.stringify(j.items.slice(p, p + SH_CHUNK)) });
-        done++;
-        saved += Math.min(SH_CHUNK, j.items.length - p);
+      const chunks = Math.max(1, Math.ceil(j.items.length / SH_CHUNK));
+      let chunkIdx = 0;
+      try {
+        for (let p = 0; p < j.items.length; p += SH_CHUNK) {
+          chunkIdx++;
+          j.entry.progress = `⏳ جاري الرفع والمقارنة... (${chunkIdx}/${chunks})`;
+          renderPendingFiles();
+          await call('saveCompanyCosts', { label: j.label, rows: JSON.stringify(j.items.slice(p, p + SH_CHUNK)) });
+          saved += Math.min(SH_CHUNK, j.items.length - p);
+        }
+        j.entry.status = 'done';
+        j.entry.progress = '';
+        uploadedFiles++;
+      } catch (e) {
+        j.entry.status = 'error';
+        j.entry.error = 'فشل الرفع: ' + (e && e.message ? e.message : 'خطأ غير معروف');
       }
+      renderPendingFiles();
     }
-    shPending = [];
-    toast(`تم حفظ ${fmt(saved)} بوليصة من ${jobs.length} شيت ومقارنتها ببواليص المناديب`, true);
-    await loadSheetProfit();
-  } catch (e) {
-    toast('حصل خطأ أثناء الرفع: ' + e.message, false);
+    if (uploadedFiles) {
+      toast(`تم تحديد الأعمدة ورفع ${fmt(saved)} بوليصة من ${uploadedFiles} شيت تلقائياً`, true);
+      await loadSheetProfit();
+    }
   } finally {
     shSaving = false;
-    btn.disabled = false;
-    btn.textContent = '💾 حفظ ومقارنة البواليص';
+    if (drop) drop.classList.remove('busy');
     renderPendingFiles();
   }
 }
 
 async function deleteSavedSheet(label) {
-  if (isViewerOnly) return;
+  if (!isAdminUser) return;
   if (!confirm(`متأكد إنك عايز تحذف الشيت "${label}"؟\nتكاليف الشحن بتاعته هتتشال من المقارنة.`)) return;
   try {
     await call('deleteCompanyCosts', { label });
@@ -1028,8 +1181,9 @@ async function deleteSavedSheet(label) {
 }
 
 function setupSheetsUI() {
-  if (isViewerOnly) {
+  if (!isAdminUser) {
     $('sheetsCard').style.display = 'none';
+    $('sheetProfitCard').style.display = 'none';
     return;
   }
   const inp = $('shFileInput');
@@ -1044,22 +1198,6 @@ function setupSheetsUI() {
     if (!rm) return;
     shPending = shPending.filter(f => f.id !== rm.dataset.shRm);
     renderPendingFiles();
-  });
-  $('shPending').addEventListener('change', e => {
-    const t = e.target;
-    const id = t.dataset.shAwb || t.dataset.shCost;
-    if (!id) return;
-    const f = shPending.find(x => x.id === id);
-    if (!f) return;
-    if (t.dataset.shAwb) f.awbCol = Number(t.value);
-    else f.costCol = Number(t.value);
-    renderPendingFiles();
-  });
-  $('shPending').addEventListener('input', e => {
-    const id = e.target.dataset.shLabel;
-    if (!id) return;
-    const f = shPending.find(x => x.id === id);
-    if (f) f.label = e.target.value;
   });
   $('shSavedFiles').addEventListener('click', e => {
     const b = e.target.closest('[data-sh-del]');
@@ -1166,16 +1304,163 @@ function compute(rows, fallbackDate = curDate) {
   return { co, reps, income, commWeekly, weeklyBy, profit };
 }
 
+function collectActiveDatesInPeriod() {
+  const set = new Set();
+  (lastRenderedRows || []).forEach(r => {
+    const d = String((r && r._d) || '').slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) set.add(d);
+  });
+  (shData.rows || []).forEach(r => {
+    const d = String((r && r.d) || '').slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) set.add(d);
+  });
+  return [...set].filter(d => !fromDate || !toDate || (d >= fromDate && d <= toDate)).sort();
+}
+
+function updateApprovalButtons() {
+  const btnSh = $('btnApproveSheets');
+  const btnDay = $('btnApproveDay');
+  if (!btnSh || !btnDay) return;
+  if (!isAdminUser || mode === 'all') {
+    btnSh.style.display = 'none';
+    btnDay.style.display = 'none';
+    return;
+  }
+  btnSh.style.display = '';
+  btnDay.style.display = '';
+
+  const applyBtnState = (btn, isOn, approvedVal, liveVal) => {
+    const isStale = isOn && approvedVal !== null && Math.abs(approvedVal - Math.round(liveVal * 100) / 100) > 0.01;
+    btn.classList.toggle('on', isOn);
+    btn.classList.toggle('stale', isStale);
+    const lbl = btn.querySelector('.chk-lbl');
+    if (lbl) lbl.textContent = isStale ? 'تحديث' : isOn ? 'معتمد' : 'اعتماد';
+  };
+
+  if (mode === 'day') {
+    const ap = approvalsMap[curDate];
+    applyBtnState(btnSh, Boolean(ap && ap.source === 'sheets'), ap ? Number(ap.profit) || 0 : null, lastShProfit);
+    applyBtnState(btnDay, Boolean(ap && ap.source === 'day'), ap ? Number(ap.profit) || 0 : null, lastDayProfit);
+  } else {
+    const dates = collectActiveDatesInPeriod();
+    const allSh = dates.length > 0 && dates.every(d => approvalsMap[d] && approvalsMap[d].source === 'sheets');
+    const allDay = dates.length > 0 && dates.every(d => approvalsMap[d] && approvalsMap[d].source === 'day');
+    applyBtnState(btnSh, allSh, null, lastShProfit);
+    applyBtnState(btnDay, allDay, null, lastDayProfit);
+  }
+}
+
+async function approveProfitSource(source) {
+  if (!isAdminUser || approveSaving) return;
+  if (!cfg) await loadMeta();
+  if (mode === 'all') return toast('اختار يوم واحد أو فترة الأول عشان تعتمد ربحها', false);
+
+  let payload = null;
+  let confirmVal = 0;
+
+  if (mode === 'day') {
+    const val = Math.round((source === 'sheets' ? lastShProfit : lastDayProfit) * 100) / 100;
+    if (source === 'sheets' && lastShMatched === 0) {
+      if (!confirm(`لسه مفيش بواليص متطابقة في الشيتات ليوم ${dmy(curDate)} — متأكد إنك عايز تعتمد ${fmt(val)} كربح اليوم؟`)) return;
+    }
+    confirmVal = val;
+    payload = { date: curDate, source, profit: val };
+  } else {
+    const dates = collectActiveDatesInPeriod();
+    if (!dates.length) return toast('مفيش بيانات في الفترة دي للاعتماد', false);
+    if (source === 'sheets' && lastShMatched === 0) {
+      if (!confirm(`لسه مفيش بواليص متطابقة في الشيتات في الفترة دي — متأكد إنك عايز تعتمد ${fmt(lastShProfit)}؟`)) return;
+    }
+    const dayMap = {};
+    (lastRenderedRows || []).forEach(r => {
+      const d = String((r && r._d) || '').slice(0, 10);
+      if (d) (dayMap[d] || (dayMap[d] = [])).push(r);
+    });
+    const shMap = {};
+    (shData.rows || []).forEach(r => {
+      const d = String((r && r.d) || '').slice(0, 10);
+      if (d) (shMap[d] || (shMap[d] = [])).push(r);
+    });
+    const batch = dates.map(d => {
+      const p = source === 'sheets'
+        ? calcSheetsSummary(shMap[d] || []).profit
+        : compute(dayMap[d] || [], d).profit;
+      return { date: d, source, profit: Math.round(p * 100) / 100 };
+    });
+    confirmVal = Math.round((source === 'sheets' ? lastShProfit : lastDayProfit) * 100) / 100;
+    payload = { items: JSON.stringify(batch) };
+  }
+
+  const btnSh = $('btnApproveSheets');
+  const btnDay = $('btnApproveDay');
+  approveSaving = true;
+  if (btnSh) btnSh.disabled = true;
+  if (btnDay) btnDay.disabled = true;
+  try {
+    const res = await call('saveProfitApproval', payload);
+    if (res && res.approvals) {
+      approvalsMap = res.approvals;
+      approvalsLoaded = true;
+    }
+    if (res && res.financeSummary) {
+      financeSummaryCache = res.financeSummary;
+      renderFinanceFooter();
+    } else {
+      await loadFinanceFooter();
+    }
+    if (curDate === todayISO() && mode === 'day') {
+      writeProfSwr({ approvals: approvalsMap, financeSummary: financeSummaryCache });
+    }
+    updateApprovalButtons();
+    const label = source === 'sheets' ? 'ربح الشركة من الشيتات' : 'ربح الشركة';
+    toast(`✓ تم اعتماد ${label} (${fmt(confirmVal)}) وإضافته لإجمالي الأرباح`, true);
+  } catch (e) {
+    toast('تعذر حفظ الاعتماد: ' + (e && e.message ? e.message : e), false);
+  } finally {
+    approveSaving = false;
+    if (btnSh) btnSh.disabled = false;
+    if (btnDay) btnDay.disabled = false;
+  }
+}
+
+function calcApprovedDisplayProfit(rows, res) {
+  if (mode === 'day') {
+    const ap = approvalsMap[curDate];
+    return (ap && ap.source === 'sheets') ? (Number(ap.profit) || 0) : res.profit;
+  }
+  const byDate = {};
+  (rows || []).forEach(r => {
+    const d = String((r && r._d) || '').slice(0, 10);
+    if (d) (byDate[d] || (byDate[d] = [])).push(r);
+  });
+  const dates = new Set(Object.keys(byDate));
+  Object.keys(approvalsMap || {}).forEach(d => {
+    const ap = approvalsMap[d];
+    if (!ap || ap.source !== 'sheets') return;
+    if (mode === 'all' || (d >= fromDate && d <= toDate)) dates.add(d);
+  });
+  let sum = 0;
+  dates.forEach(d => {
+    const ap = approvalsMap[d];
+    if (ap && ap.source === 'sheets') sum += Number(ap.profit) || 0;
+    else sum += compute(byDate[d] || [], d).profit;
+  });
+  return sum;
+}
+
 function render(rows, days) {
   const res = compute(rows);
-  const totalProfit = res.profit;
-  const totalIncome = res.income;
+  lastRenderedRows = rows || [];
+  lastDayProfit = res.profit;
+  const totalProfit = isAdminUser ? res.profit : calcApprovedDisplayProfit(rows, res);
+  const totalIncome = isAdminUser ? res.income : (totalProfit + res.commWeekly);
   const CO = cfg.keys;
   const hideDetails = applyDetailsVisibility();
 
   bumpNum($('sIncome'), fmt(totalIncome));
   bumpNum($('sWeekly'), fmt(res.commWeekly));
   bumpNum($('sProfit'), fmt(totalProfit));
+  updateApprovalButtons();
 
   const wNames = Object.keys(res.weeklyBy);
   $('weeklyDetail').textContent = wNames.length
@@ -1275,10 +1560,22 @@ async function loadFinanceFooterFallback() {
   const dayPairs = await Promise.all(
     uniqueDays.map(d => call('getDay', { date: d }).then(rows => ({ d, rows: rows || [] })).catch(() => ({ d, rows: [] })))
   );
+  const seenDayProf = {};
   dayPairs.forEach(({ d, rows }) => {
+    seenDayProf[d] = true;
     const ym = d.slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(ym)) return;
-    ensureM(ym).profit += compute(rows, d).profit;
+    const ap = approvalsMap[d];
+    const pVal = (ap && ap.source === 'sheets') ? (Number(ap.profit) || 0) : compute(rows, d).profit;
+    ensureM(ym).profit += pVal;
+  });
+  Object.keys(approvalsMap || {}).forEach(d => {
+    if (seenDayProf[d]) return;
+    const ap = approvalsMap[d];
+    if (!ap || ap.source !== 'sheets') return;
+    const ym = d.slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(ym)) return;
+    ensureM(ym).profit += Number(ap.profit) || 0;
   });
 
   const mResults = await Promise.all(
@@ -1358,8 +1655,8 @@ function setProfitLoadingPlaceholders() {
 async function refresh(skipDayCache = false) {
   setProfitLoadingPlaceholders();
   try {
-    await loadMeta();
-    loadSheetProfit();
+    await loadMeta(skipDayCache);
+    if (isAdminUser) loadSheetProfit();
     if (skipDayCache && mode === 'day') delete profDayCache[curDate];
     const { rows, days } = await collectRows();
     render(rows, days);
@@ -1423,9 +1720,10 @@ function onPeriod() {
   if (swr.cfg && swr.reps) {
     cfg = swr.cfg;
     applyRepsMeta(swr.reps);
+    if (swr.approvals) approvalsMap = swr.approvals;
     if (swr.date === today) {
       profDayCache[today] = swr.dayRows;
-      if (swr.sheetProfit) { shData = swr.sheetProfit; renderSheetProfit(); }
+      if (isAdminUser && swr.sheetProfit) { shData = swr.sheetProfit; renderSheetProfit(); }
       render((swr.dayRows || []).map(r => ({ ...r, _d: today })), swr.dayRows ? 1 : 0);
     } else {
       setProfitLoadingPlaceholders();
@@ -1439,7 +1737,7 @@ function onPeriod() {
   try {
     let initRes = null;
     try {
-      initRes = await call('getProfitInit', { date: today, from: today, to: today, withPending: isAdminUser ? 1 : 0 });
+      initRes = await call('getProfitInit', { date: today, from: today, to: today, withPending: isAdminUser ? 1 : 0, withSheets: isAdminUser ? 1 : 0 });
     } catch (_) {
       initRes = null;
     }
@@ -1447,11 +1745,12 @@ function onPeriod() {
     if (initRes && initRes.prices) {
       cfg = initRes.prices;
       applyRepsMeta(initRes.reps || []);
+      if (initRes.approvals) { approvalsMap = initRes.approvals; approvalsLoaded = true; }
       if (isAdminUser && initRes.pendingCount !== undefined) updateUsersBadgeUI(initRes.pendingCount);
       profDayCache[today] = initRes.dayRows;
       if (initRes.financeSummary) { financeSummaryCache = initRes.financeSummary; renderFinanceFooter(); }
       if (curDate === today && mode === 'day') {
-        if (initRes.sheetProfit) { shData = initRes.sheetProfit; renderSheetProfit(); renderPendingFiles(); }
+        if (isAdminUser && initRes.sheetProfit) { shData = initRes.sheetProfit; renderSheetProfit(); renderPendingFiles(); }
         render((initRes.dayRows || []).map(r => ({ ...r, _d: today })), initRes.dayRows ? 1 : 0);
       }
       writeProfSwr({
@@ -1459,10 +1758,11 @@ function onPeriod() {
         cfg: initRes.prices,
         reps: initRes.reps || [],
         dayRows: initRes.dayRows,
-        sheetProfit: initRes.sheetProfit,
+        approvals: approvalsMap,
+        sheetProfit: isAdminUser ? initRes.sheetProfit : null,
         financeSummary: initRes.financeSummary
       });
-      setTimeout(() => { if (!localSyncDone) { localSyncDone = true; syncLocalRepShipments().then(ch => { if (ch) loadSheetProfit(); }); } }, 1200);
+      setTimeout(() => { if (!localSyncDone) { localSyncDone = true; syncLocalRepShipments().then(ch => { if (ch && isAdminUser) loadSheetProfit(); }); } }, 1200);
     } else {
       if (isAdminUser) refreshPendingBadge();
       await refreshAllView();
