@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function(){if(location.protocol==='file:')return;var nav=performance&&performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];var isReload=nav&&nav.type==='reload';var saved='';try{saved=sessionStorage.getItem('ektisah_cur_page')||'';}catch(e){}if(isReload&&location.pathname==='/'&&saved&&saved!=='index.html'&&/^[a-z0-9_-]+\.html$/i.test(saved)){document.documentElement.style.visibility='hidden';setTimeout(function(){document.documentElement.style.visibility='';},1500);location.replace(saved);return;}try{sessionStorage.setItem('ektisah_cur_page','index.html');}catch(e){}if(location.pathname!=='/'||location.search||location.hash){try{history.replaceState({page:'index.html'},'','/');}catch(e){}}})();</script>
 <title>حسابات المناديب</title>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -36,7 +37,7 @@
     <a class="nav-item" href="manage.html"><span class="ni">👥</span><span>المناديب&amp;الشركات</span></a>
     <a class="nav-item" href="transfers.html"><span class="ni">💸</span> التحويلات</a>
     <a class="nav-item" href="profit.html"><span class="ni">📈</span> أرباح الشركة</a>
-    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span> حساب الأسبوعي</a>
+    <a class="nav-item" href="weekly.html"><span class="ni">💼</span> المرتبات</a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span> الجمعية</a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span> رأس المال</a>
     <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>مصاريف&amp;car</span></a>
@@ -242,6 +243,7 @@ function initAuth() {
     try {
       const u = JSON.parse(raw);
       isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      if (isAdminUser) document.body.classList.add('is-admin');
       if (!(isAdminUser || u.access === 'all' || u.access === 'subadmin')) {
         location.replace('profit.html');
         return false;
@@ -469,10 +471,11 @@ function calcOf(name) {
   const count = zoneSum(s);
   const commission = count * rep.rate;
   const isWeekly = rep.payType === 'weekly';
+  const isMonthly = rep.payType === 'monthly';
   const totalVal = Number(s.total) || 0;
-  const net = isWeekly ? totalVal : (totalVal - commission);
+  const net = (isWeekly || isMonthly) ? totalVal : (totalVal - commission);
   const paid = (Number(s.cash) || 0) + (Number(s.insta) || 0) + (Number(s.voda) || 0);
-  return { count, commission, net, rem: net - paid, isWeekly };
+  return { count, commission, net, rem: net - paid, isWeekly, isMonthly };
 }
 function remCls(v) { return v < 0 ? ' neg' : v === 0 ? ' zero' : ''; }
 let CO_HIST = {};
@@ -559,6 +562,7 @@ function refreshCoDropdownBadges(i) {
   });
 }
 function netLabelText(c) {
+  if (c.isMonthly) return 'المطلوب (شهري — بدون خصم عمولة)';
   return c.isWeekly ? 'الإجمالي قبل خصم العمولة' : 'الإجمالي بعد خصم العمولة';
 }
 
@@ -569,7 +573,11 @@ function render() {
     const curCo = activeCoFor(r.name);
     const outAllowed = OUT_CO.includes(curCo);
     const hasEx = !!getRepExcel(r.name);
-    const wTag = c.isWeekly ? `<span class="badge" style="background:rgba(217,119,6,.16);color:#b45309">أسبوعي</span>` : '';
+    const wTag = c.isMonthly
+      ? `<span class="badge" style="background:rgba(124,58,237,.16);color:#6d28d9">شهري</span>`
+      : c.isWeekly
+        ? `<span class="badge" style="background:rgba(217,119,6,.16);color:#b45309">أسبوعي</span>`
+        : '';
     return `
     <div class="card rep-card${openSet.has(i) ? ' open' : ''}" data-rep-idx="${i}">
       <div class="head">
@@ -587,7 +595,7 @@ function render() {
         <div class="grid">
           <div><label>الإجمالي</label><input type="number" inputmode="decimal" min="0" data-i="${i}" data-key="total" value="${sv(s.total)}"></div>
           <div><label>عدد الشحنات</label><input type="text" id="cnt-${i}" readonly value="${c.count}"></div>
-          <div><label>${c.isWeekly ? 'العمولة (أسبوعي)' : 'العمولة'}</label><input type="text" id="comm-${i}" readonly value="${fmt(c.commission)}"></div>
+          <div><label>${c.isMonthly ? 'العمولة (تُحسب في المرتبات)' : c.isWeekly ? 'العمولة (أسبوعي)' : 'العمولة'}</label><input type="text" id="comm-${i}" readonly value="${fmt(c.commission)}"></div>
           <div><label>الباقي</label><div class="rembox${remCls(c.rem)}" id="rem-${i}">${fmt(c.rem)}</div></div>
         </div>
         <div class="zone zone-co">
@@ -1589,7 +1597,7 @@ function openRepExcelModal(i) {
     <div class="excel-modal" role="dialog" aria-modal="true">
       <div class="excel-modal-head">
         <div class="excel-modal-title">
-          <h3>📊 ملخص حساب ${esc(repName)} ${c.isWeekly ? '<span class="badge" style="background:rgba(250,204,21,.22);color:#fde047">أسبوعي</span>' : ''}</h3>
+          <h3>📊 ملخص حساب ${esc(repName)} ${c.isMonthly ? '<span class="badge" style="background:rgba(124,58,237,.25);color:#ddd6fe">شهري</span>' : c.isWeekly ? '<span class="badge" style="background:rgba(250,204,21,.22);color:#fde047">أسبوعي</span>' : ''}</h3>
           <div class="excel-modal-sub">
             <span>📅 ${dmy(currentDate)}</span>
             <span>• عمولة الشحنة: ${r.rate}</span>
@@ -1619,12 +1627,12 @@ function openRepExcelModal(i) {
           <div class="xm-kpi">
             <span>عمولة المندوب</span>
             <b>${fmt(c.commission)}</b>
-            <small>${c.count} × ${r.rate} ${c.isWeekly ? '(أسبوعي)' : ''}</small>
+            <small>${c.count} × ${r.rate} ${c.isMonthly ? '(شهري)' : c.isWeekly ? '(أسبوعي)' : ''}</small>
           </div>
           <div class="xm-kpi">
-            <span>${c.isWeekly ? 'المطلوب (قبل العمولة)' : 'الصافي المطلوب'}</span>
+            <span>${c.isMonthly ? 'المطلوب (شهري — بدون خصم)' : c.isWeekly ? 'المطلوب (قبل العمولة)' : 'الصافي المطلوب'}</span>
             <b>${fmt(c.net)}</b>
-            <small>${c.isWeekly ? 'أسبوعي' : fmt(enteredTotal) + ' - ' + fmt(c.commission)}</small>
+            <small>${c.isMonthly ? 'شهري' : c.isWeekly ? 'أسبوعي' : fmt(enteredTotal) + ' - ' + fmt(c.commission)}</small>
           </div>
           <div class="xm-kpi">
             <span>إجمالي المدفوع</span>
@@ -1857,7 +1865,7 @@ async function downloadRepSummaryImage(i, btn) {
     drawCell('اكتساح اكسبريس  —  كشف حساب وتفاصيل الشحنات', PAD + CW * 0.30, 14, CW * 0.70, 34, {
       align: 'right', dir: 'rtl', font: `900 22px ${FONT_FAM}`, color: '#ffffff'
     });
-    const repSub = `المندوب: ${repName}  (${c.isWeekly ? 'أسبوعي' : 'يومي'})   •   📅 ${dmy(currentDate)}   •   عمولة الشحنة: ${r.rate}`;
+    const repSub = `المندوب: ${repName}  (${c.isMonthly ? 'شهري' : c.isWeekly ? 'أسبوعي' : 'يومي'})   •   📅 ${dmy(currentDate)}   •   عمولة الشحنة: ${r.rate}`;
     drawCell(repSub, PAD + CW * 0.30, 54, CW * 0.70, 34, {
       align: 'right', dir: 'rtl', font: `700 14.5px ${FONT_FAM}`, color: '#fde68a'
     });
@@ -1875,8 +1883,8 @@ async function downloadRepSummaryImage(i, btn) {
     const kpiData = [
       { t: 'الإجمالي', v: fmt(enteredTotal), sub: meta ? (Math.abs(enteredTotal - meta.sheetTotal) < 0.01 ? 'مطابق للشيت' : 'الشيت: ' + fmt(meta.sheetTotal)) : 'من الحسابات', bg: '#f8f9fc', bd: '#dce3f0', vc: '#142347' },
       { t: 'عدد الشحنات', v: String(c.count), sub: `داخل: ${totIn}  •  خارج: ${totOut}`, bg: '#f8f9fc', bd: '#dce3f0', vc: '#142347' },
-      { t: c.isWeekly ? 'العمولة (أسبوعي)' : 'عمولة المندوب', v: fmt(c.commission), sub: `${c.count} × ${r.rate}`, bg: '#f8f9fc', bd: '#dce3f0', vc: '#1d4ed8' },
-      { t: c.isWeekly ? 'المطلوب (قبل العمولة)' : 'الصافي المطلوب', v: fmt(c.net), sub: c.isWeekly ? 'أسبوعي' : `${fmt(enteredTotal)} - ${fmt(c.commission)}`, bg: '#f8f9fc', bd: '#dce3f0', vc: '#142347' },
+      { t: c.isMonthly ? 'العمولة (شهري)' : c.isWeekly ? 'العمولة (أسبوعي)' : 'عمولة المندوب', v: fmt(c.commission), sub: `${c.count} × ${r.rate}`, bg: '#f8f9fc', bd: '#dce3f0', vc: '#1d4ed8' },
+      { t: c.isMonthly ? 'المطلوب (شهري — بدون خصم)' : c.isWeekly ? 'المطلوب (قبل العمولة)' : 'الصافي المطلوب', v: fmt(c.net), sub: c.isMonthly ? 'شهري' : c.isWeekly ? 'أسبوعي' : `${fmt(enteredTotal)} - ${fmt(c.commission)}`, bg: '#f8f9fc', bd: '#dce3f0', vc: '#142347' },
       { t: 'إجمالي المدفوع', v: fmt(paid), sub: `كاش ${fmt(s.cash)} • انستا ${fmt(s.insta)} • فودافون ${fmt(s.voda)}`, bg: '#f8f9fc', bd: '#dce3f0', vc: '#142347' },
       { t: 'الباقي', v: fmt(c.rem), sub: c.rem === 0 ? 'الحساب مقفول ✓' : c.rem > 0 ? 'لسه عليه' : 'زيادة عند المندوب', bg: c.rem === 0 ? '#ecfdf5' : c.rem < 0 ? '#fef2f2' : '#fffbeb', bd: c.rem === 0 ? '#86efac' : c.rem < 0 ? '#fca5a5' : '#fcd34d', vc: c.rem === 0 ? '#15803d' : c.rem < 0 ? '#b91c1c' : '#b45309' }
     ];
