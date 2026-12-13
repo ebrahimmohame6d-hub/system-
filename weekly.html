@@ -48,18 +48,51 @@
 }
 .sal-btn-deliv:hover{background:#2563eb;color:#fff;transform:translateY(-1px)}
 [data-theme="dark"] .sal-btn-deliv{color:#93c5fd;border-color:rgba(96,165,250,.35)}
-.sal-btn-pay{
-  padding:8px 14px;border-radius:11px;border:2px solid rgba(22,163,74,.38);
-  background:var(--surface2);color:#15803d;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;
-  transition:transform .15s,background .2s,color .2s,box-shadow .2s;
+.sal-pay-wrap{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sal-pay-badge{
+  padding:8px 13px;border-radius:11px;font-size:13px;font-weight:900;user-select:none;
+  display:inline-flex;align-items:center;gap:5px;border:2px solid transparent;
 }
-.sal-btn-pay:hover:not(:disabled){background:rgba(22,163,74,.12);transform:translateY(-1px)}
-.sal-btn-pay.on{background:linear-gradient(135deg,#22c55e,#16a34a);border-color:#15803d;color:#fff;box-shadow:0 4px 14px rgba(22,163,74,.28)}
-.sal-btn-pay.warn-chg{border-color:#d97706;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff}
-.sal-btn-pay:disabled{opacity:.6;cursor:not-allowed}
-[data-theme="dark"] .sal-btn-pay:not(.on){color:#4ade80}
+.sal-pay-badge.unpaid{
+  background:rgba(220,38,38,.09);border-color:rgba(220,38,38,.28);color:#b91c1c;
+}
+[data-theme="dark"] .sal-pay-badge.unpaid{background:rgba(239,68,68,.16);color:#fca5a5;border-color:rgba(248,113,113,.35)}
+.sal-pay-badge.paid{
+  background:linear-gradient(135deg,#22c55e,#16a34a);border-color:#15803d;color:#fff;
+  box-shadow:0 4px 12px rgba(22,163,74,.25);
+}
+.sal-pay-badge.paid.chg{background:linear-gradient(135deg,#f59e0b,#d97706);border-color:#b45309}
+.sal-edit-pay-btn{
+  width:36px;height:36px;border-radius:11px;border:1.5px solid var(--line);
+  background:var(--surface2);color:var(--ink);font-size:14px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:transform .15s,border-color .18s,background .18s;
+}
+.sal-edit-pay-btn:hover{border-color:#f59e0b;background:rgba(245,158,11,.12);transform:translateY(-1px)}
+.sal-pay-editor{
+  display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding:4px 6px;border-radius:12px;border:1.5px solid rgba(245,158,11,.45);
+  background:var(--surface2);animation:salIn .18s ease both;
+}
+.sal-btn-pay{
+  padding:7px 12px;border-radius:9px;border:0;
+  background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer;
+  box-shadow:0 3px 10px rgba(22,163,74,.24);transition:transform .15s,opacity .15s;
+}
+.sal-btn-pay:hover:not(:disabled){transform:translateY(-1px)}
+.sal-btn-pay.warn-chg{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.sal-btn-pay:disabled,.sal-btn-unpay:disabled{opacity:.6;cursor:not-allowed}
+.sal-btn-unpay{
+  padding:7px 11px;border-radius:9px;border:1.5px solid rgba(220,38,38,.35);
+  background:rgba(220,38,38,.1);color:#b91c1c;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer;
+}
+[data-theme="dark"] .sal-btn-unpay{color:#fca5a5}
+.sal-cancel-pay-btn{
+  width:28px;height:28px;border-radius:8px;border:1px solid var(--line);
+  background:var(--surface);color:var(--muted);font-size:13px;font-weight:900;cursor:pointer;
+}
 
-.sal-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.sal-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .sal-box{
   padding:10px 12px;border-radius:13px;border:1px solid var(--line);background:var(--surface2);min-width:0;
   display:flex;flex-direction:column;gap:4px;
@@ -71,6 +104,62 @@
 [data-theme="dark"] .sal-box.hit b{color:#4ade80}
 .sal-box.miss b{color:#b45309}
 [data-theme="dark"] .sal-box.miss b{color:#fbbf24}
+.sal-box.bon{border-color:rgba(245,158,11,.36);background:rgba(245,158,11,.07)}
+.sal-box.bon b{color:#d97706}
+[data-theme="dark"] .sal-box.bon b{color:#fbbf24}
+
+/* كارت البونص */
+.bonus-grid{display:grid;grid-template-columns:1.25fr 1fr auto;gap:9px;align-items:end}
+.bonus-grid>div{min-width:0}
+.bonus-list-wrap{margin-top:12px}
+.sal-badge-bonus{
+  background:rgba(245,158,11,.16);color:#b45309;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:900;
+}
+[data-theme="dark"] .sal-badge-bonus{background:rgba(245,158,11,.24);color:#fde68a}
+.del-mini{
+  padding:5px 10px;border-radius:9px;border:1px solid rgba(220,38,38,.3);
+  background:rgba(220,38,38,.09);color:#b91c1c;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;
+}
+.del-mini:hover{background:#dc2626;color:#fff}
+[data-theme="dark"] .del-mini{color:#fca5a5}
+
+/* تحسين شكل الجداول */
+.tbl-box{
+  border-radius:14px;border:1.5px solid var(--line);overflow:hidden;
+  box-shadow:0 4px 16px rgba(11,23,54,.06);background:var(--surface);
+}
+.tbl-box table{border-collapse:separate;border-spacing:0;width:100%}
+.tbl-box thead th{
+  background:linear-gradient(135deg,#0f214d,#1d356b);color:#fde68a;
+  font-weight:900;font-size:12.5px;padding:11px 10px;border-bottom:2px solid rgba(250,204,21,.45);
+  white-space:nowrap;
+}
+.tbl-box tbody td{
+  padding:9px 10px;border-bottom:1px solid var(--line);font-weight:700;font-size:13px;
+  vertical-align:middle;transition:background .15s;
+}
+.tbl-box tbody tr:nth-child(even):not(.tot) td{background:rgba(148,163,184,.06)}
+.tbl-box tbody tr:not(.tot):hover td{background:rgba(59,130,246,.08)}
+.tbl-box tbody tr.tot td{
+  background:linear-gradient(135deg,rgba(20,35,71,.09),rgba(245,158,11,.10));
+  font-weight:900;border-top:2px solid rgba(245,158,11,.4);border-bottom:0;
+}
+[data-theme="dark"] .tbl-box tbody tr.tot td{background:rgba(250,204,21,.10)}
+
+.att-mod-btn{
+  padding:5px 10px;border-radius:999px;border:1.5px solid var(--line);
+  background:var(--surface2);color:var(--ink);font-family:inherit;font-size:12px;font-weight:900;
+  cursor:pointer;white-space:nowrap;transition:transform .14s,border-color .15s,background .15s;
+}
+.att-mod-btn:hover{transform:translateY(-1px);border-color:var(--navy2)}
+.att-mod-btn.st-present{border-color:rgba(22,163,74,.45);background:rgba(22,163,74,.14);color:#15803d}
+.att-mod-btn.st-absent{border-color:rgba(220,38,38,.45);background:rgba(220,38,38,.14);color:#b91c1c}
+.att-mod-btn.st-friday{border-color:rgba(148,163,184,.4);background:rgba(148,163,184,.16);color:var(--muted)}
+.att-mod-btn.st-off{border-color:rgba(59,130,246,.42);background:rgba(59,130,246,.14);color:#1d4ed8}
+.att-mod-btn.st-pending{border-style:dashed;color:var(--muted)}
+[data-theme="dark"] .att-mod-btn.st-present{color:#4ade80}
+[data-theme="dark"] .att-mod-btn.st-absent{color:#fca5a5}
+[data-theme="dark"] .att-mod-btn.st-off{color:#93c5fd}
 
 .sal-prog{height:7px;border-radius:99px;background:var(--surface);overflow:hidden;border:1px solid var(--line);margin-top:2px}
 .sal-prog>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2563eb,#6366f1);transition:width .4s ease}
@@ -199,13 +288,14 @@
   background:rgba(255,255,255,.12);color:#fff;font-size:16px;font-weight:900;cursor:pointer;
 }
 .sal-modal-body{padding:14px 16px;overflow-y:auto}
-.sal-mod-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.sal-mod-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
 .sal-mod-kpis .stat{min-width:0}
 
 @media(max-width:760px){
   .sal-overview-grid{grid-template-columns:1fr 1fr}
   .sal-metrics{grid-template-columns:1fr}
   .sal-mod-kpis{grid-template-columns:1fr 1fr}
+  .bonus-grid{grid-template-columns:1fr}
   .sal-choice-row{grid-template-columns:1fr}
   .sal-daily-stats{grid-template-columns:1fr 1fr}
   .sal-month-ctrl{width:100%;flex-wrap:wrap}
@@ -272,6 +362,24 @@
         </div>
       </div>
 
+      <div class="card" id="bonusCard">
+        <h2 class="sec">🎁 بونص للمندوب</h2>
+        <div class="bonus-grid">
+          <div>
+            <label>المندوب</label>
+            <div id="bonusRepMount"></div>
+          </div>
+          <div>
+            <label>مبلغ البونص (يتضاف للمرتب ويتخصم من الأرباح)</label>
+            <input type="number" id="bonusAmt" inputmode="decimal" min="1" step="any" placeholder="0">
+          </div>
+          <div>
+            <button type="button" class="btn full" id="btnAddBonus" style="margin-top:0">➕ إضافة بونص</button>
+          </div>
+        </div>
+        <div id="bonusListWrap" class="bonus-list-wrap"></div>
+      </div>
+
       <div id="monthlyCardsList">
         <div class="card"><div class="muted">جاري التحميل...</div></div>
       </div>
@@ -326,13 +434,16 @@ const $ = id => document.getElementById(id);
 
 let payTab = 'monthly';
 let selectedRep = '';
+let selectedBonusRep = '';
 let allReps = [];
 let pricesCfg = null;
 let curMonth = '';
-const monthCache = {}; // ym -> { monthDays, attendance, payouts, settlements }
+const monthCache = {}; // ym -> { monthDays, attendance, payouts, settlements, bonuses }
 let lastMonthlyCalcMap = {};
 const openAttSet = new Set();
+const payoutEditSet = new Set();
 const draftDailyRateMap = {};
+let activeDelivModalRep = '';
 
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
@@ -568,8 +679,6 @@ function calcMonthlyRep(rep, ym, cacheObj) {
     let status = '';
     if (manual) status = manual;
     else if (dow === 5) status = 'friday';
-    else if (delivered > 0) status = 'present';
-    else if (iso < today || (iso === today && savedDates.has(iso))) status = 'absent';
     else status = 'pending';
 
     if (status === 'present') presentDays++;
@@ -599,19 +708,22 @@ function calcMonthlyRep(rep, ym, cacheObj) {
     : (payout && payout.mode === 'daily' && Number(payout.dailyRate) > 0 ? Number(payout.dailyRate) : 27);
   const dailyRateUsed = draftDailyRateMap[draftKey] > 0 ? draftDailyRateMap[draftKey] : savedDailyRate;
 
+  const bonusesList = ((cacheObj && cacheObj.bonuses) || []).filter(b => String(b.rep || '').trim() === rep.name);
+  const bonus = Math.round(bonusesList.reduce((s, b) => s + (Number(b.amount) || 0), 0) * 100) / 100;
+
   const isDailySettled = activeMode === 'daily';
   const effectiveRate = isDailySettled ? dailyRateUsed : repRate;
   const effectiveSalary = isDailySettled ? 0 : netSalary;
   const earnedComm = Math.round(totalDelivered * effectiveRate * 100) / 100;
-  const totalDue = Math.round((effectiveSalary + earnedComm) * 100) / 100;
+  const totalDue = Math.round((effectiveSalary + earnedComm + bonus) * 100) / 100;
   const companyNetProfit = Math.round((grossCompanyFee - totalDue) * 100) / 100;
 
   return {
     rep, ym, salary, repRate, rate: effectiveRate, dailyTarget, monthlyTarget, dailyRate,
     days, presentDays, absentDays, fridayDays, totalDelivered, grossCompanyFee,
     absenceDeduct, netSalary, effectiveSalary, targetPct, targetMet, potentialComm,
-    earnedComm, totalDue, companyNetProfit, payout, settle, needsChoice,
-    activeMode, isDailySettled, dailyRateUsed, savedDailyRate
+    earnedComm, bonus, bonusesCount: bonusesList.length, totalDue, companyNetProfit,
+    payout, settle, needsChoice, activeMode, isDailySettled, dailyRateUsed, savedDailyRate
   };
 }
 
@@ -620,13 +732,78 @@ function statusPillLabel(st) {
   if (st === 'absent') return '✕ غائب';
   if (st === 'friday') return 'جمعة إجازة';
   if (st === 'off') return 'معفى';
-  return '—';
+  return 'اختر الحالة';
+}
+
+function renderBonusRepDropdown(monthlyReps) {
+  const mount = $('bonusRepMount');
+  if (!mount) return;
+  const list = (monthlyReps && monthlyReps.length) ? monthlyReps : (allReps || []);
+  const names = list.map(r => r.name).filter(Boolean);
+  if (!selectedBonusRep || !names.includes(selectedBonusRep)) selectedBonusRep = names[0] || '';
+  const hasSel = Boolean(selectedBonusRep && names.includes(selectedBonusRep));
+
+  mount.innerHTML = `<div class="dd${hasSel ? '' : ' empty'}" id="bRepDD">
+    <button type="button" class="dd-btn" id="bRepBtn">
+      <span class="dd-label">${hasSel ? esc(selectedBonusRep) : 'اختار المندوب'}</span>
+      <span class="dd-chev">▾</span>
+    </button>
+    <div class="dd-menu" id="bRepMenu">
+      ${names.length
+        ? names.map((n, k) => `<div class="dd-item${n === selectedBonusRep ? ' sel' : ''}" data-brep="${esc(n)}" style="--k:${k}"><span class="dd-t">${esc(n)}</span></div>`).join('')
+        : '<div class="dd-item placeholder"><span class="dd-t">مفيش مناديب</span></div>'}
+    </div>
+  </div>`;
+
+  const dd = $('bRepDD');
+  const btn = $('bRepBtn');
+  const card = dd.closest('.card');
+  btn.addEventListener('click', ev => {
+    ev.stopPropagation();
+    const willOpen = !dd.classList.contains('open');
+    closeAllDD(dd);
+    dd.classList.toggle('open', willOpen);
+    if (card) card.classList.toggle('open', willOpen);
+  });
+  $('bRepMenu').querySelectorAll('.dd-item[data-brep]').forEach(item => {
+    item.addEventListener('click', ev => {
+      ev.stopPropagation();
+      selectedBonusRep = item.dataset.brep;
+      dd.classList.remove('open');
+      if (card) card.classList.remove('open');
+      renderBonusRepDropdown(monthlyReps);
+    });
+  });
+}
+
+function renderBonusesList(bonuses) {
+  const wrap = $('bonusListWrap');
+  if (!wrap) return;
+  const list = Array.isArray(bonuses) ? bonuses : [];
+  if (!list.length) { wrap.innerHTML = ''; return; }
+  const sum = list.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+  const rows = list.map(b => `<tr>
+    <td class="name">👤 ${esc(b.rep)}</td>
+    <td><span class="pill pos">+ ${fmt(b.amount)} ج</span></td>
+    <td>${b.createdAt ? dmy(String(b.createdAt).slice(0, 10)) : '—'}</td>
+    <td><button type="button" class="del-mini" data-del-bonus="${esc(b.id)}">🗑️ حذف</button></td>
+  </tr>`).join('');
+  wrap.innerHTML = `<div class="tbl-box"><div class="tscroll">
+    <table>
+      <thead><tr><th>المندوب</th><th>البونص</th><th>التاريخ</th><th>إجراء</th></tr></thead>
+      <tbody>${rows}
+        <tr class="tot"><td class="name">إجمالي البونص للشهر</td><td><span class="pill pos">${fmt(sum)} ج</span></td><td colspan="2">مضاف للمرتب ومخصوم من الأرباح</td></tr>
+      </tbody>
+    </table>
+  </div></div>`;
 }
 
 function renderMonthlyPayroll() {
   const box = $('monthlyCardsList');
   const monthlyReps = (allReps || []).filter(r => r.payType === 'monthly');
-  const cacheObj = monthCache[curMonth] || { monthDays: [], attendance: {}, payouts: {}, settlements: {} };
+  const cacheObj = monthCache[curMonth] || { monthDays: [], attendance: {}, payouts: {}, settlements: {}, bonuses: [] };
+  renderBonusRepDropdown(monthlyReps);
+  renderBonusesList(cacheObj.bonuses || []);
 
   if (!monthlyReps.length) {
     $('mRepsCount').textContent = '0';
@@ -654,21 +831,31 @@ function renderMonthlyPayroll() {
     if (isPaid) sumPaid += paidAmt;
     const amtChanged = isPaid && Math.abs(paidAmt - c.totalDue) > 0.01;
     const isAttOpen = openAttSet.has(rep.name);
+    const isPayEditing = payoutEditSet.has(rep.name);
     const barW = Math.min(100, Math.round(c.targetPct));
     const remTarget = Math.max(0, c.monthlyTarget - c.totalDelivered);
 
     const attCells = c.days.map(d => `<button type="button" class="att-day st-${d.status}"
       data-att-rep="${esc(rep.name)}" data-att-date="${d.iso}" data-att-cur="${d.status}" data-att-dow="${d.dow}"
-      title="${dmy(d.iso)} (${d.dayName}) — اضغط للتعديل">
+      title="${dmy(d.iso)} (${d.dayName}) — اضغط لاختيار الحضور أو الغياب">
       <span class="ad-top">${d.day} ${esc(d.dayName.replace('ال',''))}</span>
       <span class="ad-deliv">${d.delivered ? d.delivered + ' شحنة' : '0'}</span>
-      <span class="ad-st">${statusPillLabel(d.status)}</span>
+      <span class="ad-st">${d.status === 'pending' ? '— اختر' : statusPillLabel(d.status)}</span>
     </button>`).join('');
 
-    const payBtnCls = isPaid ? (amtChanged ? 'sal-btn-pay on warn-chg' : 'sal-btn-pay on') : 'sal-btn-pay';
-    const payBtnTxt = isPaid
-      ? (amtChanged ? `🔄 تحديث القبض (${fmt(c.totalDue)})` : (c.payout.mode === 'daily' ? `✅ تم القبض (يومي)` : `✅ تم القبض`))
-      : (c.isDailySettled ? `💵 تم القبض (يومي)` : `💵 تم القبض`);
+    const payoutUiHtml = isPayEditing
+      ? `<div class="sal-pay-editor">
+          ${!isPaid ? `<button type="button" class="sal-btn-pay" data-pay-rep="${esc(rep.name)}" data-pay-act="pay">✅ تم القبض</button>` : ''}
+          ${isPaid && amtChanged ? `<button type="button" class="sal-btn-pay warn-chg" data-pay-rep="${esc(rep.name)}" data-pay-act="pay">🔄 تحديث (${fmt(c.totalDue)})</button>` : ''}
+          ${isPaid ? `<button type="button" class="sal-btn-unpay" data-pay-rep="${esc(rep.name)}" data-pay-act="unpay">🔒 لم يقبض</button>` : ''}
+          <button type="button" class="sal-cancel-pay-btn" data-cancel-pay="${esc(rep.name)}" title="إغلاق">✕</button>
+        </div>`
+      : `<div class="sal-pay-wrap">
+          ${isPaid
+            ? `<span class="sal-pay-badge paid${amtChanged ? ' chg' : ''}">✅ تم القبض${amtChanged ? ' (يحتاج تحديث)' : ''}</span>`
+            : `<span class="sal-pay-badge unpaid">🔒 لم يقبض</span>`}
+          <button type="button" class="sal-edit-pay-btn" data-edit-pay="${esc(rep.name)}" title="تعديل حالة القبض">✏️</button>
+        </div>`;
 
     const missedBoxHtml = !c.targetMet ? `
       <div class="sal-missed-box${c.needsChoice ? ' needs-pick' : ''}" id="missed-box-${idx}">
@@ -702,7 +889,7 @@ function renderMonthlyPayroll() {
             </div>
           </div>
         ` : (!c.needsChoice ? `
-          <div class="sal-mo-picked-note">✓ تم اعتماد المحاسبة <b>شهري</b>: المرتب الثابت (${fmt(c.netSalary)} ج) + عمولة كل أوردر (${fmt(c.totalDelivered)} × ${fmt(c.repRate)} ج = ${fmt(c.earnedComm)} ج) = <b>${fmt(c.totalDue)} ج</b></div>
+          <div class="sal-mo-picked-note">✓ تم اعتماد المحاسبة <b>شهري</b>: المرتب الثابت (${fmt(c.netSalary)} ج) + عمولة كل أوردر (${fmt(c.totalDelivered)} × ${fmt(c.repRate)} ج = ${fmt(c.earnedComm)} ج)${c.bonus > 0 ? ` + البونص (${fmt(c.bonus)} ج)` : ''} = <b>${fmt(c.totalDue)} ج</b></div>
         ` : '')}
       </div>` : '';
 
@@ -712,13 +899,14 @@ function renderMonthlyPayroll() {
           <div class="sal-name-row">
             <h2>👤 ${esc(rep.name)}</h2>
             <span class="sal-badge-mo">${c.isDailySettled ? `شهري ← محاسبة يومي (${fmt(c.dailyRateUsed)} ج)` : 'شهري'}</span>
-            ${isPaid ? `<span class="sal-badge-paid">✓ تم القبض (${fmt(paidAmt)} ج)</span>` : ''}
+            ${c.bonus > 0 ? `<span class="sal-badge-bonus">🎁 +${fmt(c.bonus)} ج بونص</span>` : ''}
+            ${isPaid ? `<span class="sal-badge-paid">✓ مقبوض (${fmt(paidAmt)} ج)</span>` : ''}
           </div>
           <div class="sal-sub-cfg">المرتب الثابت: ${fmt(c.salary)} ج (÷ 26 يوم = ${fmt(c.dailyRate)} ج/يوم) • عمولة الشهري: ${fmt(c.repRate)} ج • التارجت: ${c.dailyTarget}/يوم</div>
         </div>
         <div class="sal-actions">
           <button type="button" class="sal-btn-deliv" data-deliv-rep="${esc(rep.name)}">📋 التسليمات</button>
-          <button type="button" class="${payBtnCls}" data-pay-rep="${esc(rep.name)}">${payBtnTxt}</button>
+          ${payoutUiHtml}
         </div>
       </div>
 
@@ -728,7 +916,7 @@ function renderMonthlyPayroll() {
           <b>${fmt(c.effectiveSalary)}</b>
           <small>${c.isDailySettled
             ? `ملغي لتحويله لمحاسبة يومي (بدل ${fmt(c.netSalary)})`
-            : (c.absentDays ? `خصم ${c.absentDays} يوم غياب (−${fmt(c.absenceDeduct)}) من ${fmt(c.salary)}` : `كامل بدون غياب (${c.presentDays} يوم حضور مسجل)`)}</small>
+            : (c.absentDays ? `خصم ${c.absentDays} يوم غياب (−${fmt(c.absenceDeduct)}) من ${fmt(c.salary)}` : `بدون غياب (${c.presentDays} حضور مسجل يدوياً)`)}</small>
         </div>
         <div class="sal-box ${c.targetMet ? 'hit' : ''}">
           <span>التسليمات من توتال التارجت</span>
@@ -741,14 +929,19 @@ function renderMonthlyPayroll() {
           <b>${fmt(c.earnedComm)}</b>
           <small>${fmt(c.totalDelivered)} × ${fmt(c.rate)} ج${c.isDailySettled ? ' (عمولة اليومي)' : (c.needsChoice ? ' (شهري لو تم اختياره)' : '')}</small>
         </div>
+        <div class="sal-box ${c.bonus > 0 ? 'bon' : ''}">
+          <span>🎁 البونص الإضافي</span>
+          <b>${fmt(c.bonus)}</b>
+          <small>${c.bonus > 0 ? `${c.bonusesCount} بونص مضاف للمرتب ومخصوم من الأرباح` : 'مفيش بونص مسجل الشهر ده'}</small>
+        </div>
       </div>
 
       ${missedBoxHtml}
 
       <div class="sal-total-bar">
         <span>${c.isDailySettled
-          ? `💰 المستحق للمندوب (يومي: ${fmt(c.totalDelivered)} × ${fmt(c.rate)} ج) — والباقي أرباح: ${fmt(c.companyNetProfit)} ج`
-          : `💰 الإجمالي المستحق (${fmt(c.effectiveSalary)} مرتب + ${fmt(c.earnedComm)} عمولة)`}</span>
+          ? `💰 المستحق للمندوب (يومي: ${fmt(c.earnedComm)}${c.bonus > 0 ? ` + بونص ${fmt(c.bonus)}` : ''}) — والباقي أرباح: ${fmt(c.companyNetProfit)} ج`
+          : `💰 الإجمالي المستحق (${fmt(c.effectiveSalary)} مرتب + ${fmt(c.earnedComm)} عمولة${c.bonus > 0 ? ` + ${fmt(c.bonus)} بونص` : ''})`}</span>
         <b>${fmt(c.totalDue)} ج</b>
       </div>
 
@@ -758,7 +951,7 @@ function renderMonthlyPayroll() {
           <span class="pill">${c.presentDays} حضور • ${c.absentDays} غياب • ${c.fridayDays} جمعة</span>
         </summary>
         <div class="att-body">
-          <div class="att-legend">💡 اضغط على أي يوم لتغيير الحضور (✓ حاضر ← ✕ غائب ← معفى بدون خصم ← تلقائي)</div>
+          <div class="att-legend">💡 الحضور والغياب باختيارك اليدوي بالكامل — اضغط على أي يوم للاختيار (✓ حاضر ← ✕ غائب ← معفى بدون خصم ← مسح)</div>
           <div class="att-grid">${attCells}</div>
         </div>
       </details>
@@ -787,13 +980,14 @@ async function loadMonthlyPayroll(force = false) {
     $('monthlyCardsList').innerHTML = '<div class="card"><div class="muted">جاري تحميل بيانات الشهر والحضور...</div></div>';
   }
   try {
-    const [repsRes, prRes, monthDays, attendance, payouts, settlements] = await Promise.all([
+    const [repsRes, prRes, monthDays, attendance, payouts, settlements, bonuses] = await Promise.all([
       allReps.length && !force ? Promise.resolve(allReps) : call('getReps'),
       pricesCfg && !force ? Promise.resolve(pricesCfg) : call('getPrices'),
       call('getDaysBatch', { from: mFrom, to: mTo }),
       call('getAttendanceMonth', { month: ym }),
       call('getSalaryPayouts', { month: ym }),
-      call('getRepSettlements', { month: ym }).catch(() => ({}))
+      call('getRepSettlements', { month: ym }).catch(() => ({})),
+      call('getRepBonuses', { month: ym }).catch(() => ([]))
     ]);
     allReps = repsRes || [];
     if (prRes) pricesCfg = prRes;
@@ -801,7 +995,8 @@ async function loadMonthlyPayroll(force = false) {
       monthDays: monthDays || [],
       attendance: attendance || {},
       payouts: payouts || {},
-      settlements: settlements || {}
+      settlements: settlements || {},
+      bonuses: bonuses || []
     };
     renderMonthlyPayroll();
   } catch (e) {
@@ -814,6 +1009,7 @@ function shiftMonth(delta) {
   const d = new Date(y, m - 1 + delta, 1);
   curMonth = d.getFullYear() + '-' + pad(d.getMonth() + 1);
   $('salMonth').value = curMonth;
+  payoutEditSet.clear();
   loadMonthlyPayroll();
 }
 
@@ -824,29 +1020,43 @@ async function handleAttendanceToggle(btn) {
   const isFri = Number(btn.dataset.attDow) === 5;
   let next = 'present';
   if (isFri) {
-    next = curSt === 'present' ? 'auto' : 'present';
+    if (curSt === 'friday' || curSt === 'auto' || !curSt) next = 'present';
+    else if (curSt === 'present') next = 'absent';
+    else next = 'auto';
   } else {
-    if (curSt === 'present') next = 'absent';
+    if (curSt === 'pending' || curSt === 'auto' || !curSt) next = 'present';
+    else if (curSt === 'present') next = 'absent';
     else if (curSt === 'absent') next = 'off';
-    else if (curSt === 'off') next = 'auto';
-    else next = 'present';
+    else next = 'auto';
   }
 
-  const cacheObj = monthCache[curMonth] || (monthCache[curMonth] = { monthDays: [], attendance: {}, payouts: {} });
+  const modalBody = $('delivModalHost') && $('delivModalHost').querySelector('.sal-modal-body');
+  const keepScroll = modalBody ? modalBody.scrollTop : 0;
+
+  const cacheObj = monthCache[curMonth] || (monthCache[curMonth] = { monthDays: [], attendance: {}, payouts: {}, settlements: {}, bonuses: [] });
   if (!cacheObj.attendance[rep]) cacheObj.attendance[rep] = {};
   const prevManual = cacheObj.attendance[rep][date];
   if (next === 'auto') delete cacheObj.attendance[rep][date];
   else cacheObj.attendance[rep][date] = next;
   openAttSet.add(rep);
   renderMonthlyPayroll();
+  if (activeDelivModalRep === rep) openDeliveriesModal(rep, keepScroll);
 
   try {
     const fresh = await call('saveRepAttendance', { month: curMonth, rep, date, status: next });
-    if (fresh) { cacheObj.attendance = fresh; renderMonthlyPayroll(); }
+    if (fresh) {
+      cacheObj.attendance = fresh;
+      renderMonthlyPayroll();
+      if (activeDelivModalRep === rep) {
+        const mb = $('delivModalHost') && $('delivModalHost').querySelector('.sal-modal-body');
+        openDeliveriesModal(rep, mb ? mb.scrollTop : keepScroll);
+      }
+    }
   } catch (e) {
     if (prevManual === undefined) delete cacheObj.attendance[rep][date];
     else cacheObj.attendance[rep][date] = prevManual;
     renderMonthlyPayroll();
+    if (activeDelivModalRep === rep) openDeliveriesModal(rep, keepScroll);
     toast('فشل حفظ الحضور: ' + e.message, false);
   }
 }
@@ -888,31 +1098,28 @@ async function handleSettlementSave(repName, mode, rateOverride, btnEl) {
   }
 }
 
-async function handlePayoutToggle(repName, btn) {
+async function handlePayoutToggle(repName, btn, forceAct) {
   const c = lastMonthlyCalcMap[repName];
   if (!c) return;
   const isPaid = Boolean(c.payout);
   const amtChanged = isPaid && Math.abs((Number(c.payout.totalAmount) || 0) - c.totalDue) > 0.01;
-  if (!isPaid && !c.targetMet && c.needsChoice) {
+  const wantPaid = forceAct === 'unpay' ? 0 : forceAct === 'pay' ? 1 : (isPaid && !amtChanged ? 0 : 1);
+
+  if (wantPaid && !isPaid && !c.targetMet && c.needsChoice) {
     toast('اختار الأول طريقة المحاسبة (شهري ولا يومي) تحت الكارت 👇', false);
     return;
   }
-  let wantPaid = 1;
-  if (isPaid && !amtChanged) {
-    if (!confirm(`إلغاء اعتماد قبض "${repName}" (${fmt(c.payout.totalAmount)} ج)${c.payout.mode === 'daily' ? '' : ' وإرجاعه للأرباح'}؟`)) return;
-    wantPaid = 0;
+  if (!wantPaid) {
+    if (!confirm(`تغيير حالة "${repName}" إلى "لم يقبض"${c.payout && c.payout.mode === 'daily' ? '' : ' وإرجاع المرتب للأرباح'}؟`)) return;
   } else if (amtChanged) {
     if (!confirm(`تحديث مبلغ القبض للمندوب "${repName}" إلى ${fmt(c.totalDue)} ج؟`)) return;
-    wantPaid = 1;
   } else if (c.isDailySettled) {
-    if (!confirm(`تأكيد تسليم عمولة اليومي لـ "${repName}" (${fmt(c.totalDelivered)} شحنة × ${fmt(c.rate)} ج = ${fmt(c.totalDue)} ج)؟\nالباقي أرباح للشركة: ${fmt(c.companyNetProfit)} ج`)) return;
-    wantPaid = 1;
+    if (!confirm(`تأكيد "تم القبض" (يومي) لـ "${repName}" بمبلغ ${fmt(c.totalDue)} ج؟\nالباقي أرباح للشركة: ${fmt(c.companyNetProfit)} ج`)) return;
   } else {
-    if (!confirm(`تأكيد تسليم المرتب لـ "${repName}" بمبلغ ${fmt(c.totalDue)} ج وخصمه من أرباح شهر ${monthLabel(curMonth)}؟`)) return;
-    wantPaid = 1;
+    if (!confirm(`تأكيد "تم القبض" للمندوب "${repName}" بمبلغ ${fmt(c.totalDue)} ج وخصمه من أرباح شهر ${monthLabel(curMonth)}؟`)) return;
   }
 
-  btn.disabled = true;
+  if (btn) btn.disabled = true;
   try {
     if (wantPaid && c.isDailySettled && (!c.settle || Math.abs(c.dailyRateUsed - c.savedDailyRate) > 0.01)) {
       const sRes = await call('saveRepSettlement', {
@@ -921,7 +1128,7 @@ async function handlePayoutToggle(repName, btn) {
         mode: 'daily',
         dailyRate: c.dailyRateUsed
       });
-      if (!monthCache[curMonth]) monthCache[curMonth] = { monthDays: [], attendance: {}, payouts: {}, settlements: {} };
+      if (!monthCache[curMonth]) monthCache[curMonth] = { monthDays: [], attendance: {}, payouts: {}, settlements: {}, bonuses: [] };
       monthCache[curMonth].settlements = (sRes && sRes.settlements) || {};
       delete draftDailyRateMap[curMonth + '::' + repName];
     }
@@ -937,26 +1144,72 @@ async function handlePayoutToggle(repName, btn) {
       delivered: c.totalDelivered,
       target: c.monthlyTarget,
       mode: c.activeMode,
-      dailyRate: c.isDailySettled ? c.rate : 0
+      dailyRate: c.isDailySettled ? c.rate : 0,
+      bonus: c.bonus
     });
-    if (!monthCache[curMonth]) monthCache[curMonth] = { monthDays: [], attendance: {}, payouts: {}, settlements: {} };
+    if (!monthCache[curMonth]) monthCache[curMonth] = { monthDays: [], attendance: {}, payouts: {}, settlements: {}, bonuses: [] };
     monthCache[curMonth].payouts = (res && res.payouts) || {};
+    payoutEditSet.delete(repName);
     renderMonthlyPayroll();
     toast(wantPaid
       ? (c.isDailySettled
           ? `✅ تم اعتماد قبض عمولة اليومي لـ ${repName} (${fmt(c.totalDue)} ج)`
           : `✅ تم اعتماد قبض ${repName} (${fmt(c.totalDue)} ج) وخصمه من أرباح الشهر`)
-      : `تم إلغاء قبض ${repName}`, true);
+      : `تم التغيير إلى "لم يقبض" للمندوب ${repName}`, true);
   } catch (e) {
     toast('تعذر حفظ حالة القبض: ' + e.message, false);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function handleAddBonus() {
+  const rep = selectedBonusRep;
+  const amt = Number($('bonusAmt').value);
+  if (!rep) return toast('اختار المندوب الأول', false);
+  if (!(amt > 0)) return toast('اكتب مبلغ البونص أكبر من صفر', false);
+  const btn = $('btnAddBonus');
+  btn.disabled = true;
+  try {
+    const res = await call('addRepBonus', { month: curMonth, rep, amount: amt });
+    const cacheObj = monthCache[curMonth] || (monthCache[curMonth] = { monthDays: [], attendance: {}, payouts: {}, settlements: {}, bonuses: [] });
+    cacheObj.bonuses = (res && res.bonuses) || [];
+    $('bonusAmt').value = '';
+    renderMonthlyPayroll();
+    toast(`✅ تم إضافة بونص ${fmt(amt)} ج للمندوب ${rep} (اتضاف للمرتب واتخصم من الأرباح)`, true);
+  } catch (e) {
+    toast('تعذر حفظ البونص: ' + e.message, false);
   } finally {
     btn.disabled = false;
   }
 }
 
-function openDeliveriesModal(repName) {
+async function handleDeleteBonus(id, btn) {
+  if (!id) return;
+  if (!confirm('حذف البونص ده؟ هيتشال من المرتب ويرجع للأرباح.')) return;
+  if (btn) btn.disabled = true;
+  try {
+    const res = await call('deleteRepBonus', { id, month: curMonth });
+    const cacheObj = monthCache[curMonth] || (monthCache[curMonth] = { monthDays: [], attendance: {}, payouts: {}, settlements: {}, bonuses: [] });
+    cacheObj.bonuses = (res && res.bonuses) || [];
+    renderMonthlyPayroll();
+    toast('تم حذف البونص', true);
+  } catch (e) {
+    toast('تعذر حذف البونص: ' + e.message, false);
+    if (btn) btn.disabled = false;
+  }
+}
+
+function closeDeliveriesModal() {
+  activeDelivModalRep = '';
+  $('delivModalHost').innerHTML = '';
+}
+
+function openDeliveriesModal(repName, restoreScrollTop = 0) {
   const c = lastMonthlyCalcMap[repName];
   if (!c) return;
+  const wasSame = activeDelivModalRep === repName && Boolean($('delivBackdrop'));
+  activeDelivModalRep = repName;
   const rowsHtml = c.days.map(d => {
     const stLbl = statusPillLabel(d.status);
     const delCls = d.delivered >= c.dailyTarget ? 'pill pos' : d.delivered > 0 ? 'pill' : 'pill';
@@ -965,7 +1218,7 @@ function openDeliveriesModal(repName) {
     return `<tr>
       <td>${dmy(d.iso)}</td>
       <td>${esc(d.dayName)}</td>
-      <td><span class="pill">${stLbl}</span></td>
+      <td><button type="button" class="att-mod-btn st-${d.status}" data-att-rep="${esc(repName)}" data-att-date="${d.iso}" data-att-cur="${d.status}" data-att-dow="${d.dow}" title="اضغط لتغيير الحضور أو الغياب">${stLbl}</button></td>
       <td><span class="${delCls}">${d.delivered}</span></td>
       <td>${tgtTxt}</td>
       <td><span class="amt">${fmt(dayComm)}</span></td>
@@ -973,11 +1226,11 @@ function openDeliveriesModal(repName) {
   }).join('');
 
   $('delivModalHost').innerHTML = `<div class="sal-modal-backdrop" id="delivBackdrop">
-    <div class="sal-modal" role="dialog" aria-modal="true">
+    <div class="sal-modal" role="dialog" aria-modal="true" style="${wasSame ? 'animation:none' : ''}">
       <div class="sal-modal-head">
         <div>
-          <h3>📋 جدول تسليمات ${esc(repName)} — ${esc(monthLabel(c.ym))}</h3>
-          <div style="font-size:12px;color:#fde68a;margin-top:3px">التارجت: ${c.dailyTarget} شحنة/يوم (إجمالي ${c.monthlyTarget}) • عمولة الأوردر: ${c.rate} ج</div>
+          <h3>📋 جدول تسليمات وحضور ${esc(repName)} — ${esc(monthLabel(c.ym))}</h3>
+          <div style="font-size:12px;color:#fde68a;margin-top:3px">التارجت: ${c.dailyTarget} شحنة/يوم (إجمالي ${c.monthlyTarget}) • عمولة الأوردر: ${fmt(c.rate)} ج • اضغط على خانة الحضور لتعديلها</div>
         </div>
         <div class="sal-modal-acts">
           <button type="button" class="sal-img-btn" id="btnDlMonthlyImg">📸 تحميل الصورة</button>
@@ -989,6 +1242,7 @@ function openDeliveriesModal(repName) {
           <div class="stat s-cash">${c.isDailySettled ? 'المرتب (محول يومي)' : 'المرتب الصافي'}<b>${fmt(c.effectiveSalary)}</b></div>
           <div class="stat s-all">التسليمات (${c.targetPct}%)<b>${fmt(c.totalDelivered)} / ${fmt(c.monthlyTarget)}</b></div>
           <div class="stat s-voda">حساب العمولة (${fmt(c.rate)} ج)<b>${fmt(c.earnedComm)}</b></div>
+          ${c.bonus > 0 ? `<div class="stat s-voda">🎁 البونص<b>${fmt(c.bonus)}</b></div>` : ''}
           <div class="stat s-insta">الإجمالي الكلي<b>${fmt(c.totalDue)}</b></div>
         </div>
         <div class="tbl-box"><div class="tscroll">
@@ -997,7 +1251,7 @@ function openDeliveriesModal(repName) {
               <tr>
                 <th>التاريخ</th>
                 <th>اليوم</th>
-                <th>الحضور</th>
+                <th>الحضور (اضغط للتغيير)</th>
                 <th>عدد التسليمات</th>
                 <th>التارجت</th>
                 <th>العمولة (${fmt(c.rate)} ج)</th>
@@ -1009,7 +1263,9 @@ function openDeliveriesModal(repName) {
                 <td class="name" colspan="3">الإجمالي (${c.targetMet ? 'حقق التارجت ✓' : (c.isDailySettled ? 'محاسبة يومي — الباقي أرباح ' + fmt(c.companyNetProfit) + ' ج' : 'محاسبة شهري')})</td>
                 <td><span class="pill">${fmt(c.totalDelivered)}</span></td>
                 <td>${fmt(c.monthlyTarget)}</td>
-                <td><span class="amt">${c.isDailySettled ? fmt(c.totalDue) : `${fmt(c.earnedComm)} + مرتب ${fmt(c.effectiveSalary)} = ${fmt(c.totalDue)}`}</span></td>
+                <td><span class="amt">${c.isDailySettled
+                  ? `${fmt(c.earnedComm)}${c.bonus > 0 ? ' + بونص ' + fmt(c.bonus) + ' = ' + fmt(c.totalDue) : ''}`
+                  : `${fmt(c.earnedComm)} + مرتب ${fmt(c.effectiveSalary)}${c.bonus > 0 ? ' + بونص ' + fmt(c.bonus) : ''} = ${fmt(c.totalDue)}`}</span></td>
               </tr>
             </tbody>
           </table>
@@ -1018,8 +1274,12 @@ function openDeliveriesModal(repName) {
     </div>
   </div>`;
 
-  $('btnCloseDelivModal').onclick = () => { $('delivModalHost').innerHTML = ''; };
-  $('delivBackdrop').onclick = e => { if (e.target.id === 'delivBackdrop') $('delivModalHost').innerHTML = ''; };
+  if (restoreScrollTop > 0) {
+    const mb = $('delivModalHost').querySelector('.sal-modal-body');
+    if (mb) mb.scrollTop = restoreScrollTop;
+  }
+  $('btnCloseDelivModal').onclick = closeDeliveriesModal;
+  $('delivBackdrop').onclick = e => { if (e.target.id === 'delivBackdrop') closeDeliveriesModal(); };
   $('btnDlMonthlyImg').onclick = () => downloadMonthlyDelivImg(c);
 }
 
@@ -1085,7 +1345,7 @@ async function downloadMonthlyDelivImg(c) {
       { t: c.isDailySettled ? 'المرتب (محول يومي)' : 'المرتب بعد الحضور', v: fmt(c.effectiveSalary), sub: c.isDailySettled ? `ملغي (بدل ${fmt(c.netSalary)})` : (c.absentDays ? `خصم غياب ${c.absentDays} يوم (−${fmt(c.absenceDeduct)})` : `${c.presentDays} يوم حضور`) },
       { t: 'التسليمات من التارجت', v: `${fmt(c.totalDelivered)} / ${fmt(c.monthlyTarget)}`, sub: `النسبة: ${c.targetPct}%` },
       { t: `العمولة (${fmt(c.rate)} ج/أوردر)`, v: fmt(c.earnedComm), sub: c.targetMet ? '✓ حقق التارجت' : (c.isDailySettled ? 'محاسبة يومي' : 'محاسبة شهري') },
-      { t: c.isDailySettled ? 'الباقي أرباح للشركة' : 'الإجمالي المستحق', v: fmt(c.isDailySettled ? c.companyNetProfit : c.totalDue) + ' ج', sub: c.isDailySettled ? `المندوب: ${fmt(c.totalDue)} ج` : 'المرتب + العمولة' }
+      { t: c.isDailySettled ? 'الباقي أرباح للشركة' : 'الإجمالي المستحق', v: fmt(c.isDailySettled ? c.companyNetProfit : c.totalDue) + ' ج', sub: c.bonus > 0 ? `يشمل بونص +${fmt(c.bonus)} ج` : (c.isDailySettled ? `المندوب: ${fmt(c.totalDue)} ج` : 'المرتب + العمولة') }
     ];
     const gap = 12, kw = (CW - gap * 3) / 4;
     kpis.forEach((k, i) => {
@@ -1130,7 +1390,8 @@ async function downloadMonthlyDelivImg(c) {
       if (idx % 2 === 1) { ctx.fillStyle = '#f8fafc'; ctx.fillRect(PAD, ty, CW, ROW_H); }
       ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(PAD, ty); ctx.lineTo(PAD + CW, ty); ctx.stroke();
-      const vals = [dmy(d.iso), d.dayName, statusPillLabel(d.status), String(d.delivered), d.status === 'friday' ? 'إجازة' : String(c.dailyTarget), fmt(d.delivered * c.rate)];
+      const attTxt = d.status === 'pending' ? '—' : statusPillLabel(d.status);
+      const vals = [dmy(d.iso), d.dayName, attTxt, String(d.delivered), d.status === 'friday' ? 'إجازة' : String(c.dailyTarget), fmt(d.delivered * c.rate)];
       vals.forEach((v, ci) => {
         const clr = ci === 3 ? (d.delivered >= c.dailyTarget ? '#15803d' : d.delivered > 0 ? '#b45309' : '#64748b') : '#142347';
         drawCell(v, cols[ci].x, ty, cols[ci].w, ROW_H, { font: `800 13px ${FONT}`, color: clr, dir: ci === 0 || ci >= 3 ? 'ltr' : 'rtl' });
@@ -1143,8 +1404,8 @@ async function downloadMonthlyDelivImg(c) {
     ctx.fillStyle = '#142347';
     ctx.fill();
     drawCell(c.isDailySettled
-      ? `الإجمالي للمندوب (${fmt(c.totalDelivered)} × ${fmt(c.rate)} ج)  •  الباقي أرباح: ${fmt(c.companyNetProfit)} ج`
-      : `الإجمالي النهائي المستحق (${fmt(c.effectiveSalary)} مرتب + ${fmt(c.earnedComm)} عمولة)`, PAD + 18, curY, CW * 0.65, FOOT_H, { align: 'right', font: `900 15px ${FONT}`, color: '#ffffff' });
+      ? `الإجمالي للمندوب (${fmt(c.totalDelivered)} × ${fmt(c.rate)} ج${c.bonus > 0 ? ` + بونص ${fmt(c.bonus)}` : ''})  •  الباقي أرباح: ${fmt(c.companyNetProfit)} ج`
+      : `الإجمالي النهائي المستحق (${fmt(c.effectiveSalary)} مرتب + ${fmt(c.earnedComm)} عمولة${c.bonus > 0 ? ` + ${fmt(c.bonus)} بونص` : ''})`, PAD + 18, curY, CW * 0.65, FOOT_H, { align: 'right', font: `900 15px ${FONT}`, color: '#ffffff' });
     drawCell(`${fmt(c.totalDue)} جنيه`, PAD + 18, curY, CW * 0.35, FOOT_H, { align: 'left', dir: 'rtl', font: `900 20px ${FONT}`, color: '#facc15' });
 
     const url = canvas.toDataURL('image/png');
@@ -1162,17 +1423,31 @@ async function downloadMonthlyDelivImg(c) {
   }
 }
 
+$('delivModalHost').addEventListener('click', e => {
+  const attBtn = e.target.closest('[data-att-rep]');
+  if (attBtn) { handleAttendanceToggle(attBtn); }
+});
+
+$('bonusCard').addEventListener('click', e => {
+  const delBon = e.target.closest('[data-del-bonus]');
+  if (delBon) { handleDeleteBonus(delBon.dataset.delBonus, delBon); }
+});
+
 $('monthlyCardsList').addEventListener('click', e => {
   const attBtn = e.target.closest('[data-att-rep]');
   if (attBtn) { handleAttendanceToggle(attBtn); return; }
   const dlBtn = e.target.closest('[data-deliv-rep]');
   if (dlBtn) { openDeliveriesModal(dlBtn.dataset.delivRep); return; }
+  const edPay = e.target.closest('[data-edit-pay]');
+  if (edPay) { payoutEditSet.add(edPay.dataset.editPay); renderMonthlyPayroll(); return; }
+  const canPay = e.target.closest('[data-cancel-pay]');
+  if (canPay) { payoutEditSet.delete(canPay.dataset.cancelPay); renderMonthlyPayroll(); return; }
   const setBtn = e.target.closest('[data-settle-rep]');
   if (setBtn) { handleSettlementSave(setBtn.dataset.settleRep, setBtn.dataset.settleMode, undefined, setBtn); return; }
   const saveDyBtn = e.target.closest('[data-save-daily-rep]');
   if (saveDyBtn) { handleSettlementSave(saveDyBtn.dataset.saveDailyRep, 'daily', undefined, saveDyBtn); return; }
   const payBtn = e.target.closest('[data-pay-rep]');
-  if (payBtn) { handlePayoutToggle(payBtn.dataset.payRep, payBtn); return; }
+  if (payBtn) { handlePayoutToggle(payBtn.dataset.payRep, payBtn, payBtn.dataset.payAct); return; }
   const sum = e.target.closest('.att-details summary');
   if (sum) {
     const det = sum.closest('.att-details');
@@ -1361,10 +1636,12 @@ async function loadWeek() {
   curMonth = curMonthISO();
   $('salMonth').value = curMonth;
 
-  $('salMonth').addEventListener('change', () => { curMonth = $('salMonth').value || curMonthISO(); loadMonthlyPayroll(); });
+  $('salMonth').addEventListener('change', () => { curMonth = $('salMonth').value || curMonthISO(); payoutEditSet.clear(); loadMonthlyPayroll(); });
   $('wFrom').addEventListener('change', loadWeek);
   $('wTo').addEventListener('change', loadWeek);
   $('btnLoad').addEventListener('click', loadWeek);
+  $('btnAddBonus').addEventListener('click', handleAddBonus);
+  $('bonusAmt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleAddBonus(); } });
 
   const WK_SWR_KEY = 'ektisah_salaries_swr_v1';
   let swr = {};
@@ -1378,7 +1655,8 @@ async function loadWeek() {
         monthDays: swr.monthDays,
         attendance: swr.attendance || {},
         payouts: swr.payouts || {},
-        settlements: swr.settlements || {}
+        settlements: swr.settlements || {},
+        bonuses: swr.bonuses || []
       };
       renderMonthlyPayroll();
     }
@@ -1401,7 +1679,8 @@ async function loadWeek() {
           monthDays: initRes.monthDays || [],
           attendance: initRes.attendance || {},
           payouts: initRes.payouts || {},
-          settlements: initRes.settlements || {}
+          settlements: initRes.settlements || {},
+          bonuses: initRes.bonuses || []
         };
         if (initRes.month === curMonth) renderMonthlyPayroll();
       } else {
@@ -1414,7 +1693,7 @@ async function loadWeek() {
           reps: allReps, prices: pricesCfg, from, to, days: initRes.days || [],
           month: initRes.month || curMonth, monthDays: initRes.monthDays || [],
           attendance: initRes.attendance || {}, payouts: initRes.payouts || {},
-          settlements: initRes.settlements || {}
+          settlements: initRes.settlements || {}, bonuses: initRes.bonuses || []
         }));
       } catch (_) {}
     } else {
