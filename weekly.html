@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>حساب الأسبوعي</title>
+<script>(function(){if(location.protocol==='file:')return;try{sessionStorage.setItem('ektisah_cur_page','weekly.html');}catch(e){}if(location.pathname!=='/'||location.search||location.hash){try{history.replaceState({page:'weekly.html'},'','/');}catch(e){}}})();</script>
+<title>المرتبات</title>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,14 +19,209 @@
 <meta name="apple-mobile-web-app-title" content="اكتساح اكسبريس">
 <meta name="theme-color" content="#0b1736">
 <style>
+@keyframes salIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes modIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
 .week-grid>*{min-width:0}
+
+.sal-top-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sal-month-ctrl{display:flex;align-items:center;gap:8px;flex:1;min-width:220px}
+.sal-month-ctrl input[type="month"]{flex:1;min-width:0;text-align:center;font-weight:800}
+.sal-rule-note{
+  margin-top:10px;padding:8px 12px;border-radius:11px;font-size:12.5px;font-weight:800;
+  background:rgba(124,58,237,.08);border:1px solid rgba(124,58,237,.22);color:var(--ink);
+}
+.sal-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sal-overview-grid .stat{min-width:0}
+
+.sal-card{animation:salIn .34s cubic-bezier(.22,1,.36,1) both}
+.sal-card.paid{border-color:rgba(22,163,74,.45);box-shadow:0 6px 20px rgba(22,163,74,.08),var(--shadow)}
+.sal-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.sal-name-col{min-width:0;flex:1}
+.sal-name-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sal-name-row h2{margin:0;font-size:18px;font-weight:900;color:var(--ink)}
+.sal-badge-mo{background:rgba(124,58,237,.16);color:#6d28d9;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:900}
+[data-theme="dark"] .sal-badge-mo{background:rgba(139,92,246,.25);color:#ddd6fe}
+.sal-badge-paid{background:rgba(22,163,74,.16);color:#15803d;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:900}
+[data-theme="dark"] .sal-badge-paid{background:rgba(34,197,94,.24);color:#86efac}
+.sal-sub-cfg{margin-top:4px;font-size:12px;font-weight:700;color:var(--muted)}
+.sal-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.sal-btn-deliv{
+  padding:8px 13px;border-radius:11px;border:1.5px solid rgba(37,99,235,.32);
+  background:rgba(37,99,235,.1);color:#1d4ed8;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;
+  transition:transform .15s,background .2s;
+}
+.sal-btn-deliv:hover{background:#2563eb;color:#fff;transform:translateY(-1px)}
+[data-theme="dark"] .sal-btn-deliv{color:#93c5fd;border-color:rgba(96,165,250,.35)}
+.sal-btn-pay{
+  padding:8px 14px;border-radius:11px;border:2px solid rgba(22,163,74,.38);
+  background:var(--surface2);color:#15803d;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;
+  transition:transform .15s,background .2s,color .2s,box-shadow .2s;
+}
+.sal-btn-pay:hover:not(:disabled){background:rgba(22,163,74,.12);transform:translateY(-1px)}
+.sal-btn-pay.on{background:linear-gradient(135deg,#22c55e,#16a34a);border-color:#15803d;color:#fff;box-shadow:0 4px 14px rgba(22,163,74,.28)}
+.sal-btn-pay.warn-chg{border-color:#d97706;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff}
+.sal-btn-pay:disabled{opacity:.6;cursor:not-allowed}
+[data-theme="dark"] .sal-btn-pay:not(.on){color:#4ade80}
+
+.sal-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.sal-box{
+  padding:10px 12px;border-radius:13px;border:1px solid var(--line);background:var(--surface2);min-width:0;
+  display:flex;flex-direction:column;gap:4px;
+}
+.sal-box span{font-size:12px;font-weight:800;color:var(--muted)}
+.sal-box b{font-size:18px;font-weight:900;color:var(--ink);font-family:Consolas,'Courier New',monospace}
+.sal-box small{font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.45}
+.sal-box.hit b{color:#15803d}
+[data-theme="dark"] .sal-box.hit b{color:#4ade80}
+.sal-box.miss b{color:#b45309}
+[data-theme="dark"] .sal-box.miss b{color:#fbbf24}
+
+.sal-prog{height:7px;border-radius:99px;background:var(--surface);overflow:hidden;border:1px solid var(--line);margin-top:2px}
+.sal-prog>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2563eb,#6366f1);transition:width .4s ease}
+.sal-prog.hit>i{background:linear-gradient(90deg,#16a34a,#22c55e)}
+
+.sal-total-bar{
+  margin-top:10px;padding:11px 14px;border-radius:13px;color:#fff;
+  background:var(--big,linear-gradient(135deg,#1e3a73,#122349));
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.sal-total-bar span{font-size:13.5px;font-weight:800}
+.sal-total-bar b{font-size:21px;font-weight:900;font-family:Consolas,'Courier New',monospace;color:#facc15}
+
+.sal-missed-box{
+  margin-top:11px;padding:12px 13px;border-radius:14px;
+  border:1.5px solid rgba(217,119,6,.42);
+  background:linear-gradient(135deg,rgba(245,158,11,.10),rgba(239,68,68,.06));
+  animation:salIn .25s ease both;
+}
+.sal-missed-box.needs-pick{
+  border-color:rgba(220,38,38,.55);
+  box-shadow:0 0 0 3px rgba(239,68,68,.09);
+}
+.sal-missed-hdr{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  font-size:13px;font-weight:900;color:#b45309;margin-bottom:9px;
+}
+[data-theme="dark"] .sal-missed-hdr{color:#fbbf24}
+.sal-choice-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sal-choice-btn{
+  padding:10px 11px;border-radius:12px;border:1.5px solid var(--line);
+  background:var(--surface);color:var(--ink);font-family:inherit;font-size:13px;font-weight:800;
+  cursor:pointer;text-align:center;transition:transform .14s,border-color .18s,background .18s,box-shadow .18s;
+}
+.sal-choice-btn:hover:not(:disabled){transform:translateY(-1px);border-color:var(--navy2)}
+.sal-choice-btn.on.mo{
+  background:linear-gradient(135deg,#6d28d9,#4c1d95);border-color:#6d28d9;color:#fff;
+  box-shadow:0 4px 12px rgba(109,40,217,.26);
+}
+.sal-choice-btn.on.dy{
+  background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#0284c7;color:#fff;
+  box-shadow:0 4px 12px rgba(2,132,199,.26);
+}
+.sal-choice-btn:disabled{opacity:.65;cursor:not-allowed}
+.sal-daily-panel{
+  margin-top:10px;padding:11px;border-radius:12px;background:var(--surface);border:1px solid var(--line);
+  animation:salIn .2s ease both;
+}
+.sal-daily-ctrl{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.sal-daily-ctrl label{display:block;font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:4px}
+.sal-daily-ctrl input{width:130px;max-width:100%;font-weight:900;text-align:center}
+.sal-daily-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.sal-ds-item{
+  padding:8px 9px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);min-width:0;
+  display:flex;flex-direction:column;gap:3px;
+}
+.sal-ds-item span{font-size:11px;font-weight:800;color:var(--muted)}
+.sal-ds-item b{font-size:15px;font-weight:900;color:var(--ink);font-family:Consolas,'Courier New',monospace}
+.sal-ds-item.prof{background:rgba(22,163,74,.10);border-color:rgba(22,163,74,.32)}
+.sal-ds-item.prof b{color:#15803d}
+[data-theme="dark"] .sal-ds-item.prof b{color:#4ade80}
+.sal-ds-item.neg{background:rgba(220,38,38,.10);border-color:rgba(220,38,38,.32)}
+.sal-ds-item.neg b{color:#b91c1c}
+[data-theme="dark"] .sal-ds-item.neg b{color:#fca5a5}
+.sal-mo-picked-note{
+  margin-top:8px;padding:8px 10px;border-radius:10px;font-size:12px;font-weight:800;
+  background:rgba(109,40,217,.10);border:1px solid rgba(109,40,217,.24);color:var(--ink);
+}
+
+.att-details{margin-top:12px;border:1px solid var(--line);border-radius:13px;background:var(--surface2);overflow:hidden}
+.att-details summary{
+  cursor:pointer;padding:10px 12px;font-size:13px;font-weight:800;list-style:none;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.att-details summary::-webkit-details-marker{display:none}
+.att-sum-right::before{content:'▸';display:inline-block;margin-inline-end:6px;transition:transform .2s}
+.att-details[open] .att-sum-right::before{transform:rotate(90deg)}
+.att-body{padding:0 12px 12px}
+.att-legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:11.5px;font-weight:800;color:var(--muted)}
+.att-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.att-day{
+  padding:7px 6px;border-radius:10px;border:1px solid var(--line);background:var(--surface);
+  text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:2px;font-family:inherit;
+  transition:transform .14s,border-color .16s,background .16s;
+}
+.att-day:hover{transform:translateY(-1px);border-color:var(--navy2)}
+.att-day .ad-top{font-size:11px;font-weight:900;color:var(--ink)}
+.att-day .ad-deliv{font-size:10.5px;font-weight:700;color:var(--muted)}
+.att-day .ad-st{font-size:10.5px;font-weight:900;padding:2px 5px;border-radius:999px;margin-top:2px}
+.att-day.st-present{border-color:rgba(22,163,74,.38);background:rgba(22,163,74,.07)}
+.att-day.st-present .ad-st{background:rgba(22,163,74,.16);color:#15803d}
+.att-day.st-absent{border-color:rgba(220,38,38,.42);background:rgba(220,38,38,.08)}
+.att-day.st-absent .ad-st{background:rgba(220,38,38,.16);color:#b91c1c}
+.att-day.st-friday{border-color:rgba(148,163,184,.35);background:rgba(148,163,184,.12)}
+.att-day.st-friday .ad-st{background:rgba(148,163,184,.2);color:var(--muted)}
+.att-day.st-off{border-color:rgba(59,130,246,.35);background:rgba(59,130,246,.08)}
+.att-day.st-off .ad-st{background:rgba(59,130,246,.16);color:#1d4ed8}
+.att-day.st-pending{opacity:.68}
+.att-day.st-pending .ad-st{background:var(--surface2);color:var(--muted)}
+[data-theme="dark"] .att-day.st-present .ad-st{color:#4ade80}
+[data-theme="dark"] .att-day.st-absent .ad-st{color:#fca5a5}
+[data-theme="dark"] .att-day.st-off .ad-st{color:#93c5fd}
+
+/* مودال التسليمات */
+.sal-modal-backdrop{
+  position:fixed;inset:0;z-index:9900;background:rgba(11,23,54,.65);backdrop-filter:blur(4px);
+  display:flex;align-items:center;justify-content:center;padding:12px;
+}
+.sal-modal{
+  width:min(820px,100%);max-height:92dvh;display:flex;flex-direction:column;
+  background:var(--surface);border:1.5px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
+  overflow:hidden;animation:modIn .24s cubic-bezier(.22,1,.36,1) both;
+}
+.sal-modal-head{
+  padding:14px 16px;background:linear-gradient(125deg,#0b1736,#1d356b);color:#fff;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.sal-modal-head h3{margin:0;font-size:17px;font-weight:900}
+.sal-modal-acts{display:flex;align-items:center;gap:8px}
+.sal-img-btn{
+  padding:8px 13px;border-radius:10px;border:0;cursor:pointer;font-family:inherit;font-weight:800;font-size:13px;
+  background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;
+}
+.sal-modal-x{
+  width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.28);
+  background:rgba(255,255,255,.12);color:#fff;font-size:16px;font-weight:900;cursor:pointer;
+}
+.sal-modal-body{padding:14px 16px;overflow-y:auto}
+.sal-mod-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.sal-mod-kpis .stat{min-width:0}
+
+@media(max-width:760px){
+  .sal-overview-grid{grid-template-columns:1fr 1fr}
+  .sal-metrics{grid-template-columns:1fr}
+  .sal-mod-kpis{grid-template-columns:1fr 1fr}
+  .sal-choice-row{grid-template-columns:1fr}
+  .sal-daily-stats{grid-template-columns:1fr 1fr}
+  .sal-month-ctrl{width:100%;flex-wrap:wrap}
+  .att-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 @media(max-width:640px){.week-grid{grid-template-columns:1fr!important}}
 </style>
 </head>
 <body>
 
 <header>
-  <h1>🗓️ حساب الأسبوعي</h1>
+  <h1>💼 المرتبات</h1>
   <div style="display:flex;align-items:center;gap:8px" id="hdrActions">
     <button class="hbtn theme" id="themeBtn" onclick="toggleTheme(this)" title="تبديل الوضع">🌙</button>
   </div>
@@ -40,7 +236,7 @@
     <a class="nav-item" href="manage.html"><span class="ni">👥</span><span>المناديب&amp;الشركات</span></a>
     <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
     <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
-    <a class="nav-item on" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
+    <a class="nav-item on" href="weekly.html"><span class="ni">💼</span><span>المرتبات</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
     <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>مصاريف&amp;car</span></a>
@@ -50,44 +246,98 @@
 
   <main class="content">
     <div class="card">
-      <h2 class="sec">عمولات المندوب في الأسبوع</h2>
-      <div class="grid week-grid">
-        <div><label>المندوب</label><div id="wRepMount"></div></div>
-        <div><label>من تاريخ</label><input type="date" id="wFrom"></div>
-        <div><label>إلى تاريخ</label><input type="date" id="wTo"></div>
-        <div><label>&nbsp;</label><button class="btn full" id="btnLoad" style="margin-top:0">🔄 عرض</button></div>
-      </div>
-      <div id="weekLabel" class="muted" style="margin-top:10px"></div>
-    </div>
-
-    <div class="card">
-      <div class="stats">
-        <div class="stat s-cash">عدد الشحنات<b id="sCount">0</b></div>
-        <div class="stat s-all">إجمالي العمولة<b id="sComm">0</b></div>
-        <div class="stat s-insta">عدد الأيام<b id="sDays">0</b></div>
+      <div class="ctrl">
+        <div class="seg">
+          <button type="button" id="tabMonthly" class="on" onclick="setPayTab('monthly')">💼 المرتبات الشهرية والحضور</button>
+          <button type="button" id="tabWeekly" onclick="setPayTab('weekly')">🗓️ حساب الأسبوعي</button>
+        </div>
       </div>
     </div>
 
-    <div class="card">
-      <h2 class="sec">تفصيل الأيام</h2>
-      <div class="tbl-box">
-        <div class="tscroll">
-          <table>
-            <thead><tr><th>التاريخ</th><th>عدد الشحنات</th><th>العمولة</th></tr></thead>
-            <tbody id="dBody"><tr><td colspan="3" class="muted">اختار مندوب</td></tr></tbody>
-          </table>
+    <!-- ===== قسم المرتبات الشهرية ===== -->
+    <div id="monthlySection">
+      <div class="card">
+        <div class="sal-top-bar">
+          <div class="sal-month-ctrl">
+            <button type="button" class="btn ghost" style="padding:9px 11px;font-size:13px" onclick="shiftMonth(-1)">› السابق</button>
+            <input type="month" id="salMonth">
+            <button type="button" class="btn ghost" style="padding:9px 11px;font-size:13px" onclick="shiftMonth(1)">التالي ‹</button>
+          </div>
+          <button type="button" class="btn ghost" style="padding:9px 13px;font-size:13px" onclick="loadMonthlyPayroll(true)">🔄 تحديث</button>
+        </div>
+        <div class="sal-rule-note">📌 الشهر 26 يوم عمل (الجمعات إجازة) — يوم الغياب يُخصم (المرتب ÷ 26) — لو المندوب محققش التارجت تقدر تحاسبه آخر الشهر <b>شهري</b> (مرتب + عمولة) أو <b>يومي</b> (تحدد عمولة الأوردر والباقي أرباح) — الضغط على <b>تم القبض</b> بيخصم مرتبه من أرباح الشهر</div>
+      </div>
+
+      <div class="card">
+        <div class="sal-overview-grid">
+          <div class="stat s-all">مناديب شهريين<b id="mRepsCount">0</b></div>
+          <div class="stat s-cash">تسليمات الشهر<b id="mTotalDelivered">0</b></div>
+          <div class="stat s-voda">إجمالي المستحق<b id="mTotalDue">0</b></div>
+          <div class="stat s-insta">تم قبضه<b id="mTotalPaid">0</b></div>
+        </div>
+      </div>
+
+      <div id="monthlyCardsList">
+        <div class="card"><div class="muted">جاري التحميل...</div></div>
+      </div>
+    </div>
+
+    <!-- ===== قسم الأسبوعي القديم ===== -->
+    <div id="weeklySection" style="display:none">
+      <div class="card">
+        <h2 class="sec">عمولات المندوب في الأسبوع</h2>
+        <div class="grid week-grid">
+          <div><label>المندوب</label><div id="wRepMount"></div></div>
+          <div><label>من تاريخ</label><input type="date" id="wFrom"></div>
+          <div><label>إلى تاريخ</label><input type="date" id="wTo"></div>
+          <div><label>&nbsp;</label><button class="btn full" id="btnLoad" style="margin-top:0">🔄 عرض</button></div>
+        </div>
+        <div id="weekLabel" class="muted" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <div class="stats">
+          <div class="stat s-cash">عدد الشحنات<b id="sCount">0</b></div>
+          <div class="stat s-all">إجمالي العمولة<b id="sComm">0</b></div>
+          <div class="stat s-insta">عدد الأيام<b id="sDays">0</b></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="sec">تفصيل الأيام</h2>
+        <div class="tbl-box">
+          <div class="tscroll">
+            <table>
+              <thead><tr><th>التاريخ</th><th>عدد الشحنات</th><th>العمولة</th></tr></thead>
+              <tbody id="dBody"><tr><td colspan="3" class="muted">اختار مندوب</td></tr></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
   </main>
 </div>
 
+<div id="delivModalHost"></div>
+
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
 document.addEventListener('wheel', () => { if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur(); }, { passive: true });
 
+const AR_DAYS = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const WORK_DAYS = 26;
 const $ = id => document.getElementById(id);
+
+let payTab = 'monthly';
 let selectedRep = '';
+let allReps = [];
+let pricesCfg = null;
+let curMonth = '';
+const monthCache = {}; // ym -> { monthDays, attendance, payouts, settlements }
+let lastMonthlyCalcMap = {};
+const openAttSet = new Set();
+const draftDailyRateMap = {};
 
 function call(action, params = {}) {
   return new Promise((resolve, reject) => {
@@ -106,8 +356,11 @@ function call(action, params = {}) {
 function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
 function pad(n) { return String(n).padStart(2, '0'); }
 function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function todayISO() { return isoOf(new Date()); }
+function curMonthISO() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function dmy(iso) { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
+function monthLabel(ym) { const m = String(ym || '').match(/^(\d{4})-(\d{2})$/); return m ? AR_MONTHS[Number(m[2]) - 1] + ' ' + m[1] : ym; }
 
 function toast(text, ok) {
   const t = document.createElement('div');
@@ -163,6 +416,7 @@ function initAuth() {
     try {
       const u = JSON.parse(raw);
       isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      if (isAdminUser) document.body.classList.add('is-admin');
       if (!(isAdminUser || u.access === 'all' || u.access === 'subadmin')) {
         location.replace('profit.html');
         return false;
@@ -228,6 +482,742 @@ function initAuth() {
   return false;
 }
 
+function setPayTab(tab) {
+  payTab = tab === 'weekly' ? 'weekly' : 'monthly';
+  $('tabMonthly').classList.toggle('on', payTab === 'monthly');
+  $('tabWeekly').classList.toggle('on', payTab === 'weekly');
+  $('monthlySection').style.display = payTab === 'monthly' ? '' : 'none';
+  $('weeklySection').style.display = payTab === 'weekly' ? '' : 'none';
+}
+
+function rowDeliveryCount(it) {
+  if (!it) return 0;
+  const c = Number(it.count);
+  if (c > 0) return c;
+  let sum = 0;
+  if (it.zin) Object.values(it.zin).forEach(v => { sum += Number(v) || 0; });
+  if (it.zout) Object.values(it.zout).forEach(v => { sum += Number(v) || 0; });
+  return sum;
+}
+
+function priceAtDate(k, isoDate) {
+  const cfg = pricesCfg;
+  const hist = cfg && cfg.history && cfg.history[k];
+  if (Array.isArray(hist) && hist.length) {
+    const d = String(isoDate || '').slice(0, 10);
+    let chosen = hist[0];
+    if (d) {
+      for (let i = 0; i < hist.length; i++) {
+        if (hist[i].from <= d) chosen = hist[i];
+      }
+    } else {
+      chosen = hist[hist.length - 1];
+    }
+    return { inZone: Number(chosen.inZone) || 0, outZone: Number(chosen.outZone) || 0 };
+  }
+  return {
+    inZone: Number(cfg && cfg.prices && cfg.prices.inZone && cfg.prices.inZone[k]) || 0,
+    outZone: Number(cfg && cfg.prices && cfg.prices.outZone && cfg.prices.outZone[k]) || 0
+  };
+}
+
+function rowGrossCompanyFee(it, isoDate) {
+  if (!it || !pricesCfg) return 0;
+  const keys = pricesCfg.keys || [];
+  const outKeys = pricesCfg.outKeys || [];
+  let sum = 0;
+  keys.forEach(k => {
+    const pr = priceAtDate(k, isoDate);
+    const zi = Number(it.zin && it.zin[k]) || 0;
+    const zo = (pr.outZone > 0 || outKeys.includes(k)) ? (Number(it.zout && it.zout[k]) || 0) : 0;
+    sum += zi * pr.inZone + zo * pr.outZone;
+  });
+  return sum;
+}
+
+function calcMonthlyRep(rep, ym, cacheObj) {
+  const [yr, mo] = ym.split('-').map(Number);
+  const lastDay = new Date(yr, mo, 0).getDate();
+  const salary = Number(rep.salary) > 0 ? Number(rep.salary) : 15000;
+  const repRate = Number(rep.rate) > 0 ? Number(rep.rate) : 15;
+  const dailyTarget = Number(rep.target) > 0 ? Number(rep.target) : 35;
+  const monthlyTarget = dailyTarget * WORK_DAYS;
+  const dailyRate = salary / WORK_DAYS;
+
+  const dayRowsMap = {};
+  const dayGrossMap = {};
+  const savedDates = new Set();
+  ((cacheObj && cacheObj.monthDays) || []).forEach(entry => {
+    if (!entry || !entry.d || !Array.isArray(entry.rows)) return;
+    if (entry.rows.length) savedDates.add(entry.d);
+    const it = entry.rows.find(r => String(r.rep || '').trim() === rep.name);
+    if (it) {
+      dayRowsMap[entry.d] = rowDeliveryCount(it);
+      dayGrossMap[entry.d] = rowGrossCompanyFee(it, entry.d);
+    }
+  });
+
+  const attMap = ((cacheObj && cacheObj.attendance && cacheObj.attendance[rep.name]) || {});
+  const today = todayISO();
+  const days = [];
+  let presentDays = 0, absentDays = 0, fridayDays = 0, totalDelivered = 0, grossCompanyFee = 0;
+
+  for (let d = 1; d <= lastDay; d++) {
+    const iso = ym + '-' + pad(d);
+    const dow = new Date(yr, mo - 1, d).getDay();
+    const dayName = AR_DAYS[dow];
+    const delivered = dayRowsMap[iso] || 0;
+    const manual = attMap[iso] || '';
+    let status = '';
+    if (manual) status = manual;
+    else if (dow === 5) status = 'friday';
+    else if (delivered > 0) status = 'present';
+    else if (iso <= today && savedDates.has(iso)) status = 'absent';
+    else status = 'pending';
+
+    if (status === 'present') presentDays++;
+    else if (status === 'absent') absentDays++;
+    else if (status === 'friday') fridayDays++;
+    totalDelivered += delivered;
+    grossCompanyFee += dayGrossMap[iso] || 0;
+
+    days.push({ day: d, iso, dow, dayName, delivered, status, manual });
+  }
+
+  grossCompanyFee = Math.round(grossCompanyFee * 100) / 100;
+  const absenceDeduct = Math.round(absentDays * dailyRate * 100) / 100;
+  const netSalary = Math.max(0, Math.round((salary - absenceDeduct) * 100) / 100);
+  const targetPct = monthlyTarget > 0 ? Math.round((totalDelivered / monthlyTarget) * 1000) / 10 : 0;
+  const targetMet = totalDelivered >= monthlyTarget;
+  const potentialComm = Math.round(totalDelivered * repRate * 100) / 100;
+
+  const payout = (cacheObj && cacheObj.payouts && cacheObj.payouts[rep.name]) || null;
+  const settle = (cacheObj && cacheObj.settlements && cacheObj.settlements[rep.name]) || null;
+  const needsChoice = !targetMet && !settle;
+  const activeMode = targetMet ? 'monthly' : (settle ? settle.mode : 'monthly');
+
+  const draftKey = ym + '::' + rep.name;
+  const savedDailyRate = settle && Number(settle.dailyRate) > 0
+    ? Number(settle.dailyRate)
+    : (payout && payout.mode === 'daily' && Number(payout.dailyRate) > 0 ? Number(payout.dailyRate) : 27);
+  const dailyRateUsed = draftDailyRateMap[draftKey] > 0 ? draftDailyRateMap[draftKey] : savedDailyRate;
+
+  const isDailySettled = activeMode === 'daily';
+  const effectiveRate = isDailySettled ? dailyRateUsed : repRate;
+  const effectiveSalary = isDailySettled ? 0 : netSalary;
+  const earnedComm = Math.round(totalDelivered * effectiveRate * 100) / 100;
+  const totalDue = Math.round((effectiveSalary + earnedComm) * 100) / 100;
+  const companyNetProfit = Math.round((grossCompanyFee - totalDue) * 100) / 100;
+
+  return {
+    rep, ym, salary, repRate, rate: effectiveRate, dailyTarget, monthlyTarget, dailyRate,
+    days, presentDays, absentDays, fridayDays, totalDelivered, grossCompanyFee,
+    absenceDeduct, netSalary, effectiveSalary, targetPct, targetMet, potentialComm,
+    earnedComm, totalDue, companyNetProfit, payout, settle, needsChoice,
+    activeMode, isDailySettled, dailyRateUsed, savedDailyRate
+  };
+}
+
+function statusPillLabel(st) {
+  if (st === 'present') return '✓ حاضر';
+  if (st === 'absent') return '✕ غائب';
+  if (st === 'friday') return 'جمعة إجازة';
+  if (st === 'off') return 'معفى';
+  return '—';
+}
+
+function renderMonthlyPayroll() {
+  const box = $('monthlyCardsList');
+  const monthlyReps = (allReps || []).filter(r => r.payType === 'monthly');
+  const cacheObj = monthCache[curMonth] || { monthDays: [], attendance: {}, payouts: {}, settlements: {} };
+
+  if (!monthlyReps.length) {
+    $('mRepsCount').textContent = '0';
+    $('mTotalDelivered').textContent = '0';
+    $('mTotalDue').textContent = '0';
+    $('mTotalPaid').textContent = '0';
+    box.innerHTML = `<div class="card" style="text-align:center;padding:22px">
+      <div style="font-size:28px;margin-bottom:6px">💼</div>
+      <b>مفيش مناديب بنظام الشهر حالياً</b>
+      <div class="muted" style="margin-top:6px">من صفحة <a href="manage.html" style="color:var(--navy2);font-weight:900">المناديب&amp;الشركات</a> اختار نظام الحساب "شهري" لأي مندوب (15,000 + عمولة 15 ج + تارجت 35/يوم)</div>
+    </div>`;
+    return;
+  }
+
+  lastMonthlyCalcMap = {};
+  let sumDelivered = 0, sumDue = 0, sumPaid = 0;
+
+  const html = monthlyReps.map((rep, idx) => {
+    const c = calcMonthlyRep(rep, curMonth, cacheObj);
+    lastMonthlyCalcMap[rep.name] = c;
+    sumDelivered += c.totalDelivered;
+    sumDue += c.totalDue;
+    const isPaid = Boolean(c.payout);
+    const paidAmt = isPaid ? (Number(c.payout.totalAmount) || 0) : 0;
+    if (isPaid) sumPaid += paidAmt;
+    const amtChanged = isPaid && Math.abs(paidAmt - c.totalDue) > 0.01;
+    const isAttOpen = openAttSet.has(rep.name);
+    const barW = Math.min(100, Math.round(c.targetPct));
+    const remTarget = Math.max(0, c.monthlyTarget - c.totalDelivered);
+
+    const attCells = c.days.map(d => `<button type="button" class="att-day st-${d.status}"
+      data-att-rep="${esc(rep.name)}" data-att-date="${d.iso}" data-att-cur="${d.status}" data-att-dow="${d.dow}"
+      title="${dmy(d.iso)} (${d.dayName}) — اضغط للتعديل">
+      <span class="ad-top">${d.day} ${esc(d.dayName.replace('ال',''))}</span>
+      <span class="ad-deliv">${d.delivered ? d.delivered + ' شحنة' : '0'}</span>
+      <span class="ad-st">${statusPillLabel(d.status)}</span>
+    </button>`).join('');
+
+    const payBtnCls = isPaid ? (amtChanged ? 'sal-btn-pay on warn-chg' : 'sal-btn-pay on') : 'sal-btn-pay';
+    const payBtnTxt = isPaid
+      ? (amtChanged ? `🔄 تحديث القبض (${fmt(c.totalDue)})` : (c.payout.mode === 'daily' ? `✅ تم القبض (يومي)` : `✅ تم القبض`))
+      : (c.isDailySettled ? `💵 تم القبض (يومي)` : `💵 تم القبض`);
+
+    const missedBoxHtml = !c.targetMet ? `
+      <div class="sal-missed-box${c.needsChoice ? ' needs-pick' : ''}" id="missed-box-${idx}">
+        <div class="sal-missed-hdr">
+          <span>⚠️ لم يحقق التارجت الشهري (${fmt(c.totalDelivered)} / ${fmt(c.monthlyTarget)} — متبقي ${fmt(remTarget)} شحنة) — هيتم محاسبته إزاي؟</span>
+        </div>
+        <div class="sal-choice-row">
+          <button type="button" class="sal-choice-btn mo${!c.needsChoice && !c.isDailySettled ? ' on' : ''}"
+            data-settle-rep="${esc(rep.name)}" data-settle-mode="monthly">
+            💼 شهري (مرتب ثابت + ${fmt(c.repRate)} ج/أوردر)
+          </button>
+          <button type="button" class="sal-choice-btn dy${c.isDailySettled ? ' on' : ''}"
+            data-settle-rep="${esc(rep.name)}" data-settle-mode="daily">
+            📦 يومي (تحديد عمولة الأوردر والباقي أرباح)
+          </button>
+        </div>
+        ${c.isDailySettled ? `
+          <div class="sal-daily-panel">
+            <div class="sal-daily-ctrl">
+              <div>
+                <label>عمولة المندوب في اليومي (ج/أوردر)</label>
+                <input type="number" inputmode="decimal" min="1" step="any" data-daily-rate-inp="${esc(rep.name)}" value="${c.dailyRateUsed}">
+              </div>
+              <button type="button" class="btn" style="padding:9px 14px;font-size:13px" data-save-daily-rep="${esc(rep.name)}">💾 حفظ العمولة</button>
+            </div>
+            <div class="sal-daily-stats">
+              <div class="sal-ds-item"><span>عدد التسليمات</span><b>${fmt(c.totalDelivered)}</b></div>
+              <div class="sal-ds-item"><span>عمولة المندوب (${fmt(c.dailyRateUsed)} ج)</span><b>${fmt(c.earnedComm)} ج</b></div>
+              <div class="sal-ds-item"><span>إجمالي رسوم الشركات</span><b>${fmt(c.grossCompanyFee)} ج</b></div>
+              <div class="sal-ds-item ${c.companyNetProfit >= 0 ? 'prof' : 'neg'}"><span>الباقي أرباح للشركة</span><b>${fmt(c.companyNetProfit)} ج</b></div>
+            </div>
+          </div>
+        ` : (!c.needsChoice ? `
+          <div class="sal-mo-picked-note">✓ تم اعتماد المحاسبة <b>شهري</b>: المرتب الثابت (${fmt(c.netSalary)} ج) + عمولة كل أوردر (${fmt(c.totalDelivered)} × ${fmt(c.repRate)} ج = ${fmt(c.earnedComm)} ج) = <b>${fmt(c.totalDue)} ج</b></div>
+        ` : '')}
+      </div>` : '';
+
+    return `<div class="card sal-card${isPaid ? ' paid' : ''}" style="animation-delay:${idx * 45}ms">
+      <div class="sal-card-head">
+        <div class="sal-name-col">
+          <div class="sal-name-row">
+            <h2>👤 ${esc(rep.name)}</h2>
+            <span class="sal-badge-mo">${c.isDailySettled ? `شهري ← محاسبة يومي (${fmt(c.dailyRateUsed)} ج)` : 'شهري'}</span>
+            ${isPaid ? `<span class="sal-badge-paid">✓ تم القبض (${fmt(paidAmt)} ج)</span>` : ''}
+          </div>
+          <div class="sal-sub-cfg">المرتب الثابت: ${fmt(c.salary)} ج (÷ 26 يوم = ${fmt(c.dailyRate)} ج/يوم) • عمولة الشهري: ${fmt(c.repRate)} ج • التارجت: ${c.dailyTarget}/يوم</div>
+        </div>
+        <div class="sal-actions">
+          <button type="button" class="sal-btn-deliv" data-deliv-rep="${esc(rep.name)}">📋 التسليمات</button>
+          <button type="button" class="${payBtnCls}" data-pay-rep="${esc(rep.name)}">${payBtnTxt}</button>
+        </div>
+      </div>
+
+      <div class="sal-metrics">
+        <div class="sal-box">
+          <span>${c.isDailySettled ? 'المرتب الثابت (محول ليومي)' : 'المرتب (بعد الحضور والغياب)'}</span>
+          <b>${fmt(c.effectiveSalary)}</b>
+          <small>${c.isDailySettled
+            ? `ملغي لتحويله لمحاسبة يومي (بدل ${fmt(c.netSalary)})`
+            : (c.absentDays ? `خصم ${c.absentDays} يوم غياب (−${fmt(c.absenceDeduct)}) من ${fmt(c.salary)}` : `كامل بدون غياب (${c.presentDays} يوم حضور مسجل)`)}</small>
+        </div>
+        <div class="sal-box ${c.targetMet ? 'hit' : ''}">
+          <span>التسليمات من توتال التارجت</span>
+          <b>${fmt(c.totalDelivered)} / ${fmt(c.monthlyTarget)} (${c.targetPct}%)</b>
+          <div class="sal-prog${c.targetMet ? ' hit' : ''}"><i style="width:${barW}%"></i></div>
+          <small>${c.targetMet ? `✓ حقق التارجت الكلي (${c.dailyTarget} × 26)` : `متبقي ${fmt(remTarget)} شحنة لتحقيق التارجت`}</small>
+        </div>
+        <div class="sal-box ${c.targetMet ? 'hit' : 'miss'}">
+          <span>حساب العمولة (${fmt(c.rate)} ج/أوردر)</span>
+          <b>${fmt(c.earnedComm)}</b>
+          <small>${fmt(c.totalDelivered)} × ${fmt(c.rate)} ج${c.isDailySettled ? ' (عمولة اليومي)' : (c.needsChoice ? ' (شهري لو تم اختياره)' : '')}</small>
+        </div>
+      </div>
+
+      ${missedBoxHtml}
+
+      <div class="sal-total-bar">
+        <span>${c.isDailySettled
+          ? `💰 المستحق للمندوب (يومي: ${fmt(c.totalDelivered)} × ${fmt(c.rate)} ج) — والباقي أرباح: ${fmt(c.companyNetProfit)} ج`
+          : `💰 الإجمالي المستحق (${fmt(c.effectiveSalary)} مرتب + ${fmt(c.earnedComm)} عمولة)`}</span>
+        <b>${fmt(c.totalDue)} ج</b>
+      </div>
+
+      <details class="att-details" data-att-details="${esc(rep.name)}"${isAttOpen ? ' open' : ''}>
+        <summary>
+          <span class="att-sum-right">📅 جدول الحضور لشهر ${esc(monthLabel(curMonth))}</span>
+          <span class="pill">${c.presentDays} حضور • ${c.absentDays} غياب • ${c.fridayDays} جمعة</span>
+        </summary>
+        <div class="att-body">
+          <div class="att-legend">💡 اضغط على أي يوم لتغيير الحضور (✓ حاضر ← ✕ غائب ← معفى بدون خصم ← تلقائي)</div>
+          <div class="att-grid">${attCells}</div>
+        </div>
+      </details>
+    </div>`;
+  }).join('');
+
+  $('mRepsCount').textContent = fmt(monthlyReps.length);
+  $('mTotalDelivered').textContent = fmt(sumDelivered);
+  $('mTotalDue').textContent = fmt(sumDue);
+  $('mTotalPaid').textContent = fmt(sumPaid);
+  box.innerHTML = html;
+}
+
+async function loadMonthlyPayroll(force = false) {
+  const ym = $('salMonth').value || curMonthISO();
+  curMonth = ym;
+  if (!force && monthCache[ym] && pricesCfg) {
+    renderMonthlyPayroll();
+    return;
+  }
+  const parts = ym.split('-');
+  const lastD = new Date(Number(parts[0]), Number(parts[1]), 0).getDate();
+  const mFrom = ym + '-01', mTo = ym + '-' + pad(lastD);
+
+  if (!monthCache[ym]) {
+    $('monthlyCardsList').innerHTML = '<div class="card"><div class="muted">جاري تحميل بيانات الشهر والحضور...</div></div>';
+  }
+  try {
+    const [repsRes, prRes, monthDays, attendance, payouts, settlements] = await Promise.all([
+      allReps.length && !force ? Promise.resolve(allReps) : call('getReps'),
+      pricesCfg && !force ? Promise.resolve(pricesCfg) : call('getPrices'),
+      call('getDaysBatch', { from: mFrom, to: mTo }),
+      call('getAttendanceMonth', { month: ym }),
+      call('getSalaryPayouts', { month: ym }),
+      call('getRepSettlements', { month: ym }).catch(() => ({}))
+    ]);
+    allReps = repsRes || [];
+    if (prRes) pricesCfg = prRes;
+    monthCache[ym] = {
+      monthDays: monthDays || [],
+      attendance: attendance || {},
+      payouts: payouts || {},
+      settlements: settlements || {}
+    };
+    renderMonthlyPayroll();
+  } catch (e) {
+    toast('تعذر تحميل المرتبات: ' + e.message, false);
+  }
+}
+
+function shiftMonth(delta) {
+  const [y, m] = (curMonth || curMonthISO()).split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  curMonth = d.getFullYear() + '-' + pad(d.getMonth() + 1);
+  $('salMonth').value = curMonth;
+  loadMonthlyPayroll();
+}
+
+async function handleAttendanceToggle(btn) {
+  const rep = btn.dataset.attRep;
+  const date = btn.dataset.attDate;
+  const curSt = btn.dataset.attCur;
+  const isFri = Number(btn.dataset.attDow) === 5;
+  let next = 'present';
+  if (isFri) {
+    next = curSt === 'present' ? 'auto' : 'present';
+  } else {
+    if (curSt === 'present') next = 'absent';
+    else if (curSt === 'absent') next = 'off';
+    else if (curSt === 'off') next = 'auto';
+    else next = 'present';
+  }
+
+  const cacheObj = monthCache[curMonth] || (monthCache[curMonth] = { monthDays: [], attendance: {}, payouts: {} });
+  if (!cacheObj.attendance[rep]) cacheObj.attendance[rep] = {};
+  const prevManual = cacheObj.attendance[rep][date];
+  if (next === 'auto') delete cacheObj.attendance[rep][date];
+  else cacheObj.attendance[rep][date] = next;
+  openAttSet.add(rep);
+  renderMonthlyPayroll();
+
+  try {
+    const fresh = await call('saveRepAttendance', { month: curMonth, rep, date, status: next });
+    if (fresh) { cacheObj.attendance = fresh; renderMonthlyPayroll(); }
+  } catch (e) {
+    if (prevManual === undefined) delete cacheObj.attendance[rep][date];
+    else cacheObj.attendance[rep][date] = prevManual;
+    renderMonthlyPayroll();
+    toast('فشل حفظ الحضور: ' + e.message, false);
+  }
+}
+
+async function handleSettlementSave(repName, mode, rateOverride, btnEl) {
+  const c = lastMonthlyCalcMap[repName];
+  if (!c) return;
+  const md = mode === 'daily' ? 'daily' : 'monthly';
+  let dr = 0;
+  if (md === 'daily') {
+    const card = btnEl ? btnEl.closest('.sal-card') : null;
+    const inp = card ? card.querySelector(`[data-daily-rate-inp]`) : null;
+    dr = rateOverride !== undefined ? Number(rateOverride) : (inp ? Number(inp.value) : c.dailyRateUsed);
+    if (!(dr > 0)) return toast('اكتب عمولة الأوردر في اليومي أكبر من صفر', false);
+    draftDailyRateMap[curMonth + '::' + repName] = dr;
+  } else {
+    delete draftDailyRateMap[curMonth + '::' + repName];
+  }
+
+  if (btnEl) btnEl.disabled = true;
+  try {
+    const res = await call('saveRepSettlement', {
+      month: curMonth,
+      rep: repName,
+      mode: md,
+      dailyRate: md === 'daily' ? dr : 0
+    });
+    const cacheObj = monthCache[curMonth] || (monthCache[curMonth] = { monthDays: [], attendance: {}, payouts: {}, settlements: {} });
+    cacheObj.settlements = (res && res.settlements) || {};
+    if (res && res.payouts) cacheObj.payouts = res.payouts;
+    renderMonthlyPayroll();
+    toast(md === 'daily'
+      ? `✅ تم تحويل محاسبة ${repName} ليومي (${fmt(dr)} ج/أوردر) — الباقي أرباح للشركة`
+      : `✅ تم اعتماد محاسبة ${repName} شهري (المرتب الثابت + عمولة الأوردرات)`, true);
+  } catch (e) {
+    toast('تعذر حفظ طريقة المحاسبة: ' + e.message, false);
+  } finally {
+    if (btnEl) btnEl.disabled = false;
+  }
+}
+
+async function handlePayoutToggle(repName, btn) {
+  const c = lastMonthlyCalcMap[repName];
+  if (!c) return;
+  const isPaid = Boolean(c.payout);
+  const amtChanged = isPaid && Math.abs((Number(c.payout.totalAmount) || 0) - c.totalDue) > 0.01;
+  if (!isPaid && !c.targetMet && c.needsChoice) {
+    toast('اختار الأول طريقة المحاسبة (شهري ولا يومي) تحت الكارت 👇', false);
+    return;
+  }
+  let wantPaid = 1;
+  if (isPaid && !amtChanged) {
+    if (!confirm(`إلغاء اعتماد قبض "${repName}" (${fmt(c.payout.totalAmount)} ج)${c.payout.mode === 'daily' ? '' : ' وإرجاعه للأرباح'}؟`)) return;
+    wantPaid = 0;
+  } else if (amtChanged) {
+    if (!confirm(`تحديث مبلغ القبض للمندوب "${repName}" إلى ${fmt(c.totalDue)} ج؟`)) return;
+    wantPaid = 1;
+  } else if (c.isDailySettled) {
+    if (!confirm(`تأكيد تسليم عمولة اليومي لـ "${repName}" (${fmt(c.totalDelivered)} شحنة × ${fmt(c.rate)} ج = ${fmt(c.totalDue)} ج)؟\nالباقي أرباح للشركة: ${fmt(c.companyNetProfit)} ج`)) return;
+    wantPaid = 1;
+  } else {
+    if (!confirm(`تأكيد تسليم المرتب لـ "${repName}" بمبلغ ${fmt(c.totalDue)} ج وخصمه من أرباح شهر ${monthLabel(curMonth)}؟`)) return;
+    wantPaid = 1;
+  }
+
+  btn.disabled = true;
+  try {
+    if (wantPaid && c.isDailySettled && (!c.settle || Math.abs(c.dailyRateUsed - c.savedDailyRate) > 0.01)) {
+      const sRes = await call('saveRepSettlement', {
+        month: curMonth,
+        rep: repName,
+        mode: 'daily',
+        dailyRate: c.dailyRateUsed
+      });
+      if (!monthCache[curMonth]) monthCache[curMonth] = { monthDays: [], attendance: {}, payouts: {}, settlements: {} };
+      monthCache[curMonth].settlements = (sRes && sRes.settlements) || {};
+      delete draftDailyRateMap[curMonth + '::' + repName];
+    }
+    const res = await call('toggleSalaryPayout', {
+      month: curMonth,
+      rep: repName,
+      paid: wantPaid,
+      totalAmount: c.totalDue,
+      baseSalary: c.effectiveSalary,
+      commission: c.earnedComm,
+      presentDays: c.presentDays,
+      absentDays: c.absentDays,
+      delivered: c.totalDelivered,
+      target: c.monthlyTarget,
+      mode: c.activeMode,
+      dailyRate: c.isDailySettled ? c.rate : 0
+    });
+    if (!monthCache[curMonth]) monthCache[curMonth] = { monthDays: [], attendance: {}, payouts: {}, settlements: {} };
+    monthCache[curMonth].payouts = (res && res.payouts) || {};
+    renderMonthlyPayroll();
+    toast(wantPaid
+      ? (c.isDailySettled
+          ? `✅ تم اعتماد قبض عمولة اليومي لـ ${repName} (${fmt(c.totalDue)} ج)`
+          : `✅ تم اعتماد قبض ${repName} (${fmt(c.totalDue)} ج) وخصمه من أرباح الشهر`)
+      : `تم إلغاء قبض ${repName}`, true);
+  } catch (e) {
+    toast('تعذر حفظ حالة القبض: ' + e.message, false);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function openDeliveriesModal(repName) {
+  const c = lastMonthlyCalcMap[repName];
+  if (!c) return;
+  const rowsHtml = c.days.map(d => {
+    const stLbl = statusPillLabel(d.status);
+    const delCls = d.delivered >= c.dailyTarget ? 'pill pos' : d.delivered > 0 ? 'pill' : 'pill';
+    const tgtTxt = d.status === 'friday' ? 'إجازة' : c.dailyTarget;
+    const dayComm = d.delivered * c.rate;
+    return `<tr>
+      <td>${dmy(d.iso)}</td>
+      <td>${esc(d.dayName)}</td>
+      <td><span class="pill">${stLbl}</span></td>
+      <td><span class="${delCls}">${d.delivered}</span></td>
+      <td>${tgtTxt}</td>
+      <td><span class="amt">${fmt(dayComm)}</span></td>
+    </tr>`;
+  }).join('');
+
+  $('delivModalHost').innerHTML = `<div class="sal-modal-backdrop" id="delivBackdrop">
+    <div class="sal-modal" role="dialog" aria-modal="true">
+      <div class="sal-modal-head">
+        <div>
+          <h3>📋 جدول تسليمات ${esc(repName)} — ${esc(monthLabel(c.ym))}</h3>
+          <div style="font-size:12px;color:#fde68a;margin-top:3px">التارجت: ${c.dailyTarget} شحنة/يوم (إجمالي ${c.monthlyTarget}) • عمولة الأوردر: ${c.rate} ج</div>
+        </div>
+        <div class="sal-modal-acts">
+          <button type="button" class="sal-img-btn" id="btnDlMonthlyImg">📸 تحميل الصورة</button>
+          <button type="button" class="sal-modal-x" id="btnCloseDelivModal">✕</button>
+        </div>
+      </div>
+      <div class="sal-modal-body">
+        <div class="sal-mod-kpis">
+          <div class="stat s-cash">${c.isDailySettled ? 'المرتب (محول يومي)' : 'المرتب الصافي'}<b>${fmt(c.effectiveSalary)}</b></div>
+          <div class="stat s-all">التسليمات (${c.targetPct}%)<b>${fmt(c.totalDelivered)} / ${fmt(c.monthlyTarget)}</b></div>
+          <div class="stat s-voda">حساب العمولة (${fmt(c.rate)} ج)<b>${fmt(c.earnedComm)}</b></div>
+          <div class="stat s-insta">الإجمالي الكلي<b>${fmt(c.totalDue)}</b></div>
+        </div>
+        <div class="tbl-box"><div class="tscroll">
+          <table>
+            <thead>
+              <tr>
+                <th>التاريخ</th>
+                <th>اليوم</th>
+                <th>الحضور</th>
+                <th>عدد التسليمات</th>
+                <th>التارجت</th>
+                <th>العمولة (${fmt(c.rate)} ج)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+              <tr class="tot">
+                <td class="name" colspan="3">الإجمالي (${c.targetMet ? 'حقق التارجت ✓' : (c.isDailySettled ? 'محاسبة يومي — الباقي أرباح ' + fmt(c.companyNetProfit) + ' ج' : 'محاسبة شهري')})</td>
+                <td><span class="pill">${fmt(c.totalDelivered)}</span></td>
+                <td>${fmt(c.monthlyTarget)}</td>
+                <td><span class="amt">${c.isDailySettled ? fmt(c.totalDue) : `${fmt(c.earnedComm)} + مرتب ${fmt(c.effectiveSalary)} = ${fmt(c.totalDue)}`}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div></div>
+      </div>
+    </div>
+  </div>`;
+
+  $('btnCloseDelivModal').onclick = () => { $('delivModalHost').innerHTML = ''; };
+  $('delivBackdrop').onclick = e => { if (e.target.id === 'delivBackdrop') $('delivModalHost').innerHTML = ''; };
+  $('btnDlMonthlyImg').onclick = () => downloadMonthlyDelivImg(c);
+}
+
+async function downloadMonthlyDelivImg(c) {
+  const btn = $('btnDlMonthlyImg');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري التجهيز...'; }
+  try {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const W = 1120, PAD = 28, CW = W - PAD * 2, DPR = 2;
+    const HDR_H = 92, KPI_H = 94, TH_H = 42, ROW_H = 34, FOOT_H = 54;
+    const rows = c.days;
+    const TBL_H = TH_H + rows.length * ROW_H + 46;
+    const TOTAL_H = HDR_H + 18 + KPI_H + 16 + TBL_H + 18 + FOOT_H + 22;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W * DPR;
+    canvas.height = TOTAL_H * DPR;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(DPR, DPR);
+    const FONT = 'Cairo, Tahoma, Arial, sans-serif';
+
+    const rrect = (x, y, w, h, r) => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    };
+    const drawCell = (text, x, y, w, h, opts = {}) => {
+      const { align = 'center', font = `700 13px ${FONT}`, color = '#0f172a', dir = 'rtl' } = opts;
+      ctx.save();
+      ctx.font = font;
+      ctx.fillStyle = color;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = align;
+      ctx.direction = dir;
+      let s = String(text == null ? '' : text);
+      while (s.length > 3 && ctx.measureText(s).width > w - 14) s = s.slice(0, -4) + '…';
+      const tx = align === 'right' ? x + w - 10 : align === 'left' ? x + 10 : x + w / 2;
+      ctx.fillText(s, tx, y + h / 2 + 1);
+      ctx.restore();
+    };
+
+    ctx.fillStyle = '#eceff5';
+    ctx.fillRect(0, 0, W, TOTAL_H);
+
+    const hg = ctx.createLinearGradient(0, 0, W, HDR_H);
+    hg.addColorStop(0, '#0b1736');
+    hg.addColorStop(1, '#1d356b');
+    ctx.fillStyle = hg;
+    ctx.fillRect(0, 0, W, HDR_H);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(0, HDR_H - 4, W, 4);
+
+    drawCell(`اكتساح اكسبريس  —  كشف تسليمات وحساب مرتب`, PAD + CW * 0.28, 16, CW * 0.72, 32, { align: 'right', font: `900 22px ${FONT}`, color: '#ffffff' });
+    drawCell(`المندوب: ${c.rep.name}   •   شهر: ${monthLabel(c.ym)}   •   التارجت: ${c.dailyTarget}/يوم × 26 = ${c.monthlyTarget}`, PAD + CW * 0.28, 52, CW * 0.72, 28, { align: 'right', font: `700 14px ${FONT}`, color: '#fde68a' });
+    drawCell('EKTISAH EXPRESS', PAD, 22, CW * 0.26, 28, { align: 'left', dir: 'ltr', font: `900 14px ${FONT}`, color: '#facc15' });
+
+    let curY = HDR_H + 18;
+    const kpis = [
+      { t: c.isDailySettled ? 'المرتب (محول يومي)' : 'المرتب بعد الحضور', v: fmt(c.effectiveSalary), sub: c.isDailySettled ? `ملغي (بدل ${fmt(c.netSalary)})` : (c.absentDays ? `خصم غياب ${c.absentDays} يوم (−${fmt(c.absenceDeduct)})` : `${c.presentDays} يوم حضور`) },
+      { t: 'التسليمات من التارجت', v: `${fmt(c.totalDelivered)} / ${fmt(c.monthlyTarget)}`, sub: `النسبة: ${c.targetPct}%` },
+      { t: `العمولة (${fmt(c.rate)} ج/أوردر)`, v: fmt(c.earnedComm), sub: c.targetMet ? '✓ حقق التارجت' : (c.isDailySettled ? 'محاسبة يومي' : 'محاسبة شهري') },
+      { t: c.isDailySettled ? 'الباقي أرباح للشركة' : 'الإجمالي المستحق', v: fmt(c.isDailySettled ? c.companyNetProfit : c.totalDue) + ' ج', sub: c.isDailySettled ? `المندوب: ${fmt(c.totalDue)} ج` : 'المرتب + العمولة' }
+    ];
+    const gap = 12, kw = (CW - gap * 3) / 4;
+    kpis.forEach((k, i) => {
+      const x = PAD + (3 - i) * (kw + gap);
+      rrect(x, curY, kw, KPI_H, 14);
+      ctx.fillStyle = i === 3 ? '#ecfdf5' : '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = i === 3 ? '#86efac' : '#dce3f0';
+      ctx.stroke();
+      drawCell(k.t, x, curY + 8, kw, 22, { align: 'right', font: `800 12.5px ${FONT}`, color: '#475569' });
+      drawCell(k.v, x, curY + 32, kw, 32, { align: 'right', dir: 'ltr', font: `900 20px Consolas, Tahoma, sans-serif`, color: i === 3 ? '#15803d' : '#142347' });
+      drawCell(k.sub, x, curY + 66, kw, 20, { align: 'right', font: `700 11.5px ${FONT}`, color: '#64748b' });
+    });
+
+    curY += KPI_H + 16;
+    rrect(PAD, curY, CW, TBL_H, 14);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = '#dce3f0';
+    ctx.stroke();
+
+    const cols = [
+      { t: 'التاريخ', w: 170 },
+      { t: 'اليوم', w: 150 },
+      { t: 'الحضور', w: 190 },
+      { t: 'التسليمات', w: 170 },
+      { t: 'التارجت اليومي', w: 170 },
+      { t: `العمولة (${c.rate} ج)`, w: CW - 850 }
+    ];
+    let rx = PAD + CW;
+    ctx.fillStyle = '#142347';
+    ctx.fillRect(PAD, curY, CW, TH_H);
+    cols.forEach(col => {
+      rx -= col.w;
+      col.x = rx;
+      drawCell(col.t, col.x, curY, col.w, TH_H, { font: `800 13px ${FONT}`, color: '#fde68a' });
+    });
+
+    let ty = curY + TH_H;
+    rows.forEach((d, idx) => {
+      if (idx % 2 === 1) { ctx.fillStyle = '#f8fafc'; ctx.fillRect(PAD, ty, CW, ROW_H); }
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(PAD, ty); ctx.lineTo(PAD + CW, ty); ctx.stroke();
+      const vals = [dmy(d.iso), d.dayName, statusPillLabel(d.status), String(d.delivered), d.status === 'friday' ? 'إجازة' : String(c.dailyTarget), fmt(d.delivered * c.rate)];
+      vals.forEach((v, ci) => {
+        const clr = ci === 3 ? (d.delivered >= c.dailyTarget ? '#15803d' : d.delivered > 0 ? '#b45309' : '#64748b') : '#142347';
+        drawCell(v, cols[ci].x, ty, cols[ci].w, ROW_H, { font: `800 13px ${FONT}`, color: clr, dir: ci === 0 || ci >= 3 ? 'ltr' : 'rtl' });
+      });
+      ty += ROW_H;
+    });
+
+    curY += TBL_H + 18;
+    rrect(PAD, curY, CW, FOOT_H, 14);
+    ctx.fillStyle = '#142347';
+    ctx.fill();
+    drawCell(c.isDailySettled
+      ? `الإجمالي للمندوب (${fmt(c.totalDelivered)} × ${fmt(c.rate)} ج)  •  الباقي أرباح: ${fmt(c.companyNetProfit)} ج`
+      : `الإجمالي النهائي المستحق (${fmt(c.effectiveSalary)} مرتب + ${fmt(c.earnedComm)} عمولة)`, PAD + 18, curY, CW * 0.65, FOOT_H, { align: 'right', font: `900 15px ${FONT}`, color: '#ffffff' });
+    drawCell(`${fmt(c.totalDue)} جنيه`, PAD + 18, curY, CW * 0.35, FOOT_H, { align: 'left', dir: 'rtl', font: `900 20px ${FONT}`, color: '#facc15' });
+
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `مرتب_${c.rep.name}_${c.ym}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast('تم تحميل صورة جدول التسليمات والمرتب', true);
+  } catch (e) {
+    toast('تعذر إنشاء الصورة: ' + e.message, false);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '📸 تحميل الصورة'; }
+  }
+}
+
+$('monthlyCardsList').addEventListener('click', e => {
+  const attBtn = e.target.closest('[data-att-rep]');
+  if (attBtn) { handleAttendanceToggle(attBtn); return; }
+  const dlBtn = e.target.closest('[data-deliv-rep]');
+  if (dlBtn) { openDeliveriesModal(dlBtn.dataset.delivRep); return; }
+  const setBtn = e.target.closest('[data-settle-rep]');
+  if (setBtn) { handleSettlementSave(setBtn.dataset.settleRep, setBtn.dataset.settleMode, undefined, setBtn); return; }
+  const saveDyBtn = e.target.closest('[data-save-daily-rep]');
+  if (saveDyBtn) { handleSettlementSave(saveDyBtn.dataset.saveDailyRep, 'daily', undefined, saveDyBtn); return; }
+  const payBtn = e.target.closest('[data-pay-rep]');
+  if (payBtn) { handlePayoutToggle(payBtn.dataset.payRep, payBtn); return; }
+  const sum = e.target.closest('.att-details summary');
+  if (sum) {
+    const det = sum.closest('.att-details');
+    const rep = det && det.dataset.attDetails;
+    if (rep) setTimeout(() => { if (det.open) openAttSet.add(rep); else openAttSet.delete(rep); }, 0);
+  }
+});
+
+$('monthlyCardsList').addEventListener('input', e => {
+  const inp = e.target.closest('[data-daily-rate-inp]');
+  if (!inp) return;
+  const repName = inp.dataset.dailyRateInp;
+  const val = Number(inp.value);
+  if (val > 0) draftDailyRateMap[curMonth + '::' + repName] = val;
+  const c = calcMonthlyRep(allReps.find(r => r.name === repName) || { name: repName }, curMonth, monthCache[curMonth]);
+  lastMonthlyCalcMap[repName] = c;
+  const card = inp.closest('.sal-card');
+  if (card) {
+    const ds = card.querySelectorAll('.sal-ds-item b');
+    if (ds.length >= 4) {
+      ds[1].textContent = fmt(c.earnedComm) + ' ج';
+      ds[3].textContent = fmt(c.companyNetProfit) + ' ج';
+      const profItem = card.querySelectorAll('.sal-ds-item')[3];
+      if (profItem) { profItem.classList.toggle('prof', c.companyNetProfit >= 0); profItem.classList.toggle('neg', c.companyNetProfit < 0); }
+    }
+    const totBarB = card.querySelector('.sal-total-bar b');
+    if (totBarB) totBarB.textContent = fmt(c.totalDue) + ' ج';
+    const totBarS = card.querySelector('.sal-total-bar span');
+    if (totBarS) totBarS.textContent = `💰 المستحق للمندوب (يومي: ${fmt(c.totalDelivered)} × ${fmt(c.rate)} ج) — والباقي أرباح: ${fmt(c.companyNetProfit)} ج`;
+    const metBoxes = card.querySelectorAll('.sal-metrics .sal-box');
+    if (metBoxes[2]) {
+      const sp = metBoxes[2].querySelector('span');
+      const bb = metBoxes[2].querySelector('b');
+      const sm = metBoxes[2].querySelector('small');
+      if (sp) sp.textContent = `حساب العمولة (${fmt(c.rate)} ج/أوردر)`;
+      if (bb) bb.textContent = fmt(c.earnedComm);
+      if (sm) sm.textContent = `${fmt(c.totalDelivered)} × ${fmt(c.rate)} ج (عمولة اليومي)`;
+    }
+  }
+});
+
+/* ===== تبويب الحساب الأسبوعي القديم ===== */
 function closeAllDD(except) {
   document.querySelectorAll('.dd.open').forEach(d => {
     if (d !== except) {
@@ -243,7 +1233,8 @@ document.addEventListener('click', e => {
 });
 
 function renderRepDropdown(reps) {
-  const names = (reps || []).map(r => r.name).filter(Boolean);
+  const sorted = (reps || []).slice().sort((a, b) => (a.payType === 'weekly' ? -1 : 1) - (b.payType === 'weekly' ? -1 : 1));
+  const names = sorted.map(r => r.name).filter(Boolean);
   if (!selectedRep && names.length) selectedRep = names[0];
   const hasSel = Boolean(selectedRep && names.includes(selectedRep));
 
@@ -293,8 +1284,8 @@ function defaultWeek() {
 
 async function loadReps() {
   try {
-    const reps = (await call('getReps')) || [];
-    renderRepDropdown(reps);
+    allReps = (await call('getReps')) || [];
+    renderRepDropdown(allReps);
   } catch (e) {
     renderRepDropdown([]);
     toast(e.message, false);
@@ -309,7 +1300,7 @@ function renderWeekFromBatch(got, rep, from, to) {
     if (!rows) return;
     const it = rows.find(r => r.rep === rep);
     if (!it) return;
-    const c = Number(it.count) || 0, m = Number(it.commission) || 0;
+    const c = rowDeliveryCount(it), m = Number(it.commission) || 0;
     if (c === 0 && m === 0) return;
     cnt += c; comm += m; nDays++;
     lines.push({ d, c, m });
@@ -370,16 +1361,30 @@ async function loadWeek() {
   const [from, to] = defaultWeek();
   $('wFrom').value = from;
   $('wTo').value = to;
+  curMonth = curMonthISO();
+  $('salMonth').value = curMonth;
 
+  $('salMonth').addEventListener('change', () => { curMonth = $('salMonth').value || curMonthISO(); loadMonthlyPayroll(); });
   $('wFrom').addEventListener('change', loadWeek);
   $('wTo').addEventListener('change', loadWeek);
   $('btnLoad').addEventListener('click', loadWeek);
 
-  const WK_SWR_KEY = 'ektisah_weekly_swr_v1';
+  const WK_SWR_KEY = 'ektisah_salaries_swr_v1';
   let swr = {};
   try { swr = JSON.parse(localStorage.getItem(WK_SWR_KEY) || '{}') || {}; } catch (_) {}
   if (Array.isArray(swr.reps)) {
-    renderRepDropdown(swr.reps);
+    allReps = swr.reps;
+    if (swr.prices) pricesCfg = swr.prices;
+    renderRepDropdown(allReps);
+    if (swr.month === curMonth && Array.isArray(swr.monthDays)) {
+      monthCache[curMonth] = {
+        monthDays: swr.monthDays,
+        attendance: swr.attendance || {},
+        payouts: swr.payouts || {},
+        settlements: swr.settlements || {}
+      };
+      renderMonthlyPayroll();
+    }
     if (swr.from === from && swr.to === to && Array.isArray(swr.days)) {
       weekBatchCache[from + '_' + to] = swr.days;
       renderWeekFromBatch(swr.days, selectedRep, from, to);
@@ -388,17 +1393,37 @@ async function loadWeek() {
 
   try {
     let initRes = null;
-    try { initRes = await call('getWeeklyInit', { from, to, withPending: isAdminUser ? 1 : 0 }); } catch (_) { initRes = null; }
+    try { initRes = await call('getWeeklyInit', { from, to, month: curMonth, withPending: isAdminUser ? 1 : 0 }); } catch (_) { initRes = null; }
     if (initRes && Array.isArray(initRes.reps)) {
-      renderRepDropdown(initRes.reps);
+      allReps = initRes.reps;
+      if (initRes.prices) pricesCfg = initRes.prices;
+      renderRepDropdown(allReps);
       if (isAdminUser && initRes.pendingCount !== undefined) updateUsersBadgeUI(initRes.pendingCount);
+      if (initRes.month) {
+        monthCache[initRes.month] = {
+          monthDays: initRes.monthDays || [],
+          attendance: initRes.attendance || {},
+          payouts: initRes.payouts || {},
+          settlements: initRes.settlements || {}
+        };
+        if (initRes.month === curMonth) renderMonthlyPayroll();
+      } else {
+        loadMonthlyPayroll(true);
+      }
       weekBatchCache[from + '_' + to] = initRes.days || [];
       renderWeekFromBatch(initRes.days || [], selectedRep, from, to);
-      try { localStorage.setItem(WK_SWR_KEY, JSON.stringify({ reps: initRes.reps, from, to, days: initRes.days || [] })); } catch (_) {}
+      try {
+        localStorage.setItem(WK_SWR_KEY, JSON.stringify({
+          reps: allReps, prices: pricesCfg, from, to, days: initRes.days || [],
+          month: initRes.month || curMonth, monthDays: initRes.monthDays || [],
+          attendance: initRes.attendance || {}, payouts: initRes.payouts || {},
+          settlements: initRes.settlements || {}
+        }));
+      } catch (_) {}
     } else {
       if (isAdminUser) refreshPendingBadge();
       await loadReps();
-      loadWeek();
+      await Promise.all([loadMonthlyPayroll(true), loadWeek()]);
     }
   } catch (e) {
     toast(e.message, false);
