@@ -149,8 +149,38 @@
 .att-mod-btn{
   padding:5px 10px;border-radius:999px;border:1.5px solid var(--line);
   background:var(--surface2);color:var(--ink);font-family:inherit;font-size:12px;font-weight:900;
-  cursor:pointer;white-space:nowrap;transition:transform .14s,border-color .15s,background .15s;
+  cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;
+  transition:transform .14s,border-color .15s,background .15s;
 }
+.att-caret{font-size:10px;opacity:.75;transition:transform .16s}
+.att-mod-btn.dd-active .att-caret,.att-day.dd-active .att-caret{transform:rotate(180deg)}
+
+/* منيو دروب داون الحضور العائم */
+.att-pop-menu{
+  position:fixed;z-index:9999;min-width:174px;max-width:230px;padding:6px;
+  border-radius:14px;border:1.5px solid var(--line);
+  background:var(--surface);box-shadow:0 16px 38px rgba(11,23,54,.26);
+  animation:modIn .15s cubic-bezier(.22,1,.36,1) both;
+}
+.att-pop-head{
+  padding:4px 8px 6px;margin-bottom:4px;border-bottom:1px solid var(--line);
+  font-size:11.5px;font-weight:900;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:6px;
+}
+.att-pop-opt{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 10px;border:0;border-radius:9px;background:transparent;color:var(--ink);
+  font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;text-align:right;
+  transition:background .12s,transform .1s;
+}
+.att-pop-opt:hover{background:var(--surface2);transform:translateX(-2px)}
+.att-pop-opt.sel{background:rgba(37,99,235,.12);color:#1d4ed8}
+[data-theme="dark"] .att-pop-opt.sel{background:rgba(59,130,246,.22);color:#93c5fd}
+.att-pop-opt.k-present{color:#15803d}
+.att-pop-opt.k-absent{color:#b91c1c}
+.att-pop-opt.k-off{color:#1d4ed8}
+[data-theme="dark"] .att-pop-opt.k-present{color:#4ade80}
+[data-theme="dark"] .att-pop-opt.k-absent{color:#fca5a5}
+[data-theme="dark"] .att-pop-opt.k-off{color:#93c5fd}
 .att-mod-btn:hover{transform:translateY(-1px);border-color:var(--navy2)}
 .att-mod-btn.st-present{border-color:rgba(22,163,74,.45);background:rgba(22,163,74,.14);color:#15803d}
 .att-mod-btn.st-absent{border-color:rgba(220,38,38,.45);background:rgba(220,38,38,.14);color:#b91c1c}
@@ -422,6 +452,7 @@
 </div>
 
 <div id="delivModalHost"></div>
+<div id="attPopHost"></div>
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
@@ -836,11 +867,11 @@ function renderMonthlyPayroll() {
     const remTarget = Math.max(0, c.monthlyTarget - c.totalDelivered);
 
     const attCells = c.days.map(d => `<button type="button" class="att-day st-${d.status}"
-      data-att-rep="${esc(rep.name)}" data-att-date="${d.iso}" data-att-cur="${d.status}" data-att-dow="${d.dow}"
-      title="${dmy(d.iso)} (${d.dayName}) — اضغط لاختيار الحضور أو الغياب">
+      data-att-rep="${esc(rep.name)}" data-att-date="${d.iso}" data-att-cur="${d.status}" data-att-dow="${d.dow}" data-att-lbl="${esc(d.day + ' ' + d.dayName)}"
+      title="${dmy(d.iso)} (${d.dayName}) — اضغط لفتح قايمة الاختيار">
       <span class="ad-top">${d.day} ${esc(d.dayName.replace('ال',''))}</span>
       <span class="ad-deliv">${d.delivered ? d.delivered + ' شحنة' : '0'}</span>
-      <span class="ad-st">${d.status === 'pending' ? '— اختر' : statusPillLabel(d.status)}</span>
+      <span class="ad-st">${d.status === 'pending' ? '— اختر' : statusPillLabel(d.status)} <span class="att-caret">▾</span></span>
     </button>`).join('');
 
     const payoutUiHtml = isPayEditing
@@ -951,7 +982,7 @@ function renderMonthlyPayroll() {
           <span class="pill">${c.presentDays} حضور • ${c.absentDays} غياب • ${c.fridayDays} جمعة</span>
         </summary>
         <div class="att-body">
-          <div class="att-legend">💡 الحضور والغياب باختيارك اليدوي بالكامل — اضغط على أي يوم للاختيار (✓ حاضر ← ✕ غائب ← معفى بدون خصم ← مسح)</div>
+          <div class="att-legend">💡 اضغط على أي يوم لفتح قايمة الاختيار وتحديد (حاضر / غائب / معفى بدون خصم)</div>
           <div class="att-grid">${attCells}</div>
         </div>
       </details>
@@ -1013,23 +1044,80 @@ function shiftMonth(delta) {
   loadMonthlyPayroll();
 }
 
-async function handleAttendanceToggle(btn) {
+let activeAttAnchor = null;
+
+function closeAttPop() {
+  if (activeAttAnchor) {
+    activeAttAnchor.classList.remove('dd-active');
+    activeAttAnchor = null;
+  }
+  const host = $('attPopHost');
+  if (host) host.innerHTML = '';
+}
+
+function openAttDropdown(btn) {
+  if (!btn) return;
+  if (activeAttAnchor === btn) { closeAttPop(); return; }
+  closeAllDD(null);
+  closeAttPop();
+
   const rep = btn.dataset.attRep;
   const date = btn.dataset.attDate;
-  const curSt = btn.dataset.attCur;
+  const curSt = btn.dataset.attCur || 'pending';
   const isFri = Number(btn.dataset.attDow) === 5;
-  let next = 'present';
-  if (isFri) {
-    if (curSt === 'friday' || curSt === 'auto' || !curSt) next = 'present';
-    else if (curSt === 'present') next = 'absent';
-    else next = 'auto';
-  } else {
-    if (curSt === 'pending' || curSt === 'auto' || !curSt) next = 'present';
-    else if (curSt === 'present') next = 'absent';
-    else if (curSt === 'absent') next = 'off';
-    else next = 'auto';
-  }
+  const dayLbl = btn.dataset.attLbl || dmy(date);
 
+  const opts = isFri
+    ? [
+        { v: 'auto',    l: '🌴 جمعة إجازة',    sel: curSt === 'friday', cls: '' },
+        { v: 'present', l: '✓ حاضر إضافي',    sel: curSt === 'present', cls: 'k-present' },
+        { v: 'absent',  l: '✕ غائب',          sel: curSt === 'absent',  cls: 'k-absent' }
+      ]
+    : [
+        { v: 'present', l: '✓ حاضر',           sel: curSt === 'present', cls: 'k-present' },
+        { v: 'absent',  l: '✕ غائب',           sel: curSt === 'absent',  cls: 'k-absent' },
+        { v: 'off',     l: '🛡️ معفى (بدون خصم)', sel: curSt === 'off', cls: 'k-off' },
+        { v: 'auto',    l: '↺ مسح الاختيار',   sel: curSt === 'pending', cls: '' }
+      ];
+
+  const host = $('attPopHost');
+  host.innerHTML = `<div class="att-pop-menu" id="attPopMenu" role="menu">
+    <div class="att-pop-head"><span>📅 ${esc(dayLbl)}</span><span>${dmy(date)}</span></div>
+    ${opts.map(o => `<button type="button" class="att-pop-opt ${o.cls}${o.sel ? ' sel' : ''}" data-pick-att="${o.v}">
+      <span>${o.l}</span>
+      <span>${o.sel ? '✓' : ''}</span>
+    </button>`).join('')}
+  </div>`;
+
+  const menu = $('attPopMenu');
+  const r = btn.getBoundingClientRect();
+  const mw = Math.max(menu.offsetWidth || 180, 176);
+  const mh = menu.offsetHeight || 168;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  let left = r.right - mw;
+  if (left < 8) left = Math.min(r.left, vw - mw - 8);
+  left = Math.max(8, Math.min(left, vw - mw - 8));
+  let top = (vh - r.bottom >= mh + 10 || vh - r.bottom >= r.top)
+    ? r.bottom + 6
+    : r.top - mh - 6;
+  top = Math.max(8, Math.min(top, vh - mh - 8));
+  menu.style.left = Math.round(left) + 'px';
+  menu.style.top = Math.round(top) + 'px';
+
+  activeAttAnchor = btn;
+  btn.classList.add('dd-active');
+
+  menu.addEventListener('click', ev => {
+    ev.stopPropagation();
+    const optBtn = ev.target.closest('[data-pick-att]');
+    if (!optBtn) return;
+    const chosen = optBtn.dataset.pickAtt;
+    closeAttPop();
+    applyAttendanceChoice(rep, date, chosen);
+  });
+}
+
+async function applyAttendanceChoice(rep, date, next) {
   const modalBody = $('delivModalHost') && $('delivModalHost').querySelector('.sal-modal-body');
   const keepScroll = modalBody ? modalBody.scrollTop : 0;
 
@@ -1201,11 +1289,13 @@ async function handleDeleteBonus(id, btn) {
 }
 
 function closeDeliveriesModal() {
+  closeAttPop();
   activeDelivModalRep = '';
   $('delivModalHost').innerHTML = '';
 }
 
 function openDeliveriesModal(repName, restoreScrollTop = 0) {
+  closeAttPop();
   const c = lastMonthlyCalcMap[repName];
   if (!c) return;
   const wasSame = activeDelivModalRep === repName && Boolean($('delivBackdrop'));
@@ -1218,7 +1308,7 @@ function openDeliveriesModal(repName, restoreScrollTop = 0) {
     return `<tr>
       <td>${dmy(d.iso)}</td>
       <td>${esc(d.dayName)}</td>
-      <td><button type="button" class="att-mod-btn st-${d.status}" data-att-rep="${esc(repName)}" data-att-date="${d.iso}" data-att-cur="${d.status}" data-att-dow="${d.dow}" title="اضغط لتغيير الحضور أو الغياب">${stLbl}</button></td>
+      <td><button type="button" class="att-mod-btn st-${d.status}" data-att-rep="${esc(repName)}" data-att-date="${d.iso}" data-att-cur="${d.status}" data-att-dow="${d.dow}" data-att-lbl="${esc(d.day + ' ' + d.dayName)}" title="اضغط لفتح قايمة الاختيار">${stLbl} <span class="att-caret">▾</span></button></td>
       <td><span class="${delCls}">${d.delivered}</span></td>
       <td>${tgtTxt}</td>
       <td><span class="amt">${fmt(dayComm)}</span></td>
@@ -1425,7 +1515,7 @@ async function downloadMonthlyDelivImg(c) {
 
 $('delivModalHost').addEventListener('click', e => {
   const attBtn = e.target.closest('[data-att-rep]');
-  if (attBtn) { handleAttendanceToggle(attBtn); }
+  if (attBtn) { e.stopPropagation(); openAttDropdown(attBtn); }
 });
 
 $('bonusCard').addEventListener('click', e => {
@@ -1435,7 +1525,7 @@ $('bonusCard').addEventListener('click', e => {
 
 $('monthlyCardsList').addEventListener('click', e => {
   const attBtn = e.target.closest('[data-att-rep]');
-  if (attBtn) { handleAttendanceToggle(attBtn); return; }
+  if (attBtn) { e.stopPropagation(); openAttDropdown(attBtn); return; }
   const dlBtn = e.target.closest('[data-deliv-rep]');
   if (dlBtn) { openDeliveriesModal(dlBtn.dataset.delivRep); return; }
   const edPay = e.target.closest('[data-edit-pay]');
@@ -1502,7 +1592,14 @@ function closeAllDD(except) {
 
 document.addEventListener('click', e => {
   if (!e.target.closest('.dd')) closeAllDD(null);
+  if (!e.target.closest('#attPopHost') && !e.target.closest('[data-att-rep]')) closeAttPop();
 });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeAttPop();
+});
+document.addEventListener('scroll', ev => {
+  if (!ev.target || !ev.target.closest || !ev.target.closest('#attPopHost')) closeAttPop();
+}, { passive: true, capture: true });
 
 function renderRepDropdown(reps) {
   const sorted = (reps || []).slice().sort((a, b) => (a.payType === 'weekly' ? -1 : 1) - (b.payType === 'weekly' ? -1 : 1));
