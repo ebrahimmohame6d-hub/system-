@@ -405,11 +405,11 @@ function initAuth() {
     try {
       const u = JSON.parse(raw);
       isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
-      isViewerOnly = !(isAdminUser || u.access === 'all');
+      isViewerOnly = !(isAdminUser || u.access === 'all' || u.access === 'subadmin');
 
       document.querySelectorAll('.side a.nav-item').forEach(a => {
         const href = (a.getAttribute('href') || '').toLowerCase();
-        if (isViewerOnly && !LIMITED_PAGES.includes(href)) a.style.display = 'none';
+        if ((isViewerOnly && !LIMITED_PAGES.includes(href)) || (!isAdminUser && href === 'users.html')) a.style.display = 'none';
       });
       if (!isAdminUser) {
         ['sheetsCard', 'sheetProfitCard', 'btnApproveSheets', 'btnApproveDay'].forEach(id => {
@@ -1339,14 +1339,15 @@ function updateApprovalButtons() {
 
   if (mode === 'day') {
     const ap = approvalsMap[curDate];
-    applyBtnState(btnSh, Boolean(ap && ap.source === 'sheets'), ap ? Number(ap.profit) || 0 : null, lastShProfit);
-    applyBtnState(btnDay, Boolean(ap && ap.source === 'day'), ap ? Number(ap.profit) || 0 : null, lastDayProfit);
+    const sheetsOn = Boolean(ap && ap.source === 'sheets');
+    applyBtnState(btnSh, sheetsOn, ap ? Number(ap.profit) || 0 : null, lastShProfit);
+    applyBtnState(btnDay, !sheetsOn, ap && ap.source === 'day' ? Number(ap.profit) || 0 : null, lastDayProfit);
   } else {
     const dates = collectActiveDatesInPeriod();
     const allSh = dates.length > 0 && dates.every(d => approvalsMap[d] && approvalsMap[d].source === 'sheets');
-    const allDay = dates.length > 0 && dates.every(d => approvalsMap[d] && approvalsMap[d].source === 'day');
+    const anySh = dates.some(d => approvalsMap[d] && approvalsMap[d].source === 'sheets');
     applyBtnState(btnSh, allSh, null, lastShProfit);
-    applyBtnState(btnDay, allDay, null, lastDayProfit);
+    applyBtnState(btnDay, !anySh, null, lastDayProfit);
   }
 }
 
