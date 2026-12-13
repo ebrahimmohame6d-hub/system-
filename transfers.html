@@ -478,9 +478,12 @@ function initAuth() {
     try {
       const u = JSON.parse(raw);
       isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
-      if (!(isAdminUser || u.access === 'all')) {
+      if (!(isAdminUser || u.access === 'all' || u.access === 'subadmin')) {
         location.replace('profit.html');
         return false;
+      }
+      if (!isAdminUser) {
+        document.querySelectorAll('.side a.nav-item[href="users.html"]').forEach(a => { a.style.display = 'none'; });
       }
       const box = $('hdrActions');
       const pill = document.createElement('div');
@@ -514,7 +517,7 @@ function initAuth() {
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
       sessionStorage.setItem('ektisah_user', JSON.stringify(user));
       const isAdm = user.role === 'admin' || String(user.username).toLowerCase() === 'ibrahim';
-      if (!isAdm && user.access !== 'all') { location.replace('profit.html'); return; }
+      if (!isAdm && user.access !== 'all' && user.access !== 'subadmin') { location.replace('profit.html'); return; }
       location.reload();
     } catch (err) {
       const msg = $('loginStatusMsg');
