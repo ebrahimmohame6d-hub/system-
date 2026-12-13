@@ -741,11 +741,12 @@ function initAuth() {
     try {
       const u = JSON.parse(raw);
       isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      const hasFullNav = isAdminUser || u.access === 'all' || u.access === 'subadmin';
       isViewerOnly = !(isAdminUser || u.access === 'all');
 
       document.querySelectorAll('.side a.nav-item').forEach(a => {
         const href = (a.getAttribute('href') || '').toLowerCase();
-        if (isViewerOnly && !LIMITED_PAGES.includes(href)) a.style.display = 'none';
+        if ((!hasFullNav && !LIMITED_PAGES.includes(href)) || (!isAdminUser && href === 'users.html')) a.style.display = 'none';
       });
 
       const box = $('hdrActions');
