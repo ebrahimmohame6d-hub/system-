@@ -521,8 +521,8 @@ function sanitizeDecimal(v) {
 }
 function numVal(v) { const n = parseFloat(sanitizeDecimal(v)); return isFinite(n) ? n : 0; }
 
-function todayISO() { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
-function currentMonthISO() { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
+function todayISO(nowMs = Date.now()) { const d = new Date(nowMs - 3 * 3600000); return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
+function currentMonthISO(nowMs = Date.now()) { const d = new Date(nowMs - 3 * 3600000); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
 function addMonths(ym, delta) {
   const [y, m] = ym.split('-').map(Number);
   const d = new Date(y, m - 1 + delta, 1);
