@@ -186,6 +186,7 @@ main.content .card{
 [data-theme="dark"] .car-badge.in{background:rgba(22,163,74,.25);color:#4ade80}
 [data-theme="dark"] .car-badge.out{background:rgba(220,38,38,.25);color:#fca5a5}
 
+.car-note-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .car-note-txt{font-size:14px;font-weight:700;color:var(--ink);word-break:break-word}
 .car-note-txt.muted-note{color:var(--muted);font-style:italic}
 
@@ -219,17 +220,15 @@ main.content .card{
 
 .car-acts{display:flex;gap:5px}
 
-.car-audit{
-  display:flex;flex-wrap:wrap;align-items:center;gap:6px;
-  margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);
-}
 .car-by{
-  display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;
+  display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;
   font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;
   border:1px solid var(--line);background:var(--surface);color:var(--muted);
   max-width:100%;word-break:break-word;
 }
-.car-by b{color:var(--ink)}
+.car-by.add{background:rgba(37,99,235,.09);border-color:rgba(37,99,235,.28);color:#1d4ed8}
+[data-theme="dark"] .car-by.add{background:rgba(59,130,246,.2);color:#93c5fd}
+.car-by b{color:inherit}
 .car-by.edit{
   background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.42);color:#92400e;
 }
@@ -313,7 +312,8 @@ main.content .card{
   .car-badge{grid-area:badge;font-size:13.5px;padding:4px 8px}
   .car-dt{grid-area:dt}
   .car-tm{grid-area:tm}
-  .car-note-txt{grid-area:note;padding-top:4px;border-top:1px dashed var(--line)}
+  .car-note-wrap{grid-area:note;justify-content:space-between;gap:6px;padding-top:4px;border-top:1px dashed var(--line)}
+  .car-note-txt{min-width:0}
   .car-run{grid-area:run;justify-self:start}
   .car-acts{grid-area:acts;justify-self:end}
   .car-edit-drawer{grid-template-columns:1fr 1fr}
@@ -930,6 +930,11 @@ function updatePreview() {
   }
 }
 
+function isAdminActorName(nm) {
+  const s = String(nm || '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').trim().toLowerCase();
+  return s === 'ibrahim' || s === 'ابراهيم';
+}
+
 function renderLog() {
   closeDdPortal();
   updateTotalsUI();
@@ -987,24 +992,22 @@ function renderLog() {
     </div>` : '';
 
     const auditBadges = [];
-    if (it.createdBy) {
-      auditBadges.push(`<span class="car-by add">👤 أضافها: <b>${esc(it.createdBy)}</b></span>`);
+    if (it.createdBy && !isAdminActorName(it.createdBy)) {
+      auditBadges.push(`<span class="car-by add">👤 <b>${esc(it.createdBy)}</b></span>`);
     }
-    if (it.updatedBy) {
+    if (it.updatedBy && !isAdminActorName(it.updatedBy)) {
       auditBadges.push(`<span class="car-by edit">✏️ عدّلها: <b>${esc(it.updatedBy)}</b>${it.editSummary ? ` <span class="car-diff">(${esc(it.editSummary)})</span>` : ''}</span>`);
     }
-    const auditHtml = auditBadges.length ? `<div class="car-audit">${auditBadges.join('')}</div>` : '';
 
     return `<div class="car-item ${isOut ? 't-out' : 't-in'}" style="--i:${idx}">
       <div class="car-item-main">
         <div class="car-badge ${isOut ? 'out' : 'in'}">${isOut ? '-' : '+'} ${fmt(it.amount)}</div>
-        ${noteHtml}
+        <div class="car-note-wrap">${noteHtml}${auditBadges.join('')}</div>
         <div class="car-dt">${esc(it.dayMonth || dmFromIso(it.date))}</div>
         <div class="car-tm">${esc(it.time || '')}</div>
         <div class="car-run${it.runAfter < 0 ? ' neg' : ''}">الرصيد: ${fmt(it.runAfter)}</div>
         ${actsHtml}
       </div>
-      ${auditHtml}
       ${drawerHtml}
     </div>`;
   }).join('');
