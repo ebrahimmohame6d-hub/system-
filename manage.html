@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function(){if(location.protocol==='file:')return;try{sessionStorage.setItem('ektisah_cur_page','manage.html');}catch(e){}if(location.pathname!=='/'||location.search||location.hash){try{history.replaceState({page:'manage.html'},'','/');}catch(e){}}})();</script>
 <title>المناديب&amp;الشركات</title>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -26,6 +27,10 @@
 .m-add-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
 .m-add-grid>*{min-width:0}
 .m-add-grid .btn{grid-column:1/-1;width:100%}
+.m-add-monthly{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(124,58,237,.28);background:rgba(124,58,237,.05);animation:coDrawerIn .24s ease both}
+.m-add-monthly>*{min-width:0}
+.edit-monthly{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.edit-monthly>*{min-width:0}
 .co-add-grid{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:14px}
 .co-add-grid>*{min-width:0}
 .co-hint{font-size:12px;color:var(--muted);font-weight:700;margin:-6px 0 12px}
@@ -61,7 +66,7 @@
   .co-edit-grid .co-edit-name{grid-column:1/-1}
 }
 @media(max-width:760px){
-  .m-add-grid{grid-template-columns:1fr}
+  .m-add-grid,.m-add-monthly,.edit-monthly{grid-template-columns:1fr}
   .co-add-grid,.co-edit-grid{grid-template-columns:1fr!important}
 }
 </style>
@@ -84,7 +89,7 @@
     <a class="nav-item on" href="manage.html"><span class="ni">👥</span><span>المناديب&amp;الشركات</span></a>
     <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
     <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
-    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
+    <a class="nav-item" href="weekly.html"><span class="ni">💼</span><span>المرتبات</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
     <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>مصاريف&amp;car</span></a>
@@ -101,7 +106,7 @@
           <input type="text" id="newName" placeholder="اكتب الاسم" onkeydown="if(event.key==='Enter')addNewRep()">
         </div>
         <div>
-          <label>العمولة</label>
+          <label id="newRateLbl">العمولة</label>
           <input type="number" id="newRate" inputmode="decimal" min="1" value="27" onkeydown="if(event.key==='Enter')addNewRep()">
         </div>
         <div>
@@ -109,6 +114,16 @@
           <div id="newTypeWrap"></div>
         </div>
         <button class="btn" id="btnAdd" onclick="addNewRep()">+ إضافة</button>
+        <div id="newMonthlyWrap" class="m-add-monthly" style="display:none">
+          <div>
+            <label>المرتب الثابت في الشهر (26 يوم عمل)</label>
+            <input type="number" id="newSalary" inputmode="decimal" min="0" value="15000" onkeydown="if(event.key==='Enter')addNewRep()">
+          </div>
+          <div>
+            <label>التارجت اليومي (أقل تسليمات/يوم)</label>
+            <input type="number" id="newTarget" inputmode="numeric" min="1" value="35" onkeydown="if(event.key==='Enter')addNewRep()">
+          </div>
+        </div>
       </div>
     </div>
 
@@ -145,7 +160,7 @@
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
-const TYPE_OPTS = [{ v: 'daily', l: 'يومي' }, { v: 'weekly', l: 'أسبوعي' }];
+const TYPE_OPTS = [{ v: 'daily', l: 'يومي' }, { v: 'weekly', l: 'أسبوعي' }, { v: 'monthly', l: 'شهري' }];
 
 document.addEventListener('wheel', () => {
   if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur();
@@ -252,6 +267,27 @@ function setDdValue(id, v) {
   root.classList.toggle('empty', !item);
   items.forEach(x => x.classList.toggle('sel', x === item));
 }
+function syncNewTypeUI(v) {
+  const isM = v === 'monthly';
+  const wrap = $('newMonthlyWrap');
+  if (wrap) wrap.style.display = isM ? 'grid' : 'none';
+  if ($('newRateLbl')) $('newRateLbl').textContent = isM ? 'عمولة الأوردر (جنيه)' : 'العمولة';
+  const rateInp = $('newRate');
+  if (rateInp) {
+    if (isM && Number(rateInp.value) === 27) rateInp.value = '15';
+    else if (!isM && Number(rateInp.value) === 15) rateInp.value = '27';
+  }
+}
+function syncEditTypeUI(v) {
+  const isM = v === 'monthly';
+  const em = $('editMonthlyWrap');
+  if (em) em.style.display = isM ? 'grid' : 'none';
+  const rateInp = $('editRate');
+  if (rateInp) {
+    if (isM && Number(rateInp.value) === 27) rateInp.value = '15';
+    else if (!isM && Number(rateInp.value) === 15) rateInp.value = '27';
+  }
+}
 function pickDd(item) {
   const root = item.closest('.dd');
   const v = item.dataset.v;
@@ -260,6 +296,8 @@ function pickDd(item) {
   root.classList.toggle('empty', v === '');
   root.querySelectorAll('.dd-item').forEach(x => x.classList.toggle('sel', x === item && v !== ''));
   root.classList.remove('open');
+  if (root.id === 'newType') syncNewTypeUI(v);
+  else if (root.id === 'editType') syncEditTypeUI(v);
 }
 document.addEventListener('click', e => {
   const item = e.target.closest('.dd-item');
@@ -332,6 +370,7 @@ function initAuth() {
     try {
       const u = JSON.parse(raw);
       isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      if (isAdminUser) document.body.classList.add('is-admin');
       if (!(isAdminUser || u.access === 'all' || u.access === 'subadmin')) {
         location.replace('profit.html');
         return false;
@@ -463,26 +502,37 @@ function render() {
   }
   box.innerHTML = reps.map((r, i) => {
     const editing = editingName === r.name;
-    const isWeekly = r.payType === 'weekly';
-    const typePill = isWeekly
+    const pt = r.payType === 'weekly' ? 'weekly' : r.payType === 'monthly' ? 'monthly' : 'daily';
+    const typePill = pt === 'weekly'
       ? '<span class="badge" style="background:rgba(217,119,6,.16);color:#b45309">أسبوعي</span>'
-      : '<span class="badge">يومي</span>';
+      : pt === 'monthly'
+        ? '<span class="badge" style="background:rgba(124,58,237,.16);color:#6d28d9">شهري</span>'
+        : '<span class="badge">يومي</span>';
+    const subInfo = pt === 'monthly'
+      ? `مرتب: ${fmtPrice(r.salary || 15000)} ج • عمولة الأوردر: ${r.rate} ج • تارجت: ${r.target || 35}/يوم`
+      : `العمولة: ${r.rate} جنيه`;
+    const curSal = r.salary || 15000;
+    const curTgt = r.target || 35;
     return `
       <div class="reprow" style="flex-wrap:wrap">
         <div class="meta">
           <b>${esc(r.name)}</b> ${typePill}
-          <small>العمولة: ${r.rate} جنيه</small>
+          <small>${subInfo}</small>
         </div>
         <div class="acts">
           <button class="editbtn" data-edit="${i}" title="تعديل">✏️</button>
           <button class="del" data-del="${i}" title="حذف">🗑️</button>
         </div>
         ${editing ? `
-          <div class="editform" style="width:100%">
-            <input type="number" id="editRate" inputmode="decimal" min="1" value="${r.rate}">
-            <div>${ddHTML(TYPE_OPTS, isWeekly ? 'weekly' : 'daily', '', 'id="editType"')}</div>
+          <div class="editform" style="width:100%;flex-wrap:wrap">
+            <input type="number" id="editRate" inputmode="decimal" min="1" value="${r.rate}" title="العمولة">
+            <div>${ddHTML(TYPE_OPTS, pt, '', 'id="editType"')}</div>
             <button class="btn" data-save="${i}">حفظ</button>
             <button class="btn ghost" data-cancel="1">إلغاء</button>
+            <div class="edit-monthly" id="editMonthlyWrap" style="display:${pt === 'monthly' ? 'grid' : 'none'}">
+              <div><label>المرتب الثابت (الشهر)</label><input type="number" id="editSalary" inputmode="decimal" min="0" value="${curSal}"></div>
+              <div><label>التارجت اليومي (شحنة/يوم)</label><input type="number" id="editTarget" inputmode="numeric" min="1" value="${curTgt}"></div>
+            </div>
           </div>` : ''}
       </div>`;
   }).join('');
@@ -674,16 +724,22 @@ async function addNewRep() {
   const name = $('newName').value.trim();
   const rate = Number($('newRate').value);
   const payType = $('newType').dataset.value || 'daily';
+  const salary = payType === 'monthly' ? (Number($('newSalary').value) || 0) : 0;
+  const target = payType === 'monthly' ? (Number($('newTarget').value) || 35) : 0;
   if (!name) return toast('اكتب اسم المندوب', false);
   if (!(rate > 0)) return toast('اكتب عمولة أكبر من صفر', false);
+  if (payType === 'monthly' && (!(salary >= 0) || !(target > 0))) return toast('اكتب مرتب وتارجت صحيح', false);
 
   const btn = $('btnAdd');
   btn.disabled = true;
   try {
-    await call('addRep', { name, rate, payType });
+    await call('addRep', { name, rate, payType, salary, target });
     $('newName').value = '';
     $('newRate').value = '27';
+    if ($('newSalary')) $('newSalary').value = '15000';
+    if ($('newTarget')) $('newTarget').value = '35';
     setDdValue('newType', 'daily');
+    syncNewTypeUI('daily');
     showSavedCenter('تم إضافة ' + name);
     await load();
   } catch (e) {
@@ -696,9 +752,12 @@ async function addNewRep() {
 async function saveRepEdit(name) {
   const rate = Number($('editRate').value);
   const payType = $('editType').dataset.value || 'daily';
+  const salary = payType === 'monthly' ? (Number($('editSalary').value) || 0) : 0;
+  const target = payType === 'monthly' ? (Number($('editTarget').value) || 35) : 0;
   if (!(rate > 0)) return toast('اكتب عمولة أكبر من صفر', false);
+  if (payType === 'monthly' && (!(salary >= 0) || !(target > 0))) return toast('اكتب مرتب وتارجت صحيح', false);
   try {
-    await call('updateRep', { name, rate, payType });
+    await call('updateRep', { name, rate, payType, salary, target });
     editingName = '';
     showSavedCenter('تم تعديل بيانات ' + name);
     await load();
