@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function(){if(location.protocol==='file:')return;try{sessionStorage.setItem('ektisah_cur_page','car.html');}catch(e){}if(location.pathname!=='/'||location.search||location.hash){try{history.replaceState({page:'car.html'},'','/');}catch(e){}}})();</script>
 <title>مصاريف&amp;car</title>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -218,6 +219,25 @@ main.content .card{
 
 .car-acts{display:flex;gap:5px}
 
+.car-audit{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+  margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);
+}
+.car-by{
+  display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;
+  font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;
+  border:1px solid var(--line);background:var(--surface);color:var(--muted);
+  max-width:100%;word-break:break-word;
+}
+.car-by b{color:var(--ink)}
+.car-by.edit{
+  background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.42);color:#92400e;
+}
+.car-by.edit b{color:#78350f}
+[data-theme="dark"] .car-by.edit{background:rgba(245,158,11,.2);color:#fde68a}
+[data-theme="dark"] .car-by.edit b{color:#fef3c7}
+.car-by .car-diff{font-weight:700;opacity:.92}
+
 .car-edit-drawer{
   margin-top:10px;
   padding-top:10px;
@@ -330,7 +350,7 @@ main.content .card{
     <a class="nav-item" href="manage.html"><span class="ni">👥</span><span>المناديب&amp;الشركات</span></a>
     <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
     <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
-    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
+    <a class="nav-item" href="weekly.html"><span class="ni">💼</span><span>المرتبات</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
     <a class="nav-item on" href="car.html"><span class="ni">🚗</span><span>مصاريف&amp;car</span></a>
@@ -449,6 +469,7 @@ const $ = id => document.getElementById(id);
 
 let isAdminUser = false;
 let isViewerOnly = false;
+let currentActorName = '';
 let curMonth = '';
 let carItems = [];
 let savedMonthsList = [];
@@ -662,6 +683,8 @@ function initAuth() {
     try {
       const u = JSON.parse(raw);
       isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      if (isAdminUser) document.body.classList.add('is-admin');
+      currentActorName = String(u.name || u.username || '').trim();
       isViewerOnly = !(isAdminUser || u.access === 'all' || u.access === 'subadmin');
 
       document.querySelectorAll('.side a.nav-item').forEach(a => {
@@ -820,7 +843,8 @@ function updateProfitSection() {
 
   const mData = (financeState.months && financeState.months[curMonth]) || {};
   const profitBefore = Number(mData.profit) || 0;
-  const totalDeduct = monthOverflow;
+  const monthSalaries = Number(mData.salaries) || 0;
+  const totalDeduct = monthOverflow + monthSalaries;
   const profitAfter = profitBefore - totalDeduct;
 
   bumpEl($('carProfBefore'), fmt(profitBefore));
@@ -830,12 +854,15 @@ function updateProfitSection() {
   const bar = $('carProfAfterBar');
   bar.className = 'sum-bar ' + (profitAfter < 0 ? 'red' : 'green');
 
+  const salTxt = monthSalaries > 0 ? ` • ومرتبات مدفوعة: ${fmt(monthSalaries)}` : '';
   if (monthOverflow > 0) {
-    $('carProfNote').textContent = `مصاريف الشهر (${fmt(totOut)}) أكتر من فلوس العربية (${fmt(totIn)}) — اتخصم الفرق (${fmt(monthOverflow)}) من أرباح شهر ${mLabel}`;
+    $('carProfNote').textContent = `مصاريف الشهر (${fmt(totOut)}) أكتر من فلوس العربية (${fmt(totIn)}) — اتخصم الفرق (${fmt(monthOverflow)}) من أرباح شهر ${mLabel}${salTxt}`;
   } else if (totOut > 0) {
-    $('carProfNote').textContent = `فلوس العربية مغطية كل مصاريف شهر ${mLabel} (${fmt(totOut)}) — مفيش أي خصم من الأرباح`;
+    $('carProfNote').textContent = `فلوس العربية مغطية كل مصاريف شهر ${mLabel} (${fmt(totOut)}) — المخصوم من الأرباح: 0${salTxt}`;
   } else {
-    $('carProfNote').textContent = `مفيش مصروفات مخصومة من أرباح شهر ${mLabel}`;
+    $('carProfNote').textContent = monthSalaries > 0
+      ? `تم خصم مرتبات شهر ${mLabel} (${fmt(monthSalaries)}) من الأرباح`
+      : `مفيش مصروفات مخصومة من أرباح شهر ${mLabel}`;
   }
 }
 
@@ -868,7 +895,8 @@ function updateTotalsUI() {
       profit: Number(prev.profit) || 0,
       totIn,
       totOut,
-      overflow: monthOverflow
+      overflow: monthOverflow,
+      salaries: Number(prev.salaries) || 0
     };
   }
 
@@ -955,6 +983,15 @@ function renderLog() {
       </div>
     </div>` : '';
 
+    const auditBadges = [];
+    if (it.createdBy) {
+      auditBadges.push(`<span class="car-by add">👤 أضافها: <b>${esc(it.createdBy)}</b></span>`);
+    }
+    if (it.updatedBy) {
+      auditBadges.push(`<span class="car-by edit">✏️ عدّلها: <b>${esc(it.updatedBy)}</b>${it.editSummary ? ` <span class="car-diff">(${esc(it.editSummary)})</span>` : ''}</span>`);
+    }
+    const auditHtml = auditBadges.length ? `<div class="car-audit">${auditBadges.join('')}</div>` : '';
+
     return `<div class="car-item ${isOut ? 't-out' : 't-in'}" style="--i:${idx}">
       <div class="car-item-main">
         <div class="car-badge ${isOut ? 'out' : 'in'}">${isOut ? '-' : '+'} ${fmt(it.amount)}</div>
@@ -964,6 +1001,7 @@ function renderLog() {
         <div class="car-run${it.runAfter < 0 ? ' neg' : ''}">الرصيد: ${fmt(it.runAfter)}</div>
         ${actsHtml}
       </div>
+      ${auditHtml}
       ${drawerHtml}
     </div>`;
   }).join('');
@@ -1001,7 +1039,7 @@ async function addCarEntry() {
   try {
     const added = await call('addCarItem', {
       month: itemMonth, date, dayMonth, time,
-      type: entryType, amount, note, createdAt
+      type: entryType, amount, note, createdAt, by: currentActorName
     });
     $('carAmt').value = '';
     $('carNote').value = '';
@@ -1037,7 +1075,7 @@ async function saveItemEdit(id) {
   const time = existing ? existing.time : formatTime12(new Date());
 
   try {
-    await call('updateCarItem', { id, date, dayMonth, time, type, amount, note });
+    await call('updateCarItem', { id, date, dayMonth, time, type, amount, note, by: currentActorName });
     editingId = '';
     showSavedCenter('تم تعديل الحركة');
     await loadMonth();
@@ -1071,20 +1109,26 @@ async function refreshMonthsList() {
 }
 
 async function loadFinanceSummaryFallback() {
-  const [cfg, reps, days, cMonths] = await Promise.all([
+  const [cfg, reps, days, cMonths, settlementsMap] = await Promise.all([
     call('getPrices'),
     call('getReps'),
     call('listDays'),
-    call('listCarMonths')
+    call('listCarMonths'),
+    call('getRepSettlements', { all: 1 }).catch(() => ({}))
   ]);
   const rateMap = {};
-  (reps || []).forEach(r => { rateMap[String(r.name || '').trim()] = r.rate; });
+  const typeMap = {};
+  (reps || []).forEach(r => {
+    const nm = String(r.name || '').trim();
+    rateMap[nm] = r.rate;
+    typeMap[nm] = r.payType;
+  });
   const CO = (cfg && cfg.keys) || [];
   const OUT = (cfg && cfg.outKeys) || [];
 
   const months = {};
   const ensureM = ym => {
-    if (!months[ym]) months[ym] = { profit: 0, totIn: 0, totOut: 0, overflow: 0 };
+    if (!months[ym]) months[ym] = { profit: 0, totIn: 0, totOut: 0, overflow: 0, salaries: 0 };
     return months[ym];
   };
 
@@ -1121,10 +1165,15 @@ async function loadFinanceSummaryFallback() {
     const ym = d.slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(ym)) return;
     const b = ensureM(ym);
+    const mSet = (settlementsMap && settlementsMap[ym]) || {};
     rows.forEach(r => {
       if (!r) return;
       const repName = String(r.rep || '').trim();
-      const rate = rateMap[repName] || 27;
+      const pt = typeMap[repName] || r.payType || 'daily';
+      const settle = mSet[repName];
+      const rate = pt === 'monthly'
+        ? (settle && settle.mode === 'daily' ? (Number(settle.dailyRate) || 0) : 0)
+        : (rateMap[repName] || 27);
       CO.forEach(k => {
         const pr = priceAtDate(k, d);
         const zi = Number(r.zin && r.zin[k]) || 0;
