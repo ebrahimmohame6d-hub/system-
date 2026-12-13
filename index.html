@@ -89,6 +89,7 @@ const EXCEL_LS_KEY = 'ektisah_excel_v1';
 let pendingUploadRepIdx = -1;
 let currentDate = '', dirty = false, savedDaysList = [];
 let dismissedAlerts = { empty: false, unsettled: false };
+let emptyAlertOpen = false;
 let lastAlertSig = '';
 const $ = id => document.getElementById(id);
 
@@ -661,10 +662,10 @@ function renderDayAlerts() {
     }
   });
 
-  if (!emptyReps.length) dismissedAlerts.empty = false;
+  if (!emptyReps.length) { dismissedAlerts.empty = false; emptyAlertOpen = false; }
   if (!unsettledReps.length) dismissedAlerts.unsettled = false;
 
-  const sig = (dismissedAlerts.empty ? 'D' : 'E:' + emptyReps.map(x => x.idx).join(',')) +
+  const sig = (dismissedAlerts.empty ? 'D' : (emptyAlertOpen ? 'EO:' : 'EC:') + emptyReps.map(x => x.idx).join(',')) +
     '|' + (dismissedAlerts.unsettled ? 'D' : 'U:' + unsettledReps.map(x => x.idx).join(','));
 
   if (sig === lastAlertSig) {
@@ -678,13 +679,20 @@ function renderDayAlerts() {
 
   const parts = [];
   if (emptyReps.length && !dismissedAlerts.empty) {
-    parts.push(`<div class="day-alert info" data-alert-kind="empty">
+    parts.push(`<div class="day-alert info${emptyAlertOpen ? ' open' : ''}" data-alert-kind="empty">
       <div class="day-alert-top">
-        <span class="day-alert-title">📝 مندوب ليس له بيانات</span>
-        <span class="day-alert-cnt">${emptyReps.length}</span>
+        <button type="button" class="day-alert-toggle" onclick="toggleEmptyAlert()" aria-expanded="${emptyAlertOpen}">
+          <span class="day-alert-title">📝 مندوب ليس له بيانات</span>
+          <span class="day-alert-cnt">${emptyReps.length}</span>
+          <span class="day-alert-view">${emptyAlertOpen ? 'إخفاء' : 'عرض'} <span class="day-alert-chev">▾</span></span>
+        </button>
         <button type="button" class="day-alert-x" onclick="dismissDayAlert('empty', this)" title="إخفاء الإشعار">✕</button>
       </div>
-      <div class="day-alert-names">${emptyReps.map(x => `<button type="button" class="day-alert-name" onclick="jumpToRep(${x.idx})">👤 ${esc(x.name)}</button>`).join('')}</div>
+      <div class="day-alert-dd-wrap">
+        <div class="day-alert-dd-inner">
+          <div class="day-alert-names">${emptyReps.map(x => `<button type="button" class="day-alert-name" onclick="jumpToRep(${x.idx})">👤 ${esc(x.name)}</button>`).join('')}</div>
+        </div>
+      </div>
     </div>`);
   }
   if (unsettledReps.length && !dismissedAlerts.unsettled) {
@@ -698,6 +706,11 @@ function renderDayAlerts() {
     </div>`);
   }
   box.innerHTML = parts.join('');
+}
+function toggleEmptyAlert() {
+  emptyAlertOpen = !emptyAlertOpen;
+  lastAlertSig = '';
+  renderDayAlerts();
 }
 function dismissDayAlert(kind, btn) {
   const card = btn && btn.closest('.day-alert');
@@ -845,6 +858,7 @@ function goDate(date) {
   if (dirty && !confirm('فيه تعديلات مش متحفوظة، متأكد إنك عايز تغير اليوم؟')) { setDateUI(currentDate); return; }
   currentDate = date;
   dismissedAlerts = { empty: false, unsettled: false };
+  emptyAlertOpen = false;
   lastAlertSig = '';
   setDateUI(date);
   loadDay();
