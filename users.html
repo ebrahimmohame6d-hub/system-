@@ -83,6 +83,18 @@
     background: rgba(250, 204, 21, .2);
     color: #facc15;
   }
+  .dd.access-sub .dd-btn {
+    background: rgba(124, 58, 237, .14);
+    color: #6d28d9;
+    border-color: rgba(124, 58, 237, .42);
+  }
+  [data-theme="dark"] .dd.access-sub .dd-btn {
+    color: #c4b5fd;
+  }
+  .dd.access-sub .dd-chev {
+    background: #7c3aed;
+    color: #fff;
+  }
   .dd.access-lim .dd-btn {
     background: rgba(59, 130, 246, .14);
     color: var(--navy2);
@@ -175,6 +187,11 @@
     background: linear-gradient(135deg,#142347,#223a70);
     color: #facc15;
     box-shadow: 0 4px 10px rgba(11,23,54,.22);
+  }
+  .acc-opt.on-sub {
+    background: linear-gradient(135deg,#7c3aed,#6d28d9);
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(124,58,237,.25);
   }
   .acc-opt.on-lim {
     background: linear-gradient(135deg,#2563eb,#1d4ed8);
@@ -398,13 +415,18 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcokwK9DJEJbAwUVSt1bG695tGMc5oAdmFJzbppo86mCPhw_/exec';
 
 const ACCESS_FORM_OPTS = [
-  { v: 'all', l: 'All Access (يظهر كله ويعدل)' },
+  { v: 'all', l: 'All Access (كل الصلاحيات)' },
+  { v: 'subadmin', l: 'شبه أدمن (بدون تعديل رأس المال والشيتات)' },
   { v: 'limited', l: 'محدود (أرباح + رأس المال + مصاريف&car + سلف)' }
 ];
 const ACCESS_TBL_OPTS = [
   { v: 'all', l: 'All Access' },
+  { v: 'subadmin', l: 'شبه أدمن' },
   { v: 'limited', l: 'محدود (4 صفحات)' }
 ];
+function normAccess(v) { return (v === 'all' || v === 'subadmin') ? v : 'limited'; }
+function accessCls(v) { return v === 'all' ? 'access-all' : v === 'subadmin' ? 'access-sub' : 'access-lim'; }
+function accessLabel(v) { return (ACCESS_TBL_OPTS.find(o => o.v === v) || ACCESS_TBL_OPTS[2]).l; }
 const STATUS_OPTS = [
   { v: 'active', l: 'مفعل' },
   { v: 'inactive', l: 'غير مفعل' }
@@ -604,7 +626,7 @@ function renderNewAccessDD() {
     'newUAccessDD',
     ACCESS_FORM_OPTS,
     newAccessVal,
-    newAccessVal === 'all' ? 'access-all' : 'access-lim',
+    accessCls(newAccessVal),
     'اختر الصلاحية'
   );
 }
@@ -616,7 +638,7 @@ function renderEdAccessDD() {
     'edUAccessDD',
     ACCESS_FORM_OPTS,
     edAccessVal,
-    edAccessVal === 'all' ? 'access-all' : 'access-lim',
+    accessCls(edAccessVal),
     'اختر الصلاحية'
   );
 }
@@ -629,7 +651,7 @@ document.addEventListener('click', e => {
 
   if (root.id === 'newUAccessDD') {
     openDdPortal(root, 'اختر الصلاحية', ACCESS_FORM_OPTS, newAccessVal, val => {
-      newAccessVal = val === 'all' ? 'all' : 'limited';
+      newAccessVal = normAccess(val);
       renderNewAccessDD();
     });
     return;
@@ -637,7 +659,7 @@ document.addEventListener('click', e => {
 
   if (root.id === 'edUAccessDD') {
     openDdPortal(root, 'تعديل الصلاحية', ACCESS_FORM_OPTS, edAccessVal, val => {
-      edAccessVal = val === 'all' ? 'all' : 'limited';
+      edAccessVal = normAccess(val);
       renderEdAccessDD();
     });
     return;
@@ -647,7 +669,7 @@ document.addEventListener('click', e => {
   if (kind === 'access') {
     const idx = Number(root.dataset.idx);
     const u = usersList[idx];
-    const curVal = root.dataset.value === 'all' ? 'all' : 'limited';
+    const curVal = normAccess(root.dataset.value);
     openDdPortal(root, `صلاحية ${u ? u.name : ''}`, ACCESS_FORM_OPTS, curVal, val => {
       changeUserAccess(idx, val);
     });
@@ -696,9 +718,7 @@ function initAuth() {
     try {
       const u = JSON.parse(raw);
       isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
-      isViewerOnly = !(isAdminUser || u.access === 'all');
-
-      if (isViewerOnly) {
+      if (!isAdminUser) {
         location.replace('profit.html');
         return false;
       }
@@ -785,7 +805,7 @@ function initAuth() {
       localStorage.setItem('ektisah_saved_creds', JSON.stringify({ username, password }));
       sessionStorage.setItem('ektisah_user', JSON.stringify(user));
       const isAdm = user.role === 'admin' || String(user.username).toLowerCase() === 'ibrahim';
-      if (!isAdm && user.access !== 'all') {
+      if (!isAdm) {
         location.replace('profit.html');
         return;
       }
@@ -833,7 +853,7 @@ async function addNewUser() {
   const name = $('newUName').value.trim();
   const phone = $('newUPhone').value.trim();
   const password = $('newUPass').value.trim();
-  const access = newAccessVal === 'all' ? 'all' : 'limited';
+  const access = normAccess(newAccessVal);
   if (!name) return toast('اكتب الاسم', false);
   if (!/^01\d{9}$/.test(phone)) return toast('رقم التليفون لازم يبدأ بـ 01 ويكون 11 رقم', false);
   if (!password) return toast('اكتب الباسورد', false);
@@ -909,8 +929,9 @@ function renderAll() {
         </div>
         <div class="pend-controls">
           <div class="acc-toggle">
-            <button type="button" class="acc-opt${acc === 'all' ? ' on-all' : ''}" onclick="setPendAccess('${esc(u.username)}','all')">🔓 All Access (كل حاجة)</button>
-            <button type="button" class="acc-opt${acc === 'limited' ? ' on-lim' : ''}" onclick="setPendAccess('${esc(u.username)}','limited')">📋 4 صفحات (أرباح + رأس المال + مصاريف&amp;car + سلف)</button>
+            <button type="button" class="acc-opt${acc === 'all' ? ' on-all' : ''}" onclick="setPendAccess('${esc(u.username)}','all')">🔓 All Access</button>
+            <button type="button" class="acc-opt${acc === 'subadmin' ? ' on-sub' : ''}" onclick="setPendAccess('${esc(u.username)}','subadmin')">🛡️ شبه أدمن</button>
+            <button type="button" class="acc-opt${acc === 'limited' ? ' on-lim' : ''}" onclick="setPendAccess('${esc(u.username)}','limited')">📋 محدود (4 صفحات)</button>
           </div>
           <div class="pend-btns">
             <button type="button" class="btn btn-approve" onclick="approvePending('${esc(u.username)}')">✅ موافقة</button>
@@ -928,9 +949,9 @@ function renderAll() {
 
   $('usersBody').innerHTML = others.map(u => {
     const idx = usersList.indexOf(u);
-    const acc = u.access === 'all' ? 'all' : 'limited';
+    const acc = normAccess(u.access);
     const isAct = u.status === 'active';
-    const accCur = ACCESS_TBL_OPTS.find(o => o.v === acc) || ACCESS_TBL_OPTS[1];
+    const accCur = ACCESS_TBL_OPTS.find(o => o.v === acc) || ACCESS_TBL_OPTS[2];
     const stCur = STATUS_OPTS.find(o => o.v === (isAct ? 'active' : 'inactive')) || STATUS_OPTS[1];
 
     return `<tr>
@@ -939,7 +960,7 @@ function renderAll() {
       <td class="amt u-c-pass"><span class="mob-td-lbl">الباسورد</span>${esc(u.password)}</td>
       <td class="u-c-acc">
         <span class="mob-td-lbl">الصلاحية</span>
-        <div class="dd dd-compact ${acc === 'all' ? 'access-all' : 'access-lim'}" data-pdd="1" data-u-dd="access" data-idx="${idx}" data-value="${acc}">
+        <div class="dd dd-compact ${accessCls(acc)}" data-pdd="1" data-u-dd="access" data-idx="${idx}" data-value="${acc}">
           <button type="button" class="dd-btn"><span class="dd-label">${esc(accCur.l)}</span><span class="dd-chev">▾</span></button>
         </div>
       </td>
@@ -960,7 +981,7 @@ function renderAll() {
 }
 
 function setPendAccess(username, acc) {
-  pendingChoice[username] = acc === 'all' ? 'all' : 'limited';
+  pendingChoice[username] = normAccess(acc);
   renderAll();
 }
 
@@ -992,12 +1013,12 @@ async function rejectPending(username) {
 async function changeUserAccess(idx, newAccess) {
   const u = usersList[idx];
   if (!u) return;
-  const acc = newAccess === 'all' ? 'all' : 'limited';
+  const acc = normAccess(newAccess);
   try {
     await call('updateUser', { oldUsername: u.username, name: u.name, phone: u.username, password: u.password, status: u.status, access: acc });
     u.access = acc;
     renderAll();
-    showSavedCenter(`${u.name}: ${acc === 'all' ? 'All Access' : 'محدود (3 صفحات)'}`);
+    showSavedCenter(`${u.name}: ${accessLabel(acc)}`);
   } catch (e) {
     toast(e.message, false);
     renderAll();
@@ -1021,7 +1042,7 @@ async function changeUserStatus(idx, newStatus) {
 function openUserEdit(idx) {
   const u = usersList[idx];
   if (!u) return;
-  edAccessVal = u.access === 'all' ? 'all' : 'limited';
+  edAccessVal = normAccess(u.access);
   $('editArea').innerHTML = `
     <div class="u-edit-box">
       <div><label>الاسم</label><input type="text" id="edUName" value="${esc(u.name)}"></div>
@@ -1048,7 +1069,7 @@ async function saveUserEdit(idx) {
   const name = $('edUName').value.trim();
   const phone = $('edUPhone').value.trim();
   const password = $('edUPass').value.trim();
-  const access = edAccessVal === 'all' ? 'all' : 'limited';
+  const access = normAccess(edAccessVal);
   if (!name) return toast('اكتب الاسم', false);
   if (!/^01\d{9}$/.test(phone)) return toast('رقم التليفون لازم يبدأ بـ 01 ويكون 11 رقم', false);
   if (!password) return toast('اكتب الباسورد', false);
