@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function(){if(location.protocol==='file:')return;try{sessionStorage.setItem('ektisah_cur_page','profit.html');}catch(e){}if(location.pathname!=='/'||location.search||location.hash){try{history.replaceState({page:'profit.html'},'','/');}catch(e){}}})();</script>
 <title>أرباح الشركة</title>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -147,7 +148,7 @@ main.content .card:nth-child(6){animation-delay:.20s}
     <a class="nav-item" href="manage.html"><span class="ni">👥</span><span>المناديب&amp;الشركات</span></a>
     <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
     <a class="nav-item on" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
-    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
+    <a class="nav-item" href="weekly.html"><span class="ni">💼</span><span>المرتبات</span></a>
     <a class="nav-item" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
     <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>مصاريف&amp;car</span></a>
@@ -258,6 +259,10 @@ main.content .card:nth-child(6){animation-delay:.20s}
           <span>⛽ المصروفات</span>
           <b id="totExpensesDeduct">0</b>
         </div>
+        <div class="sum-bar warn" id="totSalariesBar" style="display:none;animation-delay:.10s">
+          <span>💼 مرتبات المناديب المدفوعة</span>
+          <b id="totSalariesDeduct">0</b>
+        </div>
         <div class="sum-sub-note" id="totExpSub">جاري الحساب...</div>
         <div class="sum-bar green" id="totProfitAfterBar" style="animation-delay:.13s">
           <span>✅ إجمالي الأرباح بعد المصاريف</span>
@@ -273,10 +278,11 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwtdP1cSfohJVXLaJmOWcok
 document.addEventListener('wheel', () => { if (document.activeElement && document.activeElement.type === 'number') document.activeElement.blur(); }, { passive: true });
 
 const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-let cfg = null, rateMap = {}, typeMap = {}, mode = 'day', curDate = '', fromDate = '', toDate = '';
+let cfg = null, rateMap = {}, typeMap = {}, settlementsMap = {}, mode = 'day', curDate = '', fromDate = '', toDate = '';
 let financeSummaryCache = null;
 let approvalsMap = {};
 let approvalsLoaded = false;
+let settlementsLoaded = false;
 let lastShProfit = 0;
 let lastShMatched = 0;
 let lastDayProfit = 0;
@@ -405,6 +411,7 @@ function initAuth() {
     try {
       const u = JSON.parse(raw);
       isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      if (isAdminUser) document.body.classList.add('is-admin');
       isViewerOnly = !(isAdminUser || u.access === 'all' || u.access === 'subadmin');
 
       document.querySelectorAll('.side a.nav-item').forEach(a => {
@@ -491,12 +498,26 @@ function applyRepsMeta(repsList) {
   });
 }
 
+function effectiveProfitRate(repName, rowPayType, isoDate, fallbackRate) {
+  const nm = String(repName || '').trim();
+  const pt = typeMap[nm] || typeMap[repName] || rowPayType || 'daily';
+  if (pt === 'monthly') {
+    const ym = String(isoDate || '').slice(0, 7);
+    const s = ym && settlementsMap[ym] && (settlementsMap[ym][nm] || settlementsMap[ym][repName]);
+    return (s && s.mode === 'daily') ? (Number(s.dailyRate) || 0) : 0;
+  }
+  return Number(rateMap[nm]) || Number(rateMap[repName]) || Number(fallbackRate) || 27;
+}
+
 async function loadMeta(forceApprovals = false) {
   const tasks = [];
   if (!cfg) tasks.push(call('getPrices').then(p => { cfg = p; }));
   if (!Object.keys(rateMap).length) tasks.push(call('getReps').then(applyRepsMeta));
   if (!approvalsLoaded || forceApprovals) {
     tasks.push(call('getProfitApprovals').then(m => { approvalsMap = m || {}; approvalsLoaded = true; }).catch(() => {}));
+  }
+  if (!settlementsLoaded || forceApprovals) {
+    tasks.push(call('getRepSettlements', { all: 1 }).then(s => { settlementsMap = s || {}; settlementsLoaded = true; }).catch(() => {}));
   }
   if (tasks.length) await Promise.all(tasks);
 }
@@ -989,7 +1010,7 @@ function calcSheetsSummary(rows) {
     const co = coOfShipment(r);
     const g = groups[co.key] || (groups[co.key] = { key: co.key, name: co.name, n: 0, miss: 0, cost: 0, comm: 0 });
     if (r.cost === null || r.cost === undefined) { g.miss++; missing.push({ ...r, coName: co.name }); return; }
-    const rate = Number(rateMap[r.rep]) || Number(r.m) || 27;
+    const rate = effectiveProfitRate(r.rep, '', r.d || curDate, r.m);
     g.n++; g.cost += Number(r.cost) || 0; g.comm += rate;
     matched++; cost += Number(r.cost) || 0; comm += rate;
   });
@@ -1270,9 +1291,10 @@ function compute(rows, fallbackDate = curDate) {
 
   rows.forEach(r => {
     const repName = String(r.rep || '').trim();
-    const rate = rateMap[repName] || rateMap[r.rep] || 27;
-    const isWeekly = typeMap[repName] === 'weekly' || typeMap[r.rep] === 'weekly';
+    const pt = typeMap[repName] || typeMap[r.rep] || r.payType || 'daily';
     const rowDate = r._d || fallbackDate;
+    const rate = effectiveProfitRate(repName, r.payType, rowDate, 27);
+    const isWeekly = pt === 'weekly';
     if (!reps[r.rep]) reps[r.rep] = { n: 0, p: 0 };
     let cnt = 0;
 
@@ -1537,14 +1559,16 @@ function render(rows, days) {
 
 async function loadFinanceFooterFallback() {
   await loadMeta();
-  const [days, cMonths] = await Promise.all([
+  const activeYm = getActiveProfitMonth();
+  const [days, cMonths, actPayouts] = await Promise.all([
     call('listDays'),
-    call('listCarMonths')
+    call('listCarMonths'),
+    call('getSalaryPayouts', { month: activeYm }).catch(() => ({}))
   ]);
 
   const months = {};
   const ensureM = ym => {
-    if (!months[ym]) months[ym] = { profit: 0, totIn: 0, totOut: 0, overflow: 0 };
+    if (!months[ym]) months[ym] = { profit: 0, totIn: 0, totOut: 0, overflow: 0, salaries: 0 };
     return months[ym];
   };
 
@@ -1594,6 +1618,15 @@ async function loadFinanceFooterFallback() {
     b.overflow = Math.max(0, b.totOut - b.totIn);
   });
 
+  if (actPayouts && typeof actPayouts === 'object') {
+    const mSet = (settlementsMap && settlementsMap[activeYm]) || {};
+    Object.values(actPayouts).forEach(p => {
+      if (!p || p.mode === 'daily') return;
+      if (mSet[p.rep] && mSet[p.rep].mode === 'daily') return;
+      ensureM(activeYm).salaries += Number(p.totalAmount) || 0;
+    });
+  }
+
   return { monthlyMode: true, currentMonth: todayISO().slice(0, 7), months };
 }
 
@@ -1606,23 +1639,31 @@ function renderFinanceFooter() {
   const monthProfit = Number(md.profit) || 0;
   const monthCarOut = Number(md.totOut) || 0;
   const deduct = Number(md.overflow) || 0;
+  const monthSalaries = Number(md.salaries) || 0;
   const coveredByCar = Math.max(0, monthCarOut - deduct);
-  const after = monthProfit - deduct;
+  const after = monthProfit - deduct - monthSalaries;
 
   $('profFinTitle').textContent = `💰 صافي أرباح ومصروفات شهر ${mLabel}`;
   $('totProfitLbl').textContent = `📈 إجمالي أرباح شهر ${mLabel} لحد الآن`;
 
   bumpNum($('totProfitSoFar'), fmt(monthProfit));
   bumpNum($('totExpensesDeduct'), deduct > 0 ? `- ${fmt(deduct)}` : '0');
+  if ($('totSalariesBar')) {
+    $('totSalariesBar').style.display = monthSalaries > 0 ? '' : 'none';
+    bumpNum($('totSalariesDeduct'), monthSalaries > 0 ? `- ${fmt(monthSalaries)}` : '0');
+  }
   bumpNum($('totProfitAfter'), fmt(after));
   $('totProfitAfterBar').className = 'sum-bar ' + (after < 0 ? 'red' : 'green');
 
+  const salNote = monthSalaries > 0 ? ` • ومرتبات مدفوعة مخصومة: ${fmt(monthSalaries)}` : '';
   if (deduct > 0) {
-    $('totExpSub').textContent = `إجمالي مصاريف&car لشهر ${mLabel}: ${fmt(monthCarOut)} — اتخصم من العربية: ${fmt(coveredByCar)} والباقي اتخصم من الأرباح: ${fmt(deduct)}`;
+    $('totExpSub').textContent = `إجمالي مصاريف&car لشهر ${mLabel}: ${fmt(monthCarOut)} — اتخصم من العربية: ${fmt(coveredByCar)} والباقي اتخصم من الأرباح: ${fmt(deduct)}${salNote}`;
   } else if (monthCarOut > 0) {
-    $('totExpSub').textContent = `إجمالي مصاريف&car لشهر ${mLabel}: ${fmt(monthCarOut)} (اتغطت بالكامل من فلوس العربية — المخصوم من الأرباح: 0)`;
+    $('totExpSub').textContent = `إجمالي مصاريف&car لشهر ${mLabel}: ${fmt(monthCarOut)} (اتغطت بالكامل من فلوس العربية — المخصوم من الأرباح: 0)${salNote}`;
   } else {
-    $('totExpSub').textContent = `مفيش مصروفات مخصومة من أرباح شهر ${mLabel}`;
+    $('totExpSub').textContent = monthSalaries > 0
+      ? `تم خصم مرتبات شهر ${mLabel} المعتمدة (${fmt(monthSalaries)}) من الأرباح`
+      : `مفيش مصروفات مخصومة من أرباح شهر ${mLabel}`;
   }
 }
 
@@ -1721,6 +1762,7 @@ function onPeriod() {
   if (swr.cfg && swr.reps) {
     cfg = swr.cfg;
     applyRepsMeta(swr.reps);
+    if (swr.settlements) settlementsMap = swr.settlements;
     if (swr.approvals) approvalsMap = swr.approvals;
     if (swr.date === today) {
       profDayCache[today] = swr.dayRows;
@@ -1746,6 +1788,7 @@ function onPeriod() {
     if (initRes && initRes.prices) {
       cfg = initRes.prices;
       applyRepsMeta(initRes.reps || []);
+      if (initRes.settlements) { settlementsMap = initRes.settlements; settlementsLoaded = true; }
       if (initRes.approvals) { approvalsMap = initRes.approvals; approvalsLoaded = true; }
       if (isAdminUser && initRes.pendingCount !== undefined) updateUsersBadgeUI(initRes.pendingCount);
       profDayCache[today] = initRes.dayRows;
@@ -1758,6 +1801,7 @@ function onPeriod() {
         date: today,
         cfg: initRes.prices,
         reps: initRes.reps || [],
+        settlements: settlementsMap,
         dayRows: initRes.dayRows,
         approvals: approvalsMap,
         sheetProfit: isAdminUser ? initRes.sheetProfit : null,
