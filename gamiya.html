@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function(){if(location.protocol==='file:')return;try{sessionStorage.setItem('ektisah_cur_page','gamiya.html');}catch(e){}if(location.pathname!=='/'||location.search||location.hash){try{history.replaceState({page:'gamiya.html'},'','/');}catch(e){}}})();</script>
 <title>الجمعية</title>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
@@ -579,7 +580,7 @@ table.g tbody tr.row-cleared td{animation:rowClearedFlash .7s ease}
     <a class="nav-item" href="manage.html"><span class="ni">👥</span><span>المناديب&amp;الشركات</span></a>
     <a class="nav-item" href="transfers.html"><span class="ni">💸</span><span>التحويلات</span></a>
     <a class="nav-item" href="profit.html"><span class="ni">📈</span><span>أرباح الشركة</span></a>
-    <a class="nav-item" href="weekly.html"><span class="ni">🗓️</span><span>حساب الأسبوعي</span></a>
+    <a class="nav-item" href="weekly.html"><span class="ni">💼</span><span>المرتبات</span></a>
     <a class="nav-item on" href="gamiya.html"><span class="ni">🤝</span><span>الجمعية</span></a>
     <a class="nav-item" href="capital.html"><span class="ni">💰</span><span>رأس المال</span></a>
     <a class="nav-item" href="car.html"><span class="ni">🚗</span><span>مصاريف&amp;car</span></a>
@@ -1468,6 +1469,7 @@ function initAuth() {
     try {
       const u = JSON.parse(raw);
       isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
+      if (isAdminUser) document.body.classList.add('is-admin');
       if (!(isAdminUser || u.access === 'all' || u.access === 'subadmin')) {
         location.replace('profit.html');
         return false;
