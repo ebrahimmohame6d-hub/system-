@@ -240,11 +240,11 @@ function initAuth() {
       const u = JSON.parse(raw);
       currentUser = u;
       isAdminUser = u.role === 'admin' || String(u.username).toLowerCase() === 'ibrahim';
-      isViewerOnly = !(isAdminUser || u.access === 'all');
+      isViewerOnly = !(isAdminUser || u.access === 'all' || u.access === 'subadmin');
 
       document.querySelectorAll('.side a.nav-item').forEach(a => {
         const href = (a.getAttribute('href') || '').toLowerCase();
-        if (isViewerOnly && !LIMITED_PAGES.includes(href)) a.style.display = 'none';
+        if ((isViewerOnly && !LIMITED_PAGES.includes(href)) || (!isAdminUser && href === 'users.html')) a.style.display = 'none';
       });
 
       const box = $('hdrActions');
