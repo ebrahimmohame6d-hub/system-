@@ -263,6 +263,10 @@ main.content .card:nth-child(6){animation-delay:.20s}
           <span>💼 مرتبات المناديب المدفوعة</span>
           <b id="totSalariesDeduct">0</b>
         </div>
+        <div class="sum-bar warn" id="totBonusesBar" style="display:none;animation-delay:.11s">
+          <span>🎁 بونص المناديب</span>
+          <b id="totBonusesDeduct">0</b>
+        </div>
         <div class="sum-sub-note" id="totExpSub">جاري الحساب...</div>
         <div class="sum-bar green" id="totProfitAfterBar" style="animation-delay:.13s">
           <span>✅ إجمالي الأرباح بعد المصاريف</span>
@@ -1560,15 +1564,16 @@ function render(rows, days) {
 async function loadFinanceFooterFallback() {
   await loadMeta();
   const activeYm = getActiveProfitMonth();
-  const [days, cMonths, actPayouts] = await Promise.all([
+  const [days, cMonths, actPayouts, actBonuses] = await Promise.all([
     call('listDays'),
     call('listCarMonths'),
-    call('getSalaryPayouts', { month: activeYm }).catch(() => ({}))
+    call('getSalaryPayouts', { month: activeYm }).catch(() => ({})),
+    call('getRepBonuses', { month: activeYm }).catch(() => ([]))
   ]);
 
   const months = {};
   const ensureM = ym => {
-    if (!months[ym]) months[ym] = { profit: 0, totIn: 0, totOut: 0, overflow: 0, salaries: 0 };
+    if (!months[ym]) months[ym] = { profit: 0, totIn: 0, totOut: 0, overflow: 0, salaries: 0, bonuses: 0 };
     return months[ym];
   };
 
@@ -1623,7 +1628,14 @@ async function loadFinanceFooterFallback() {
     Object.values(actPayouts).forEach(p => {
       if (!p || p.mode === 'daily') return;
       if (mSet[p.rep] && mSet[p.rep].mode === 'daily') return;
-      ensureM(activeYm).salaries += Number(p.totalAmount) || 0;
+      const netSal = Math.max(0, (Number(p.totalAmount) || 0) - (Number(p.bonus) || 0));
+      ensureM(activeYm).salaries += netSal;
+    });
+  }
+  if (Array.isArray(actBonuses)) {
+    actBonuses.forEach(b => {
+      const a = Number(b && b.amount) || 0;
+      if (a > 0) ensureM(activeYm).bonuses += a;
     });
   }
 
@@ -1640,8 +1652,9 @@ function renderFinanceFooter() {
   const monthCarOut = Number(md.totOut) || 0;
   const deduct = Number(md.overflow) || 0;
   const monthSalaries = Number(md.salaries) || 0;
+  const monthBonuses = Number(md.bonuses) || 0;
   const coveredByCar = Math.max(0, monthCarOut - deduct);
-  const after = monthProfit - deduct - monthSalaries;
+  const after = monthProfit - deduct - monthSalaries - monthBonuses;
 
   $('profFinTitle').textContent = `💰 صافي أرباح ومصروفات شهر ${mLabel}`;
   $('totProfitLbl').textContent = `📈 إجمالي أرباح شهر ${mLabel} لحد الآن`;
@@ -1652,17 +1665,22 @@ function renderFinanceFooter() {
     $('totSalariesBar').style.display = monthSalaries > 0 ? '' : 'none';
     bumpNum($('totSalariesDeduct'), monthSalaries > 0 ? `- ${fmt(monthSalaries)}` : '0');
   }
+  if ($('totBonusesBar')) {
+    $('totBonusesBar').style.display = monthBonuses > 0 ? '' : 'none';
+    bumpNum($('totBonusesDeduct'), monthBonuses > 0 ? `- ${fmt(monthBonuses)}` : '0');
+  }
   bumpNum($('totProfitAfter'), fmt(after));
   $('totProfitAfterBar').className = 'sum-bar ' + (after < 0 ? 'red' : 'green');
 
-  const salNote = monthSalaries > 0 ? ` • ومرتبات مدفوعة مخصومة: ${fmt(monthSalaries)}` : '';
+  const salNote = (monthSalaries > 0 ? ` • ومرتبات مدفوعة مخصومة: ${fmt(monthSalaries)}` : '')
+    + (monthBonuses > 0 ? ` • وبونص مخصوم: ${fmt(monthBonuses)}` : '');
   if (deduct > 0) {
     $('totExpSub').textContent = `إجمالي مصاريف&car لشهر ${mLabel}: ${fmt(monthCarOut)} — اتخصم من العربية: ${fmt(coveredByCar)} والباقي اتخصم من الأرباح: ${fmt(deduct)}${salNote}`;
   } else if (monthCarOut > 0) {
     $('totExpSub').textContent = `إجمالي مصاريف&car لشهر ${mLabel}: ${fmt(monthCarOut)} (اتغطت بالكامل من فلوس العربية — المخصوم من الأرباح: 0)${salNote}`;
   } else {
-    $('totExpSub').textContent = monthSalaries > 0
-      ? `تم خصم مرتبات شهر ${mLabel} المعتمدة (${fmt(monthSalaries)}) من الأرباح`
+    $('totExpSub').textContent = (monthSalaries > 0 || monthBonuses > 0)
+      ? `تم خصم ${[monthSalaries > 0 ? 'مرتبات (' + fmt(monthSalaries) + ')' : '', monthBonuses > 0 ? 'بونص (' + fmt(monthBonuses) + ')' : ''].filter(Boolean).join(' و')} من أرباح شهر ${mLabel}`
       : `مفيش مصروفات مخصومة من أرباح شهر ${mLabel}`;
   }
 }
