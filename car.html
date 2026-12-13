@@ -844,7 +844,8 @@ function updateProfitSection() {
   const mData = (financeState.months && financeState.months[curMonth]) || {};
   const profitBefore = Number(mData.profit) || 0;
   const monthSalaries = Number(mData.salaries) || 0;
-  const totalDeduct = monthOverflow + monthSalaries;
+  const monthBonuses = Number(mData.bonuses) || 0;
+  const totalDeduct = monthOverflow + monthSalaries + monthBonuses;
   const profitAfter = profitBefore - totalDeduct;
 
   bumpEl($('carProfBefore'), fmt(profitBefore));
@@ -854,14 +855,15 @@ function updateProfitSection() {
   const bar = $('carProfAfterBar');
   bar.className = 'sum-bar ' + (profitAfter < 0 ? 'red' : 'green');
 
-  const salTxt = monthSalaries > 0 ? ` • ومرتبات مدفوعة: ${fmt(monthSalaries)}` : '';
+  const salTxt = (monthSalaries > 0 ? ` • ومرتبات مدفوعة: ${fmt(monthSalaries)}` : '')
+    + (monthBonuses > 0 ? ` • وبونص: ${fmt(monthBonuses)}` : '');
   if (monthOverflow > 0) {
     $('carProfNote').textContent = `مصاريف الشهر (${fmt(totOut)}) أكتر من فلوس العربية (${fmt(totIn)}) — اتخصم الفرق (${fmt(monthOverflow)}) من أرباح شهر ${mLabel}${salTxt}`;
   } else if (totOut > 0) {
     $('carProfNote').textContent = `فلوس العربية مغطية كل مصاريف شهر ${mLabel} (${fmt(totOut)}) — المخصوم من الأرباح: 0${salTxt}`;
   } else {
-    $('carProfNote').textContent = monthSalaries > 0
-      ? `تم خصم مرتبات شهر ${mLabel} (${fmt(monthSalaries)}) من الأرباح`
+    $('carProfNote').textContent = (monthSalaries > 0 || monthBonuses > 0)
+      ? `تم خصم ${[monthSalaries > 0 ? 'مرتبات (' + fmt(monthSalaries) + ')' : '', monthBonuses > 0 ? 'بونص (' + fmt(monthBonuses) + ')' : ''].filter(Boolean).join(' و')} من أرباح شهر ${mLabel}`
       : `مفيش مصروفات مخصومة من أرباح شهر ${mLabel}`;
   }
 }
@@ -896,7 +898,8 @@ function updateTotalsUI() {
       totIn,
       totOut,
       overflow: monthOverflow,
-      salaries: Number(prev.salaries) || 0
+      salaries: Number(prev.salaries) || 0,
+      bonuses: Number(prev.bonuses) || 0
     };
   }
 
@@ -1128,7 +1131,7 @@ async function loadFinanceSummaryFallback() {
 
   const months = {};
   const ensureM = ym => {
-    if (!months[ym]) months[ym] = { profit: 0, totIn: 0, totOut: 0, overflow: 0, salaries: 0 };
+    if (!months[ym]) months[ym] = { profit: 0, totIn: 0, totOut: 0, overflow: 0, salaries: 0, bonuses: 0 };
     return months[ym];
   };
 
