@@ -26,10 +26,6 @@
 .sal-top-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .sal-month-ctrl{display:flex;align-items:center;gap:8px;flex:1;min-width:220px}
 .sal-month-ctrl input[type="month"]{flex:1;min-width:0;text-align:center;font-weight:800}
-.sal-rule-note{
-  margin-top:10px;padding:8px 12px;border-radius:11px;font-size:12.5px;font-weight:800;
-  background:rgba(124,58,237,.08);border:1px solid rgba(124,58,237,.22);color:var(--ink);
-}
 .sal-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .sal-overview-grid .stat{min-width:0}
 
@@ -265,7 +261,6 @@
           </div>
           <button type="button" class="btn ghost" style="padding:9px 13px;font-size:13px" onclick="loadMonthlyPayroll(true)">🔄 تحديث</button>
         </div>
-        <div class="sal-rule-note">📌 الشهر 26 يوم عمل (الجمعات إجازة) — يوم الغياب يُخصم (المرتب ÷ 26) — لو المندوب محققش التارجت تقدر تحاسبه آخر الشهر <b>شهري</b> (مرتب + عمولة) أو <b>يومي</b> (تحدد عمولة الأوردر والباقي أرباح) — الضغط على <b>تم القبض</b> بيخصم مرتبه من أرباح الشهر</div>
       </div>
 
       <div class="card">
@@ -353,11 +348,13 @@ function call(action, params = {}) {
   });
 }
 
+const DAY_CUTOFF_MS = 3 * 3600000;
+function bizNow(nowMs = Date.now()) { return new Date(nowMs - DAY_CUTOFF_MS); }
 function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
 function pad(n) { return String(n).padStart(2, '0'); }
 function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-function todayISO() { return isoOf(new Date()); }
-function curMonthISO() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+function todayISO(nowMs) { return isoOf(bizNow(nowMs)); }
+function curMonthISO(nowMs) { const d = bizNow(nowMs); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function dmy(iso) { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
 function monthLabel(ym) { const m = String(ym || '').match(/^(\d{4})-(\d{2})$/); return m ? AR_MONTHS[Number(m[2]) - 1] + ' ' + m[1] : ym; }
@@ -572,7 +569,7 @@ function calcMonthlyRep(rep, ym, cacheObj) {
     if (manual) status = manual;
     else if (dow === 5) status = 'friday';
     else if (delivered > 0) status = 'present';
-    else if (iso <= today && savedDates.has(iso)) status = 'absent';
+    else if (iso < today || (iso === today && savedDates.has(iso))) status = 'absent';
     else status = 'pending';
 
     if (status === 'present') presentDays++;
@@ -1275,7 +1272,7 @@ function renderRepDropdown(reps) {
 }
 
 function defaultWeek() {
-  const t = new Date();
+  const t = bizNow();
   const back = (t.getDay() + 1) % 7;
   const from = new Date(t.getFullYear(), t.getMonth(), t.getDate() - back);
   const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 6);
