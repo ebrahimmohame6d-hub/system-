@@ -73,6 +73,8 @@ main.content .card:nth-child(6){animation-delay:.20s}
 .sh-del-all{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;border:1px solid rgba(220,38,38,.28);background:rgba(220,38,38,.09);color:#dc2626;font-family:inherit;font-size:15px;cursor:pointer;transition:.16s}
 .sh-del-all:hover{background:#dc2626;color:#fff;border-color:#dc2626;transform:translateY(-1px)}
 .sh-del-all:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.sh-day-tag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(249,115,22,.12);color:#ea580c;margin-inline-start:6px;vertical-align:middle}
+[data-theme="dark"] .sh-day-tag{color:#fb923c;background:rgba(249,115,22,.18)}
 .sh-drop{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;
   padding:18px 14px;border-radius:14px;cursor:pointer;
@@ -187,7 +189,7 @@ main.content .card:nth-child(6){animation-delay:.20s}
 
     <div class="card" id="sheetsCard">
       <div class="sh-head">
-        <h2 class="sec" style="margin:0">📤 رفع الشيتات</h2>
+        <h2 class="sec" style="margin:0">📤 رفع الشيتات <span class="sh-day-tag" id="shDayBadge" style="display:none"></span></h2>
         <div class="sh-head-acts">
           <button type="button" class="sh-del-all" id="shDelAllBtn" title="حذف كل الشيتات المحفوظة" aria-label="حذف كل الشيتات المحفوظة" style="display:none">🗑️</button>
           <span class="pill" id="shFilesPill">0 شيت محفوظ</span>
@@ -924,6 +926,16 @@ function shRange() {
   if (mode === 'period') return { from: fromDate, to: toDate };
   return { from: '', to: '' };
 }
+function shUploadDate() {
+  if (mode === 'day') return curDate || todayISO();
+  if (mode === 'period') return toDate || todayISO();
+  return todayISO();
+}
+function shScopeBadgeText() {
+  if (mode === 'day') return 'يوم ' + dmy(curDate || todayISO());
+  if (mode === 'period') return `من ${dmy(fromDate)} لـ ${dmy(toDate)}`;
+  return 'كل الأيام';
+}
 
 const SH_SENDER_ALIASES = {
   oz: ['اوت زون', 'اوتزون', 'outzone', 'out zone', 'ozn', 'otz', 'otx'],
@@ -985,19 +997,27 @@ async function syncLocalRepShipments() {
 }
 
 let localSyncDone = false;
+let shLoadedKey = '';
 async function loadSheetProfit() {
   if (!isAdminUser) return;
   const seq = ++shLoadSeq;
   const { from, to } = shRange();
+  const rangeKey = `${from || ''}..${to || ''}`;
+  if (rangeKey !== shLoadedKey) {
+    shData = { rows: [], costFiles: [] };
+    renderSheetProfit();
+    renderPendingFiles();
+  }
   try {
     await loadMeta();
     if (!localSyncDone) { localSyncDone = true; await syncLocalRepShipments(); }
     const res = await call('getSheetProfit', { from, to });
     if (seq !== shLoadSeq) return;
+    shLoadedKey = rangeKey;
     shData = { rows: (res && res.rows) || [], costFiles: (res && res.costFiles) || [] };
   } catch (e) {
     if (seq !== shLoadSeq) return;
-    shData = { rows: [], costFiles: shData.costFiles || [], error: e.message };
+    shData = { rows: [], costFiles: rangeKey === shLoadedKey ? (shData.costFiles || []) : [], error: e.message };
   }
   renderSheetProfit();
   renderPendingFiles();
@@ -1006,13 +1026,20 @@ async function loadSheetProfit() {
 function renderSavedFiles() {
   const files = shData.costFiles || [];
   $('shFilesPill').textContent = files.length + ' شيت محفوظ';
+  const badge = $('shDayBadge');
+  if (badge) {
+    badge.textContent = shScopeBadgeText();
+    badge.style.display = 'inline-flex';
+  }
   const delAll = $('shDelAllBtn');
   if (delAll) delAll.style.display = (isAdminUser && files.length > 0) ? 'inline-flex' : 'none';
-  $('shSavedFiles').innerHTML = files.map((f, i) => `
-    <span class="sh-chip" style="animation-delay:${Math.min(i, 10) * 30}ms" title="${esc(f.label)}">
-      📄 ${esc(f.label)} <span class="pill">${fmt(f.count)} بوليصة</span>
-      ${!isAdminUser ? '' : `<button type="button" class="x" data-sh-del="${esc(f.label)}" title="حذف الشيت">✕</button>`}
-    </span>`).join('');
+  $('shSavedFiles').innerHTML = files.map((f, i) => {
+    const dateTag = (mode !== 'day' && f.date) ? ` <span class="pill">${dmy(f.date).slice(0, 5)}</span>` : '';
+    return `<span class="sh-chip" style="animation-delay:${Math.min(i, 10) * 30}ms" title="${esc(f.label)}${f.date ? ' — ' + dmy(f.date) : ''}">
+      📄 ${esc(f.label)}${dateTag} <span class="pill">${fmt(f.count)} بوليصة</span>
+      ${!isAdminUser ? '' : `<button type="button" class="x" data-sh-del="${esc(f.label)}" data-sh-date="${esc(f.date || '')}" title="حذف الشيت">✕</button>`}
+    </span>`;
+  }).join('');
 }
 
 function calcSheetsSummary(rows) {
@@ -1085,7 +1112,14 @@ function renderPendingFiles() {
   const wrap = $('shPending');
   if (!wrap) return;
   const known = knownAwbSet();
-  wrap.innerHTML = shPending.map((f, i) => {
+  const { from, to } = shRange();
+  const visible = shPending.filter(f => {
+    if (f.status === 'uploading' || !f.date) return true;
+    if (from && f.date < from) return false;
+    if (to && f.date > to) return false;
+    return true;
+  });
+  wrap.innerHTML = visible.map((f, i) => {
     const cls = f.status === 'error' ? ' bad' : f.status === 'done' ? ' ok' : '';
     const countBadge = f.count ? `<span class="pill">${fmt(f.count)} بوليصة</span>` : '';
     const meta = (f.awbHdr || f.costHdr)
@@ -1123,6 +1157,7 @@ async function addSheetFiles(fileList) {
   if (!files.length) return;
   if (shSaving) return toast('استنى رفع الشيتات الحالية يخلص الأول...', false);
 
+  const targetDate = shUploadDate();
   shPending = shPending.filter(f => f.status === 'uploading');
   const jobs = [];
   for (const file of files) {
@@ -1137,20 +1172,20 @@ async function addSheetFiles(fileList) {
           : info.awbCol < 0
             ? 'تعذر تحديد عمود رقم البوليصة تلقائياً'
             : 'تعذر تحديد عمود تكلفة الشحن تلقائياً';
-        shPending.push({ id, name: file.name, status: 'error', error: msg });
+        shPending.push({ id, date: targetDate, name: file.name, status: 'error', error: msg });
         continue;
       }
       const items = buildCostItems({ ...info, rows });
       if (!items.length) {
         shPending.push({
-          id, name: file.name, status: 'error',
+          id, date: targetDate, name: file.name, status: 'error',
           awbHdr: info.headers[info.awbCol], costHdr: info.headers[info.costCol],
           error: 'الشيت مفهوش بواليص صالحة بتكلفة شحن'
         });
         continue;
       }
       const entry = {
-        id, name: file.name, label, status: 'uploading',
+        id, date: targetDate, name: file.name, label, status: 'uploading',
         awbHdr: info.headers[info.awbCol] || colLetter(info.awbCol),
         costHdr: info.headers[info.costCol] || colLetter(info.costCol),
         count: items.length,
@@ -1158,9 +1193,9 @@ async function addSheetFiles(fileList) {
         progress: '⏳ جاري رفع ' + fmt(items.length) + ' بوليصة ومقارنتها...'
       };
       shPending.push(entry);
-      jobs.push({ entry, label, items });
+      jobs.push({ entry, label, date: targetDate, items });
     } catch (e) {
-      shPending.push({ id, name: file.name, status: 'error', error: e && e.message ? e.message : 'تعذر قراءة الشيت' });
+      shPending.push({ id, date: targetDate, name: file.name, status: 'error', error: e && e.message ? e.message : 'تعذر قراءة الشيت' });
     }
   }
   renderPendingFiles();
@@ -1179,7 +1214,7 @@ async function addSheetFiles(fileList) {
           chunkIdx++;
           j.entry.progress = `⏳ جاري الرفع والمقارنة... (${chunkIdx}/${chunks})`;
           renderPendingFiles();
-          await call('saveCompanyCosts', { label: j.label, rows: JSON.stringify(j.items.slice(p, p + SH_CHUNK)) });
+          await call('saveCompanyCosts', { label: j.label, date: j.date, rows: JSON.stringify(j.items.slice(p, p + SH_CHUNK)) });
           saved += Math.min(SH_CHUNK, j.items.length - p);
         }
         j.entry.status = 'done';
@@ -1202,11 +1237,15 @@ async function addSheetFiles(fileList) {
   }
 }
 
-async function deleteSavedSheet(label) {
+async function deleteSavedSheet(label, fileDate) {
   if (!isAdminUser) return;
-  if (!confirm(`متأكد إنك عايز تحذف الشيت "${label}"؟\nتكاليف الشحن بتاعته هتتشال من المقارنة.`)) return;
+  const scopeDate = fileDate || (mode === 'day' ? curDate : '');
+  const { from, to } = shRange();
+  const labelWithDate = scopeDate ? `${label} (${dmy(scopeDate)})` : label;
+  if (!confirm(`متأكد إنك عايز تحذف الشيت "${labelWithDate}"؟\nتكاليف الشحن بتاعته هتتشال من المقارنة.`)) return;
   try {
-    await call('deleteCompanyCosts', { label });
+    const params = scopeDate ? { label, date: scopeDate } : { label, from, to };
+    await call('deleteCompanyCosts', params);
     toast(`تم حذف الشيت "${label}"`, true);
     await loadSheetProfit();
   } catch (e) {
@@ -1218,19 +1257,23 @@ async function deleteAllSavedSheets() {
   if (!isAdminUser) return;
   const files = shData.costFiles || [];
   if (!files.length) return;
-  if (!confirm(`متأكد إنك عايز تمسح كل الشيتات المحفوظة (${files.length} شيت)؟\nتكاليف الشحن بتاعتهم كلها هتتشال من المقارنة.`)) return;
+  const { from, to } = shRange();
+  const scopeLabel = mode === 'day' ? `يوم ${dmy(curDate)}` : (mode === 'period' ? `الفترة من ${dmy(from)} لـ ${dmy(to)}` : 'كل الأيام');
+  if (!confirm(`متأكد إنك عايز تمسح كل شيتات ${scopeLabel} (${files.length} شيت)؟\nتكاليف الشحن بتاعتهم كلها هتتشال من المقارنة.`)) return;
   const btn = $('shDelAllBtn');
   if (btn) btn.disabled = true;
   try {
+    const scopeParams = mode === 'day' ? { date: curDate } : (mode === 'period' ? { from, to } : {});
     try {
-      await call('deleteAllCompanyCosts');
+      await call('deleteAllCompanyCosts', scopeParams);
     } catch (e) {
       if (!String((e && e.message) || '').includes('أمر غير معروف')) throw e;
       for (const f of files) {
-        await call('deleteCompanyCosts', { label: f.label });
+        const p = f.date ? { label: f.label, date: f.date } : (mode === 'day' ? { label: f.label, date: curDate } : { label: f.label, from, to });
+        await call('deleteCompanyCosts', p);
       }
     }
-    toast(`تم حذف كل الشيتات (${files.length} شيت)`, true);
+    toast(`تم حذف كل شيتات ${scopeLabel} (${files.length} شيت)`, true);
     await loadSheetProfit();
   } catch (e) {
     toast(e.message, false);
@@ -1260,7 +1303,7 @@ function setupSheetsUI() {
   });
   $('shSavedFiles').addEventListener('click', e => {
     const b = e.target.closest('[data-sh-del]');
-    if (b) deleteSavedSheet(b.dataset.shDel);
+    if (b) deleteSavedSheet(b.dataset.shDel, b.dataset.shDate || '');
   });
   $('shDelAllBtn').addEventListener('click', deleteAllSavedSheets);
 }
@@ -1819,7 +1862,7 @@ function onPeriod() {
     if (swr.approvals) approvalsMap = swr.approvals;
     if (swr.date === today) {
       profDayCache[today] = swr.dayRows;
-      if (isAdminUser && swr.sheetProfit) { shData = swr.sheetProfit; renderSheetProfit(); }
+      if (isAdminUser && swr.sheetProfit) { shLoadedKey = `${today}..${today}`; shData = swr.sheetProfit; renderSheetProfit(); }
       render((swr.dayRows || []).map(r => ({ ...r, _d: today })), swr.dayRows ? 1 : 0);
     } else {
       setProfitLoadingPlaceholders();
@@ -1847,7 +1890,7 @@ function onPeriod() {
       profDayCache[today] = initRes.dayRows;
       if (initRes.financeSummary) { financeSummaryCache = initRes.financeSummary; renderFinanceFooter(); }
       if (curDate === today && mode === 'day') {
-        if (isAdminUser && initRes.sheetProfit) { shData = initRes.sheetProfit; renderSheetProfit(); renderPendingFiles(); }
+        if (isAdminUser && initRes.sheetProfit) { shLoadedKey = `${today}..${today}`; shData = initRes.sheetProfit; renderSheetProfit(); renderPendingFiles(); }
         render((initRes.dayRows || []).map(r => ({ ...r, _d: today })), initRes.dayRows ? 1 : 0);
       }
       writeProfSwr({
