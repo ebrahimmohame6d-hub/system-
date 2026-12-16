@@ -123,22 +123,82 @@ function rateOf(n) { return repOf(n).rate; }
 function ensureState() { reps.forEach(r => { if (!state[r.name]) state[r.name] = BLANK(); }); }
 function resetState() { state = {}; selCoByRep = {}; ensureState(); }
 
-function call(action, params = {}) {
+const IDEMPOTENT_ACTIONS = new Set([
+  'getPrices', 'getCompanies', 'getReps', 'getReceivers', 'getDay', 'listDays', 'getDaysBatch',
+  'getUsers', 'getPendingUsersCount', 'login', 'getIndexInit',
+  'saveDay', 'saveRepShipments', 'updateRep', 'updateCompany'
+]);
+
+function callJsonpOnce(action, params = {}, timeoutMs = 28000) {
   return new Promise((resolve, reject) => {
     const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
     const qs = new URLSearchParams({ ...params, action, callback: cbName });
+    const fullUrl = API_URL + '?' + qs.toString();
+    if (fullUrl.length > 11000) {
+      return reject(new Error('البيانات كبيرة على الرابط (' + fullUrl.length + ')'));
+    }
     const script = document.createElement('script');
-    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال، جرب تاني')); }, 20000);
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(Object.assign(new Error('انتهت مهلة الاتصال، جرب تاني'), { retryable: true }));
+    }, timeoutMs);
     function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
     window[cbName] = res => {
       cleanup();
       if (res && res.ok) resolve(res.data);
       else reject(new Error((res && res.error) || 'حصل خطأ'));
     };
-    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر، اتأكد من اللينك والنشر')); };
-    script.src = API_URL + '?' + qs.toString();
+    script.onerror = () => {
+      cleanup();
+      const msg = (typeof navigator !== 'undefined' && navigator.onLine === false)
+        ? 'مفيش اتصال بالإنترنت، اتأكد من الشبكة'
+        : 'فشل الاتصال بالسيرفر، اتأكد من الشبكة أو جرب تاني';
+      reject(Object.assign(new Error(msg), { retryable: true }));
+    };
+    script.src = fullUrl;
     document.body.appendChild(script);
   });
+}
+
+async function callPost(action, params = {}, timeoutMs = 35000) {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ ...params, action }),
+      ...(ctrl ? { signal: ctrl.signal } : {})
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (data && data.ok) return data.data;
+    throw new Error((data && data.error) || 'حصل خطأ من السيرفر');
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function call(action, params = {}) {
+  const qsLen = API_URL.length + 1 + new URLSearchParams({ ...params, action, callback: 'cb_0000000000000_000000' }).toString().length;
+  if (qsLen > 9500) {
+    try {
+      return await callPost(action, params);
+    } catch (postErr) {
+      if (qsLen <= 11000) return await callJsonpOnce(action, params);
+      throw new Error('حجم البيانات كبير على رابط GET — ارفع تحديث Code.gs (Deploy -> New version) لدعم الحفظ الكامل');
+    }
+  }
+  try {
+    return await callJsonpOnce(action, params);
+  } catch (err) {
+    if (err && err.retryable && IDEMPOTENT_ACTIONS.has(action)) {
+      await new Promise(r => setTimeout(r, 650));
+      return await callJsonpOnce(action, params);
+    }
+    throw err;
+  }
 }
 
 function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
@@ -918,19 +978,36 @@ async function refreshDays() {
 }
 
 async function persistDay() {
-  const items = reps.map(r => {
-    const s = state[r.name];
+  const activeItems = [];
+  reps.forEach(r => {
+    const s = state[r.name] || BLANK();
     const c = calcOf(r.name);
     const zin = {}, zout = {};
-    CO.forEach(k => { zin[k] = Number(s['zi_' + k]) || 0; });
-    OUT_CO.forEach(k => { zout[k] = Number(s['zo_' + k]) || 0; });
-    return {
-      rep: r.name, total: Number(s.total) || 0, count: c.count, commission: c.commission, rate: rateOf(r.name),
+    CO.forEach(k => {
+      const v = Number(s['zi_' + k]) || 0;
+      if (v > 0) zin[k] = v;
+    });
+    OUT_CO.forEach(k => {
+      const v = Number(s['zo_' + k]) || 0;
+      if (v > 0) zout[k] = v;
+    });
+    const total = Number(s.total) || 0;
+    const cash = Number(s.cash) || 0;
+    const insta = Number(s.insta) || 0;
+    const voda = Number(s.voda) || 0;
+    const hasAny = total > 0 || c.count > 0 || cash > 0 || insta > 0 || voda > 0 || Boolean(s.instaRecv) || Boolean(s.vodaRecv);
+    if (!hasAny) return;
+    activeItems.push({
+      rep: r.name, total, count: c.count, commission: c.commission, rate: rateOf(r.name),
       payType: r.payType,
-      cash: Number(s.cash) || 0, insta: Number(s.insta) || 0, instaRecv: s.instaRecv,
-      voda: Number(s.voda) || 0, vodaRecv: s.vodaRecv, zin, zout
-    };
+      cash, insta, instaRecv: s.instaRecv || '',
+      voda, vodaRecv: s.vodaRecv || '', zin, zout
+    });
   });
+  const items = activeItems.length ? activeItems : (reps.length ? [{
+    rep: reps[0].name, total: 0, count: 0, commission: 0, rate: rateOf(reps[0].name),
+    payType: reps[0].payType, cash: 0, insta: 0, instaRecv: '', voda: 0, vodaRecv: '', zin: {}, zout: {}
+  }] : []);
   await call('saveDay', { date: currentDate, data: JSON.stringify(items) });
   dirty = false;
   $('dStatus').textContent = 'اتحفظ اليوم ده بنجاح';
@@ -1505,6 +1582,25 @@ $('repExcelInput').addEventListener('change', async e => {
   }
 });
 
+function packUrlSafeBatches(rows, action, baseParams, maxRows = 60, maxUrlLen = 7500) {
+  const batches = [];
+  let cur = [];
+  for (let i = 0; i < rows.length; i++) {
+    const cand = cur.concat([rows[i]]);
+    const qsLen = API_URL.length + 1 + new URLSearchParams({
+      ...baseParams, action, part: batches.length, rows: JSON.stringify(cand), callback: 'cb_0000000000000_000000'
+    }).toString().length;
+    if (cur.length && (cand.length > maxRows || qsLen > maxUrlLen)) {
+      batches.push(cur);
+      cur = [rows[i]];
+    } else {
+      cur = cand;
+    }
+  }
+  if (cur.length) batches.push(cur);
+  return batches;
+}
+
 // رفع بواليص شيت المندوب للسيرفر عشان تتقارن بشيتات الشركات في صفحة الأرباح
 async function syncRepShipments(date, repName, meta, silent) {
   if (!meta || !Array.isArray(meta.shipments) || !date || !repName) return false;
@@ -1514,13 +1610,13 @@ async function syncRepShipments(date, repName, meta, silent) {
       const k = matchCompanyKey(sh.s) || '';
       return [String(sh.a).trim(), k, k ? '' : String(sh.s || '').slice(0, 40), Number(sh.m) || 0];
     });
-  const CHUNK = 60;
   try {
     if (!rows.length) {
       await call('saveRepShipments', { date, rep: repName, part: 0, rows: '[]' });
     } else {
-      for (let p = 0, part = 0; p < rows.length; p += CHUNK, part++) {
-        await call('saveRepShipments', { date, rep: repName, part, rows: JSON.stringify(rows.slice(p, p + CHUNK)) });
+      const batches = packUrlSafeBatches(rows, 'saveRepShipments', { date, rep: repName }, 60, 7500);
+      for (let part = 0; part < batches.length; part++) {
+        await call('saveRepShipments', { date, rep: repName, part, rows: JSON.stringify(batches[part]) });
       }
     }
     meta.synced = true;
