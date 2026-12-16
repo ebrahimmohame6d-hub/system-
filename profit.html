@@ -303,22 +303,84 @@ let lastRenderedRows = [];
 let approveSaving = false;
 const $ = id => document.getElementById(id);
 
-function call(action, params = {}) {
+const IDEMPOTENT_ACTIONS = new Set([
+  'getPrices', 'getCompanies', 'getReps', 'getReceivers', 'getDay', 'listDays', 'getDaysBatch',
+  'getFinanceSummary', 'getOverweights', 'getSheetProfit', 'listCompanyCostFiles',
+  'getProfitApprovals', 'getAttendanceMonth', 'getSalaryPayouts', 'getRepSettlements', 'getRepBonuses',
+  'getPendingUsersCount', 'login', 'getProfitInit',
+  'saveRepShipments', 'saveCompanyCosts', 'saveProfitApproval', 'deleteCompanyCosts', 'deleteAllCompanyCosts'
+]);
+
+function callJsonpOnce(action, params = {}, timeoutMs = 28000) {
   return new Promise((resolve, reject) => {
     const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
     const qs = new URLSearchParams({ ...params, action, callback: cbName });
+    const fullUrl = API_URL + '?' + qs.toString();
+    if (fullUrl.length > 11000) {
+      return reject(new Error('البيانات كبيرة على الرابط (' + fullUrl.length + ')'));
+    }
     const script = document.createElement('script');
-    const timer = setTimeout(() => { cleanup(); reject(new Error('انتهت مهلة الاتصال، جرب تاني')); }, 20000);
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(Object.assign(new Error('انتهت مهلة الاتصال، جرب تاني'), { retryable: true }));
+    }, timeoutMs);
     function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
     window[cbName] = res => {
       cleanup();
       if (res && res.ok) resolve(res.data);
       else reject(new Error((res && res.error) || 'حصل خطأ'));
     };
-    script.onerror = () => { cleanup(); reject(new Error('فشل الاتصال بالسيرفر')); };
-    script.src = API_URL + '?' + qs.toString();
+    script.onerror = () => {
+      cleanup();
+      const msg = (typeof navigator !== 'undefined' && navigator.onLine === false)
+        ? 'مفيش اتصال بالإنترنت، اتأكد من الشبكة'
+        : 'فشل الاتصال بالسيرفر، اتأكد من الشبكة أو جرب تاني';
+      reject(Object.assign(new Error(msg), { retryable: true }));
+    };
+    script.src = fullUrl;
     document.body.appendChild(script);
   });
+}
+
+async function callPost(action, params = {}, timeoutMs = 35000) {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ ...params, action }),
+      ...(ctrl ? { signal: ctrl.signal } : {})
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (data && data.ok) return data.data;
+    throw new Error((data && data.error) || 'حصل خطأ من السيرفر');
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function call(action, params = {}) {
+  const qsLen = API_URL.length + 1 + new URLSearchParams({ ...params, action, callback: 'cb_0000000000000_000000' }).toString().length;
+  if (qsLen > 9500) {
+    try {
+      return await callPost(action, params);
+    } catch (postErr) {
+      if (qsLen <= 11000) return await callJsonpOnce(action, params);
+      throw new Error('حجم البيانات كبير على رابط GET — ارفع تحديث Code.gs (Deploy -> New version) لدعم الحفظ الكامل');
+    }
+  }
+  try {
+    return await callJsonpOnce(action, params);
+  } catch (err) {
+    if (err && err.retryable && IDEMPOTENT_ACTIONS.has(action)) {
+      await new Promise(r => setTimeout(r, 650));
+      return await callJsonpOnce(action, params);
+    }
+    throw err;
+  }
 }
 
 function fmt(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
@@ -969,6 +1031,25 @@ function coOfShipment(r) {
   return { key: 'x', name: 'غير محدد' };
 }
 
+function packUrlSafeBatches(rows, action, baseParams, maxRows = 60, maxUrlLen = 7500) {
+  const batches = [];
+  let cur = [];
+  for (let i = 0; i < rows.length; i++) {
+    const cand = cur.concat([rows[i]]);
+    const qsLen = API_URL.length + 1 + new URLSearchParams({
+      ...baseParams, action, part: batches.length, rows: JSON.stringify(cand), callback: 'cb_0000000000000_000000'
+    }).toString().length;
+    if (cur.length && (cand.length > maxRows || qsLen > maxUrlLen)) {
+      batches.push(cur);
+      cur = [rows[i]];
+    } else {
+      cur = cand;
+    }
+  }
+  if (cur.length) batches.push(cur);
+  return batches;
+}
+
 async function syncLocalRepShipments() {
   if (isViewerOnly) return;
   let map;
@@ -985,8 +1066,13 @@ async function syncLocalRepShipments() {
         return [String(sh.a).trim(), mk, mk ? '' : String(sh.s || '').slice(0, 40), Number(sh.m) || 0];
       });
     try {
-      for (let p = 0, part = 0; p < Math.max(rows.length, 1); p += 60, part++) {
-        await call('saveRepShipments', { date, rep, part, rows: JSON.stringify(rows.slice(p, p + 60)) });
+      const batches = packUrlSafeBatches(rows, 'saveRepShipments', { date, rep }, 60, 7500);
+      if (!batches.length) {
+        await call('saveRepShipments', { date, rep, part: 0, rows: '[]' });
+      } else {
+        for (let part = 0; part < batches.length; part++) {
+          await call('saveRepShipments', { date, rep, part, rows: JSON.stringify(batches[part]) });
+        }
       }
       meta.synced = true;
       changed = true;
@@ -1207,15 +1293,15 @@ async function addSheetFiles(fileList) {
   let saved = 0, uploadedFiles = 0;
   try {
     for (const j of jobs) {
-      const chunks = Math.max(1, Math.ceil(j.items.length / SH_CHUNK));
+      const batches = packUrlSafeBatches(j.items, 'saveCompanyCosts', { label: j.label, date: j.date }, SH_CHUNK, 7500);
       let chunkIdx = 0;
       try {
-        for (let p = 0; p < j.items.length; p += SH_CHUNK) {
+        for (const batch of batches) {
           chunkIdx++;
-          j.entry.progress = `⏳ جاري الرفع والمقارنة... (${chunkIdx}/${chunks})`;
+          j.entry.progress = `⏳ جاري الرفع والمقارنة... (${chunkIdx}/${batches.length})`;
           renderPendingFiles();
-          await call('saveCompanyCosts', { label: j.label, date: j.date, rows: JSON.stringify(j.items.slice(p, p + SH_CHUNK)) });
-          saved += Math.min(SH_CHUNK, j.items.length - p);
+          await call('saveCompanyCosts', { label: j.label, date: j.date, rows: JSON.stringify(batch) });
+          saved += batch.length;
         }
         j.entry.status = 'done';
         j.entry.progress = '';
