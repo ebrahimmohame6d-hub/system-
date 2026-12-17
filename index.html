@@ -90,6 +90,7 @@ let pendingUploadRepIdx = -1;
 let currentDate = '', dirty = false, savedDaysList = [];
 let dismissedAlerts = { empty: false, unsettled: false };
 let emptyAlertOpen = false;
+let dismissedDupReps = new Set();
 let lastAlertSig = '';
 const $ = id => document.getElementById(id);
 
@@ -210,12 +211,12 @@ function addDays(iso, n) { const [y,m,d] = iso.split('-').map(Number); const x =
 function dmy(iso) { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : esc(iso); }
 function sv(v) { return v ? String(v) : ''; }
 
-function toast(text, ok) {
+function toast(text, ok, durationMs = 4200) {
   const t = document.createElement('div');
   t.className = 'toast ' + (ok ? 'ok' : 'err');
   t.textContent = text;
   $('toasts').appendChild(t);
-  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000);
+  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, durationMs);
 }
 
 function showSavedCenter(sub = '') {
@@ -635,6 +636,10 @@ function render() {
     const curCo = activeCoFor(r.name);
     const outAllowed = OUT_CO.includes(curCo);
     const hasEx = !!getRepExcel(r.name);
+    const meta = getRepExcel(r.name);
+    const dupBundle = getRepDupBundle(r.name, meta);
+    const dupBadge = dupBundle.total > 0 ? `<span class="dup-badge">⚠️ ${dupBundle.total} مكرر</span>` : '';
+    const dupBoxHTML = renderRepDupBoxHTML(i, r.name, dupBundle);
     const wTag = c.isMonthly
       ? `<span class="badge" style="background:rgba(124,58,237,.16);color:#6d28d9">شهري</span>`
       : c.isWeekly
@@ -644,7 +649,7 @@ function render() {
     <div class="card rep-card${openSet.has(i) ? ' open' : ''}" data-rep-idx="${i}">
       <div class="head">
         <button type="button" class="rep-head" data-toggle="${i}">
-          <span class="rep-title-wrap"><span class="arrow">‹</span> <span class="rep-name">${esc(r.name)}</span>${wTag}</span>
+          <span class="rep-title-wrap"><span class="arrow">‹</span> <span class="rep-name">${esc(r.name)}</span>${wTag}${dupBadge}</span>
         </button>
         <div class="rep-excel-actions">
           <button type="button" class="xbtn up" data-upload-excel="${i}" title="رفع شيت إكسيل للمندوب">📤 Upload Excel</button>
@@ -654,6 +659,7 @@ function render() {
         <button type="button" class="del" data-clear="${i}" title="مسح بيانات المندوب">🗑️</button>
       </div>
       <div class="panel">
+        ${dupBoxHTML}
         <div class="grid">
           <div><label>الإجمالي</label><input type="number" inputmode="decimal" min="0" data-i="${i}" data-key="total" value="${sv(s.total)}"></div>
           <div><label>عدد الشحنات</label><input type="text" id="cnt-${i}" readonly value="${c.count}"></div>
@@ -807,6 +813,8 @@ listEl.addEventListener('click', e => {
   if (up) { e.stopPropagation(); triggerRepExcelUpload(Number(up.dataset.uploadExcel)); return; }
   const vw = e.target.closest('[data-view-excel]');
   if (vw) { e.stopPropagation(); openRepExcelModal(Number(vw.dataset.viewExcel)); return; }
+  const dmiss = e.target.closest('[data-dismiss-dup]');
+  if (dmiss) { e.stopPropagation(); dismissedDupReps.add(excelKey(dmiss.dataset.dismissDup)); render(); return; }
   const chip = e.target.closest('[data-co-chip]');
   if (chip) { e.stopPropagation(); selectRepCompany(Number(chip.dataset.coChip), chip.dataset.coK); return; }
   const clr = e.target.closest('[data-clear]');
@@ -918,6 +926,7 @@ function goDate(date) {
   if (dirty && !confirm('فيه تعديلات مش متحفوظة، متأكد إنك عايز تغير اليوم؟')) { setDateUI(currentDate); return; }
   currentDate = date;
   dismissedAlerts = { empty: false, unsettled: false };
+  dismissedDupReps = new Set();
   emptyAlertOpen = false;
   lastAlertSig = '';
   setDateUI(date);
@@ -1347,6 +1356,192 @@ function parseSheetRowDateISO(val) {
   return baseISO;
 }
 
+function normTrackVal(v) {
+  const s = String(v == null ? '' : v).replace(/^'+/, '').replace(/\s+/g, '').toUpperCase();
+  if (!s || /^[-—_./]+$/.test(s) || /^(0+|NULL|NONE|N\/A|UNDEFINED)$/i.test(s)) return '';
+  return s;
+}
+
+function detectSheetDuplicates(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  const awbMap = {};
+  const ordMap = {};
+  const items = list.map((r, idx) => {
+    const awb = String(r && (r.awb !== undefined ? r.awb : r.a) || '').trim();
+    const ord = String(r && (r.orderNo !== undefined ? r.orderNo : r.o) || '').trim();
+    const sender = String(r && (r.sender !== undefined ? r.sender : r.s) || '').trim();
+    const cod = Number(r && r.cod) || 0;
+    const ak = normTrackVal(awb);
+    const ok = normTrackVal(ord);
+    if (ak) (awbMap[ak] || (awbMap[ak] = [])).push(idx);
+    if (ok) (ordMap[ok] || (ordMap[ok] = [])).push(idx);
+    return { idx, awb, ord, ak, ok, sender, cod };
+  });
+
+  const dupRowReasons = {};
+  const dupSet = new Set();
+  Object.keys(awbMap).forEach(k => {
+    if (awbMap[k].length >= 2) awbMap[k].forEach(i => { dupSet.add(i); (dupRowReasons[i] || (dupRowReasons[i] = [])).push('البوليصة'); });
+  });
+  Object.keys(ordMap).forEach(k => {
+    if (ordMap[k].length >= 2) ordMap[k].forEach(i => { dupSet.add(i); (dupRowReasons[i] || (dupRowReasons[i] = [])).push('رقم الطلب'); });
+  });
+
+  const visited = new Set();
+  const groups = [];
+  dupSet.forEach(startIdx => {
+    if (visited.has(startIdx)) return;
+    const queue = [startIdx];
+    const comp = [];
+    visited.add(startIdx);
+    while (queue.length) {
+      const cur = queue.shift();
+      comp.push(cur);
+      const it = items[cur];
+      if (it.ak && awbMap[it.ak].length >= 2) {
+        awbMap[it.ak].forEach(n => { if (!visited.has(n)) { visited.add(n); queue.push(n); } });
+      }
+      if (it.ok && ordMap[it.ok].length >= 2) {
+        ordMap[it.ok].forEach(n => { if (!visited.has(n)) { visited.add(n); queue.push(n); } });
+      }
+    }
+    comp.sort((a, b) => a - b);
+    const awbs = [], orders = [], senders = [];
+    const seenA = new Set(), seenO = new Set(), seenS = new Set();
+    let hasAwbDup = false, hasOrdDup = false, totalCod = 0;
+    comp.forEach(i => {
+      const it = items[i];
+      if (it.ak && awbMap[it.ak].length >= 2) hasAwbDup = true;
+      if (it.ok && ordMap[it.ok].length >= 2) hasOrdDup = true;
+      if (it.ak && !seenA.has(it.ak)) { seenA.add(it.ak); awbs.push(it.awb); }
+      if (it.ok && !seenO.has(it.ok)) { seenO.add(it.ok); orders.push(it.ord); }
+      if (it.sender && !seenS.has(it.sender)) { seenS.add(it.sender); senders.push(it.sender); }
+      totalCod += it.cod;
+    });
+    groups.push({
+      by: (hasAwbDup && hasOrdDup) ? 'both' : (hasAwbDup ? 'awb' : 'order'),
+      count: comp.length,
+      awbs,
+      orders,
+      senders,
+      totalCod: Math.round(totalCod * 100) / 100,
+      indices: comp
+    });
+  });
+  return { groups, dupRowReasons };
+}
+
+function findCrossRepDuplicates(repName, meta) {
+  const ships = (meta && Array.isArray(meta.shipments)) ? meta.shipments : [];
+  if (!ships.length) return { items: [], rowReasons: {} };
+  const myAwb = {}, myOrd = {};
+  ships.forEach((sh, idx) => {
+    const ak = normTrackVal(sh && sh.a);
+    const ok = normTrackVal(sh && sh.o);
+    if (ak) (myAwb[ak] || (myAwb[ak] = [])).push(idx);
+    if (ok) (myOrd[ok] || (myOrd[ok] = [])).push(idx);
+  });
+
+  const items = [];
+  const rowReasons = {};
+  reps.forEach(other => {
+    if (!other || other.name === repName) return;
+    const om = getRepExcel(other.name);
+    const oShips = (om && Array.isArray(om.shipments)) ? om.shipments : [];
+    if (!oShips.length) return;
+    const hitMap = {};
+    oShips.forEach(osh => {
+      const ak = normTrackVal(osh && osh.a);
+      const ok = normTrackVal(osh && osh.o);
+      const matched = new Set();
+      let hitA = false, hitO = false;
+      if (ak && myAwb[ak]) { myAwb[ak].forEach(i => matched.add(i)); hitA = true; }
+      if (ok && myOrd[ok]) { myOrd[ok].forEach(i => matched.add(i)); hitO = true; }
+      if (!matched.size) return;
+      const key = (ak || '') + '::' + (ok || '');
+      if (!hitMap[key]) {
+        hitMap[key] = { otherRep: other.name, awbs: new Set(), orders: new Set(), hitA: false, hitO: false };
+      }
+      if (hitA) hitMap[key].hitA = true;
+      if (hitO) hitMap[key].hitO = true;
+      if (ak) hitMap[key].awbs.add(String(osh.a).trim());
+      if (ok) hitMap[key].orders.add(String(osh.o).trim());
+      matched.forEach(idx => {
+        const s0 = ships[idx];
+        if (s0 && normTrackVal(s0.a)) hitMap[key].awbs.add(String(s0.a).trim());
+        if (s0 && normTrackVal(s0.o)) hitMap[key].orders.add(String(s0.o).trim());
+        (rowReasons[idx] || (rowReasons[idx] = [])).push('مع ' + other.name);
+      });
+    });
+    Object.values(hitMap).forEach(h => {
+      items.push({
+        otherRep: h.otherRep,
+        by: (h.hitA && h.hitO) ? 'both' : (h.hitA ? 'awb' : 'order'),
+        awbs: [...h.awbs],
+        orders: [...h.orders]
+      });
+    });
+  });
+  return { items, rowReasons };
+}
+
+function dupReasonText(by) {
+  if (by === 'both') return 'متكرر في البوليصة ورقم الطلب';
+  if (by === 'order') return 'متكرر في رقم الطلب';
+  return 'متكرر في رقم البوليصة';
+}
+
+function getRepDupBundle(repName, meta) {
+  if (!meta) return { groups: [], cross: [], rowReasons: {}, crossRowReasons: {}, total: 0 };
+  const ships = Array.isArray(meta.shipments) ? meta.shipments : [];
+  const res = detectSheetDuplicates(ships);
+  const groups = (ships.length || !Array.isArray(meta.duplicates)) ? res.groups : meta.duplicates;
+  const crossRes = findCrossRepDuplicates(repName, meta);
+  return {
+    groups,
+    cross: crossRes.items,
+    rowReasons: res.dupRowReasons,
+    crossRowReasons: crossRes.rowReasons,
+    total: groups.length + crossRes.items.length
+  };
+}
+
+function dupCodesChipsHTML(awbs, orders) {
+  const awbTxt = (awbs && awbs.length) ? awbs.join('، ') : 'غير مسجل';
+  const ordTxt = (orders && orders.length) ? orders.join('، ') : 'غير مسجل';
+  return `<div class="rep-dup-codes">
+    <span class="rep-dup-code">رقم البوليصة: ${esc(awbTxt)}</span>
+    <span class="rep-dup-code">رقم الطلب: ${esc(ordTxt)}</span>
+  </div>`;
+}
+
+function dupListItemsHTML(bundle) {
+  return [
+    ...bundle.groups.map(g => `<div class="rep-dup-item">
+      <span>🔴 <b>${esc(dupReasonText(g.by))}</b> (${g.count} مرات)${g.senders && g.senders.length ? ' — ' + esc(g.senders.join('، ')) : ''}</span>
+      ${dupCodesChipsHTML(g.awbs, g.orders)}
+    </div>`),
+    ...bundle.cross.map(c => `<div class="rep-dup-item">
+      <span>🟠 <b>مكرر مع المندوب ${esc(c.otherRep)}</b> (${esc(dupReasonText(c.by))})</span>
+      ${dupCodesChipsHTML(c.awbs, c.orders)}
+    </div>`)
+  ].join('');
+}
+
+function renderRepDupBoxHTML(idx, repName, bundle) {
+  if (!bundle || !bundle.total || dismissedDupReps.has(excelKey(repName))) return '';
+  return `<div class="rep-dup-box">
+    <div class="rep-dup-head">
+      <span>⚠️ تنبيه: يوجد ${bundle.total} شحنة متكررة في شيت ${esc(repName)}</span>
+      <div class="rep-dup-acts">
+        <button type="button" class="rep-dup-btn" data-view-excel="${idx}">📊 عرض في التفاصيل</button>
+        <button type="button" class="rep-dup-btn" data-dismiss-dup="${esc(repName)}" title="إخفاء التنبيه">✕</button>
+      </div>
+    </div>
+    <div class="rep-dup-list">${dupListItemsHTML(bundle)}</div>
+  </div>`;
+}
+
 function analyzeRepRows(rows, targetDate = '') {
   if (!Array.isArray(rows) || rows.length < 2) {
     throw new Error('الشيت فاضي أو مفهوش صفوف كفاية');
@@ -1358,21 +1553,23 @@ function analyzeRepRows(rows, targetDate = '') {
     comm:   { exact: ['العموله', 'عموله', 'عموله المندوب', 'commission', 'comm'], part: ['عموله المندوب', 'commission'] },
     cod:    { exact: ['مبلغ التحصيل', 'قيمه', 'القيمه', 'اجمالي التحصيل', 'التحصيل', 'المبلغ المطلوب', 'cod', 'collection', 'amount'], part: ['مبلغ التحصيل', 'اجمالي التحصيل', 'collection'] },
     awb:    { exact: ['رقم البوليصه', 'البوليصه', 'رقم الشحنه', 'awb', 'tracking'], part: ['رقم البوليصه', 'رقم الشحنه', 'tracking'] },
+    order:  { exact: ['رقم الطلب', 'كود الطلب', 'رقم الاوردر', 'كود الاوردر', 'الطلب', 'order id', 'order no', 'order number', 'order code', 'ref', 'reference', 'reference no'], part: ['رقم الطلب', 'كود الطلب', 'رقم الاوردر', 'كود الاوردر', 'order id', 'order no', 'order number', 'order code'] },
     cust:   { exact: ['المرسل اليه', 'العميل', 'اسم العميل', 'المستلم', 'customer', 'recipient', 'client'], part: ['المرسل اليه', 'اسم العميل', 'recipient', 'customer'] },
     phone:  { exact: ['رقم الموبيل', 'الموبيل', 'الموبايل', 'الهاتف', 'التليفون', 'phone', 'mobile'], part: ['رقم الموبيل', 'mobile', 'phone'] },
     area:   { exact: ['المنطقه', 'العنوان', 'area', 'zone', 'address'], part: [] },
     admin:  { exact: ['الادمن', 'admin'], part: [] }
   };
-  let hdrIdx = -1, bestScore = 0, cols = { date: -1, sender: -1, status: -1, comm: -1, cod: -1, awb: -1, cust: -1, phone: -1, area: -1, admin: -1 };
+  let hdrIdx = -1, bestScore = 0, cols = { date: -1, sender: -1, status: -1, comm: -1, cod: -1, awb: -1, order: -1, cust: -1, phone: -1, area: -1, admin: -1 };
   const limit = Math.min(rows.length, 15);
   for (let r = 0; r < limit; r++) {
-    const cur = { date: -1, sender: -1, status: -1, comm: -1, cod: -1, awb: -1, cust: -1, phone: -1, area: -1, admin: -1 };
+    const cur = { date: -1, sender: -1, status: -1, comm: -1, cod: -1, awb: -1, order: -1, cust: -1, phone: -1, area: -1, admin: -1 };
     let score = 0, matchedRoles = 0;
     (rows[r] || []).forEach((cell, c) => {
       const n = normArText(cell);
       if (!n || n.length > 32) return;
       Object.keys(HDR_RULES).forEach(role => {
         if (cur[role] !== -1) return;
+        if (role === 'order' && (c === cur.date || c === cur.awb)) return;
         const rule = HDR_RULES[role];
         const isExact = rule.exact.includes(n);
         const isPart = !isExact && rule.part.some(w => n.includes(w));
@@ -1417,6 +1614,8 @@ function analyzeRepRows(rows, targetDate = '') {
     const status = cols.status !== -1 ? String(row[cols.status] == null ? '' : row[cols.status]).trim() : '';
     const nsStatus = normArText(status);
     const awb = cols.awb !== -1 ? String(row[cols.awb] == null ? '' : row[cols.awb]).trim() : '';
+    const orderNo = cols.order !== -1 && cols.order !== cols.awb && cols.order !== cols.date
+      ? String(row[cols.order] == null ? '' : row[cols.order]).trim() : '';
     const adminVal = cols.admin !== -1 ? String(row[cols.admin] == null ? '' : row[cols.admin]).trim() : '';
     const commVal = cols.comm !== -1 ? parseSheetNum(row[cols.comm]) : null;
     const hasSheetComm = cols.comm === -1 || (commVal !== null && commVal > 0);
@@ -1440,7 +1639,7 @@ function analyzeRepRows(rows, targetDate = '') {
     const phone = cols.phone !== -1 ? String(row[cols.phone] == null ? '' : row[cols.phone]).replace(/^0=/, '').trim() : '';
     const area = cols.area !== -1 ? String(row[cols.area] == null ? '' : row[cols.area]).trim() : '';
 
-    parsedRows.push({ sender, status, cod, rowISO, time, awb, cust, phone, area, comm: commVal || 0 });
+    parsedRows.push({ sender, status, cod, rowISO, time, awb, orderNo, cust, phone, area, comm: commVal || 0 });
   }
 
   if (!parsedRows.length) throw new Error('مفيش شحنات مقروءة في الشيت ده');
@@ -1471,6 +1670,7 @@ function analyzeRepRows(rows, targetDate = '') {
     shipments.push({
       t: item.time,
       a: item.awb,
+      o: item.orderNo || '',
       s: item.sender,
       c: item.cust,
       p: item.phone,
@@ -1504,6 +1704,8 @@ function analyzeRepRows(rows, targetDate = '') {
     ? summaryTotal
     : Math.round(sumCod * 100) / 100;
 
+  const dupRes = detectSheetDuplicates(activeRows);
+
   return {
     sheetTotal,
     totalRows: countedRows,
@@ -1514,7 +1716,8 @@ function analyzeRepRows(rows, targetDate = '') {
     filterDate: dateFiltered ? targetDate : '',
     senderStats,
     statuses,
-    shipments
+    shipments,
+    duplicates: dupRes.groups
   };
 }
 
@@ -1561,6 +1764,7 @@ $('repExcelInput').addEventListener('change', async e => {
     meta.uploadedAt = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
     const repName = reps[i].name;
+    dismissedDupReps.delete(excelKey(repName));
     applyExcelToRepState(i, meta);
     excelMap[excelKey(repName)] = meta;
     saveExcelLS();
@@ -1576,6 +1780,15 @@ $('repExcelInput').addEventListener('change', async e => {
       msg += ` | شركات مش متعرفة: ${preview}`;
     }
     toast(msg, true);
+    const dupBundle = getRepDupBundle(repName, meta);
+    if (dupBundle.total > 0) {
+      const firstG = dupBundle.groups[0];
+      const firstC = dupBundle.cross[0];
+      const sample = firstG
+        ? `بوليصة: ${firstG.awbs.join('، ') || 'غير مسجل'} | طلب: ${firstG.orders.join('، ') || 'غير مسجل'} (×${firstG.count})`
+        : `مع ${firstC.otherRep} — بوليصة: ${firstC.awbs.join('، ') || 'غير مسجل'} | طلب: ${firstC.orders.join('، ') || 'غير مسجل'}`;
+      toast(`⚠️ تنبيه تكرار في شيت ${repName} (${dupBundle.total}): ${sample}`, false, 9500);
+    }
     syncRepShipments(currentDate, repName, meta, false);
   } catch (err) {
     toast(err && err.message ? err.message : 'حصل خطأ في قراءة الشيت', false);
@@ -1705,9 +1918,21 @@ function openRepExcelModal(i) {
   const remClass = c.rem === 0 ? 'ok' : c.rem < 0 ? 'bad' : 'warn';
 
   const ships = (meta && Array.isArray(meta.shipments)) ? meta.shipments : [];
+  const dupBundle = getRepDupBundle(repName, meta);
+  const dupRowSet = new Set([
+    ...Object.keys(dupBundle.rowReasons).map(Number),
+    ...Object.keys(dupBundle.crossRowReasons).map(Number)
+  ]);
+  const dupBannerHTML = dupBundle.total > 0 ? `
+    <div class="xm-banner dup">
+      <div>⚠️ <b>تنبيه: يوجد ${dupBundle.total} شحنة متكررة في هذا الشيت</b></div>
+      <div class="rep-dup-list">${dupListItemsHTML(dupBundle)}</div>
+    </div>` : '';
+
   const totalDayCod = meta ? (meta.statuses || []).reduce((a, x) => a + (Number(x.codSum) || 0), 0) : 0;
   const statusesHTML = meta ? (
     `<button type="button" class="xm-st-pill on" data-st-filter="">الكل: <b>${meta.dayRowsTotal ?? meta.totalRows}</b> <span class="st-cod">(${fmt(totalDayCod || meta.sheetTotal)})</span></button>` +
+    (dupRowSet.size ? `<button type="button" class="xm-st-pill" data-st-filter="__DUP__" style="border-color:rgba(220,38,38,.45);color:#b91c1c">⚠️ متكررة: <b>${dupRowSet.size}</b></button>` : '') +
     meta.statuses.map(st =>
       `<button type="button" class="xm-st-pill" data-st-filter="${esc(st.name)}">${esc(st.name)}: <b>${st.count}</b>${st.codSum != null ? ` <span class="st-cod">(${fmt(st.codSum)})</span>` : ''}</button>`
     ).join('')
@@ -1717,19 +1942,26 @@ function openRepExcelModal(i) {
     if (!ships.length) {
       return `<tr><td colspan="6" class="muted">ارفع الشيت من جديد لعرض جدول تفاصيل كل شحنة</td></tr>`;
     }
-    const list = filterSt ? ships.filter(sh => sh.st === filterSt) : ships;
+    const indexed = ships.map((sh, idx) => ({ sh, idx }));
+    const list = filterSt === '__DUP__'
+      ? indexed.filter(x => dupRowSet.has(x.idx))
+      : (filterSt ? indexed.filter(x => x.sh.st === filterSt) : indexed);
     if (!list.length) {
       return `<tr><td colspan="6" class="muted">مفيش شحنات في الحالة دي</td></tr>`;
     }
-    return list.map((sh, idx) => `
-      <tr>
+    return list.map(({ sh, idx }) => {
+      const reasons = [...new Set([...(dupBundle.rowReasons[idx] || []), ...(dupBundle.crossRowReasons[idx] || [])])];
+      const dupPill = reasons.length ? `<span class="xm-dup-pill">⚠️ مكرر (${esc(reasons.join(' + '))})</span>` : '';
+      return `
+      <tr class="${reasons.length ? 'xm-dup-row' : ''}">
         <td class="amt">${idx + 1}${sh.t ? `<div class="xm-subcell">${esc(sh.t)}</div>` : ''}</td>
-        <td class="amt">${esc(sh.a || '-')}</td>
+        <td class="amt">${esc(sh.a || '-')}${dupPill}${sh.o ? `<div class="xm-subcell">طلب: ${esc(sh.o)}</div>` : ''}</td>
         <td class="name">${esc(sh.s)}</td>
         <td class="name">${esc(sh.c || '-')}${sh.r || sh.p ? `<div class="xm-subcell">${esc([sh.r, sh.p].filter(Boolean).join(' • '))}</div>` : ''}</td>
         <td><span class="badge" style="margin:0">${esc(sh.st)}</span></td>
         <td class="amt">${fmt(sh.cod)}</td>
-      </tr>`).join('');
+      </tr>`;
+    }).join('');
   }
 
   const ov = document.createElement('div');
@@ -1749,6 +1981,7 @@ function openRepExcelModal(i) {
       </div>
 
       <div class="excel-modal-body">
+        ${dupBannerHTML}
         ${meta && meta.dateFiltered ? `
           <div class="xm-banner" style="background:rgba(21,128,61,.09);border-color:rgba(21,128,61,.32)">
             <span>📅 مفلتر على تاريخ <b>${dmy(meta.filterDate || currentDate)}</b> فقط: <b>${meta.dayRowsTotal ?? meta.totalRows}</b> شحنة${meta.skippedOtherDates > 0 ? ` (تم تجاهل ${meta.skippedOtherDates} شحنة بتواريخ أخرى من أصل ${meta.allSheetRows} في الشيت)` : ''}</span>
